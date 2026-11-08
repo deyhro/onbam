@@ -1,0 +1,33 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# React / Node.js
+node_modules/
+dist/
+
+# Python / FastAPI
+.venv/
+__pycache__/
+*.pyc
+
+# Java / Spring Boot
+.gradle/
+build/
+target/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# AI models and datasets
+*.pt
+*.pth
+*.safetensors
+datasets/
+checkpoints/
