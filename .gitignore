@@ -1,7 +1,6 @@
 # Environment variables
 .env
 .env.*
-!.env.example
 
 # React / Node.js
 node_modules/
@@ -10,7 +9,7 @@ dist/
 # Python / FastAPI
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
 
 # Java / Spring Boot
 .gradle/
@@ -29,7 +28,6 @@ Thumbs.db
 *.pt
 *.pth
 *.safetensors
-datasets/
 checkpoints/
 
 # Local Spring Boot configuration
