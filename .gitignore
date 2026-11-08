@@ -31,3 +31,6 @@ Thumbs.db
 *.safetensors
 datasets/
 checkpoints/
+
+# Local Spring Boot configuration
+backend/src/main/resources/application-local.properties
