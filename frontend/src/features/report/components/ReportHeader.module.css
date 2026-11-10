@@ -1,0 +1,76 @@
+/**
+ * [features/report/components/ReportHeader.module.css] 리포트 상단 탭 + 달 이동 스타일
+ */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tabs {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.tab {
+  flex: 1;
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tabActive {
+  background: var(--color-tab-active);
+  color: var(--color-on-tab-active);
+  font-weight: 700;
+}
+
+.settings {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin-right: -8px;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.monthLabel {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.arrow {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.week {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}

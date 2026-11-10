@@ -1,0 +1,55 @@
+/**
+ * [components/common/BottomSheet.module.css] 바텀시트 스타일
+ * - 아래에서 올라오는 애니메이션 + 뒤 배경 어둡게(dim)
+ */
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes dimIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-dim);
+  animation: dimIn 0.45s ease both;
+}
+
+.strong {
+  background: var(--color-dim-strong);
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-sheet);
+  color: var(--color-text);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -8px 30px rgba(20, 26, 50, 0.18);
+  animation: sheetUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.handle {
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-handle);
+  flex-shrink: 0;
+}
