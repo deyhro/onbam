@@ -1,7 +1,13 @@
+/**
+ * [app/App.tsx] 최상위 컴포넌트
+ * - 앱 전체를 감싸는 루트 컴포넌트
+ * - 전역 Provider(상태관리, 라우터 등)를 이곳에서 연결
+ * - 현재는 Vite 기본 화면 (추후 router.tsx 연결 예정)
+ */
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import heroImg from '../assets/hero.png'
+import reactLogo from '../assets/react.svg'
+import viteLogo from '../assets/vite.svg'
 import './App.css'
 
 function App() {
