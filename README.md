@@ -241,10 +241,10 @@ git push -u origin feature/기능명
 | 이름 | 담당 |
 |---|---|
 | 조계진 | PM / AI 모델 |
-| 구지혜 | Backend / Database |
+| 구지혜 | Frontend / Database |
 | 김해준 | AI |
 | 민지선 | Frontend / UI·UX |
-| 이수영 | Frontend |
+| 이수영 | Backend |
 | 정동호 | Backend / Database |
 
 ---
