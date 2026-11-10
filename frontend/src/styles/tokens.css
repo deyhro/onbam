@@ -1,5 +1,120 @@
 /**
  * [styles/tokens.css] 디자인 토큰
- * - 색상, 폰트 크기, 간격, 모서리 둥글기 등 디자인 기본값을 CSS 변수로 정의
- * - Light/Dark 테마 값도 이곳에서 관리
+ * - 디자인 시트(ONBAM 워드마크 시안 > 앱 화면)의 라이트/다크 색상을 CSS 변수로 정의
+ * - 라이트 값은 :root, 다크 값은 [data-theme='dark'] 에 정의
+ * - <html data-theme="dark"> 로 바꾸면 모든 화면이 디자인 시트의 다크 색상으로 전환됨
+ * - 화면 코드에서는 hex 색상을 직접 쓰지 말고 var(--color-...) 만 사용
+ * - 수면모드/기상알람처럼 항상 어두운 화면은 --night-... 변수를 사용 (테마와 무관)
  */
+:root {
+  --font-sans: 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+
+  /* 배경 / 면 */
+  --color-bg: #f5f5fa;            /* 화면 배경 */
+  --color-surface: #ffffff;       /* 카드, 하단 탭, 입력창 */
+  --color-sheet: #ffffff;         /* 바텀시트 */
+  --color-soft: #e8ebf8;          /* 요약 박스 (예상 수면 시간) */
+  --color-icon-button: #e8ebf8;   /* 원형 아이콘 버튼 (키보드/마이크 전환) */
+  --color-highlight: #eef0fa;     /* 시간 휠 선택 영역 */
+  --color-bubble-bot: #f5f5fa;    /* 챗봇 말풍선 */
+  --color-input-soft: #f5f5fa;    /* 채팅 입력창 */
+
+  /* 글자 */
+  --color-text: #303b60;          /* 기본 글자 */
+  --color-text-sub: #5a6283;      /* 설명, 부제 */
+  --color-text-muted: #6b7190;    /* 안내 문구, 비활성 탭 */
+  --color-text-faint: #9aa0bc;    /* placeholder, 휠 이전/다음 값 */
+  --color-link: #303b60;
+  --color-link-hover: #1e2644;
+
+  /* 선 */
+  --color-border: #e6e7f0;        /* 카드/칩 테두리 */
+  --color-border-strong: #dcdde8; /* 보조 버튼 테두리, 진행바 빈 칸 */
+  --color-divider: #eeeff5;       /* 설정 목록 구분선 */
+  --color-handle: #d3d6e6;        /* 바텀시트 손잡이 */
+  --color-line: #aeb8e8;          /* 장식 선 */
+
+  /* 주요 버튼 / 강조 */
+  --color-primary: #303b60;       /* 다음/시작 버튼, 진행바, 내 말풍선, 토글 ON */
+  --color-on-primary: #ffffff;    /* primary 위 글자 */
+  --color-select-ring: #aeb8e8;   /* 선택된 카드 바깥 링 */
+  --color-tab-active: #303b60;    /* 리포트 탭 선택 배경 */
+  --color-on-tab-active: #ffffff;
+  --color-toggle-off: #c9ccda;
+  --color-accent: #e7b878;        /* 달빛 포인트 (마이크, 슬라이더, 아이콘 배경) */
+  --color-accent-text: #9a6a2e;   /* 포인트 글자 (좋은 아침이에요) */
+  --color-on-accent: #303b60;     /* accent 위 아이콘 */
+  --color-dot-bedtime: #303b60;   /* 사용법 예시 '취침' 점 */
+  --color-chart-bar: #aeb8e8;     /* 주별 수면 만족도 막대 */
+  --color-report-fill: #303b60;   /* 수면 리포트 점수 원/막대 채움 */
+  --color-report-track: #e6e9f7;  /* 수면 리포트 점수 빈 부분 */
+  --color-neutral-ring: #d6d3ca;  /* 감정 '중립' 테두리 */
+  --color-success: #2e7d5b;
+  --color-danger: #b3261e;
+  --color-dim: rgba(20, 26, 50, 0.32);   /* 바텀시트 뒤 어둡게 */
+  --color-dim-strong: rgba(20, 26, 50, 0.38);
+
+  /* 소셜 로그인 (테마와 무관) */
+  --color-kakao: #fee500;
+  --color-kakao-text: #191919;
+
+  /* 감정 색상 (테마와 무관) */
+  --emotion-happy: #f6dc8e;
+  --emotion-anger: #efa197;
+  --emotion-sad: #a9c6ea;
+  --emotion-disgust: #c4a98c;
+  --emotion-fear: #9586b5;
+  --emotion-surprise: #f7be8f;
+  --emotion-neutral: #f2efe8;
+
+
+  /* 밤 화면 (수면모드, 기상알람) - 테마와 무관하게 항상 어두움 */
+  --night-bg: #1c2238;
+  --night-surface: #303b60;
+  --night-chip: #262e4c;
+  --night-border: #4a5788;
+  --night-text: #f5f5fa;
+  --night-text-sub: #aeb8e8;
+  --night-accent: #e7b878;
+}
+
+[data-theme='dark'] {
+  --color-bg: #1c2238;
+  --color-surface: #303b60;
+  --color-sheet: #232a44;
+  --color-soft: #303b60;
+  --color-icon-button: #3b4770;
+  --color-highlight: #3b4770;
+  --color-bubble-bot: #303b60;
+  --color-input-soft: #1c2238;
+
+  --color-text: #f5f5fa;
+  --color-text-sub: #aeb8e8;
+  --color-text-muted: #aeb8e8;
+  --color-text-faint: #8d96c8;
+  --color-link: #aeb8e8;
+  --color-link-hover: #f5f5fa;
+
+  --color-border: #3b4770;
+  --color-border-strong: #3b4770;
+  --color-divider: #3b4770;
+  --color-handle: #4a5788;
+
+  --color-primary: #aeb8e8;
+  --color-on-primary: #1c2238;
+  --color-select-ring: #3b4770;
+  --color-tab-active: #e7b878;
+  --color-on-tab-active: #303b60;
+  --color-toggle-off: #737eb0;
+  --color-accent-text: #e7b878;
+  --color-on-accent: #1c2238;
+  --color-dot-bedtime: #1c2238;
+  --color-chart-bar: #5a6699;
+  --color-report-fill: #e7b878;
+  --color-report-track: #3b4770;
+  --color-neutral-ring: #8d96c8;
+  --color-success: #9ed8b6;
+  --color-danger: #f2a69c;
+  --color-dim: rgba(8, 10, 20, 0.32);
+  --color-dim-strong: rgba(8, 10, 20, 0.38);
+}
