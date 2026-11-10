@@ -1,0 +1,38 @@
+/**
+ * [components/common/Toggle.module.css] 토글 스위치 스타일
+ * - 트랙 40x24, 손잡이 20x20 (디자인 시트 설정 화면 기준)
+ */
+.hit {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.track {
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  background: var(--color-toggle-off);
+  transition: background 0.2s;
+}
+
+.on .track {
+  justify-content: flex-end;
+  background: var(--color-primary);
+}
+
+.knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #ffffff;
+}

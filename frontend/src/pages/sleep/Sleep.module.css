@@ -1,0 +1,460 @@
+/**
+ * [pages/sleep/Sleep.module.css] 수면모드 / 기상 알람 / 수면 만족도 시트 스타일
+ * - 수면모드와 기상 알람은 테마와 상관없이 항상 어두운 --night-... 색상을 사용
+ */
+.night {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 20px 24px;
+  background: var(--night-bg);
+  color: var(--night-text);
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--night-accent);
+}
+
+.badgeDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--night-accent);
+}
+
+/* ---------- 8. 수면모드 ---------- */
+.clockArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.clock {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--night-accent);
+}
+
+.clockSub {
+  font-size: 14px;
+  color: var(--night-text-sub);
+}
+
+.measure {
+  margin-top: 14px;
+  padding: 7px 12px;
+  border-radius: 16px;
+  background: var(--night-chip);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--night-text-sub);
+}
+
+.soundCard {
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--night-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.soundTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.soundName {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--night-text-sub);
+}
+
+.soundName strong {
+  font-size: 16px;
+  color: var(--night-text);
+}
+
+.timer {
+  font-size: 12px;
+  color: var(--night-text-sub);
+}
+
+.pause {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 17px;
+  background: var(--night-accent);
+  color: var(--night-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--night-text-sub);
+}
+
+.volume label {
+  width: 28px;
+}
+
+.volume input {
+  flex: 1;
+  accent-color: var(--night-accent);
+}
+
+.sounds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.soundChip {
+  height: 36px;
+  border: 1px solid var(--night-border);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--night-text);
+  font-size: 13px;
+}
+
+.soundChipOn {
+  border-color: var(--night-accent);
+  background: var(--night-accent);
+  color: var(--night-surface);
+  font-weight: 700;
+}
+
+.offButton {
+  margin-top: 16px;
+  height: 48px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--night-text-sub);
+  font-size: 14px;
+}
+
+/* ---------- 13. 기상 알람 ---------- */
+.alarmArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.alarmTime {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.alarmClock {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--night-accent);
+}
+
+.alarmAmPm {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.alarmHour {
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.slept {
+  font-size: 13px;
+  color: var(--night-text-sub);
+}
+
+.toryMessage {
+  max-width: 260px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--night-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--night-text-sub);
+}
+
+.toryMessage p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--night-text);
+}
+
+.alarmActions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.snooze {
+  height: 48px;
+  border: 1px solid var(--night-border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--night-text);
+  font-size: 14px;
+}
+
+.slider {
+  position: relative;
+  height: 64px;
+  border-radius: 32px;
+  background: var(--night-surface);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.sliderFill {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  height: 56px;
+  border-radius: 28px;
+  background: rgba(231, 184, 120, 0.18);
+}
+
+.sliderLabel {
+  position: absolute;
+  inset: 0;
+  padding-left: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--night-text-sub);
+  pointer-events: none;
+}
+
+.sliderKnob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: 28px;
+  background: var(--night-accent);
+  color: var(--night-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  cursor: grab;
+}
+
+.morningArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.morningTitle {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--night-accent);
+}
+
+.morningText {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--night-text-sub);
+}
+
+.rateButton {
+  height: 52px;
+  border: none;
+  border-radius: 14px;
+  background: var(--night-accent);
+  color: var(--night-surface);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- 14. 수면 만족도 40% 시트 ---------- */
+.behind {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ratingSheet {
+  gap: 12px;
+  padding: 10px 20px 18px;
+}
+
+.ratingHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ratingTory {
+  width: 52px;
+  height: 52px;
+  padding: 3px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.ratingText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ratingTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ratingLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-accent-text);
+}
+
+.ratingScore {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}
+
+.ratingScore strong {
+  font-size: 32px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rangeTrack {
+  position: relative;
+  height: 28px;
+}
+
+.rangeFill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9px;
+  height: 10px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.score {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.score:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+.score::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 5px;
+  background: transparent;
+}
+
+.score::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: transparent;
+}
+
+.score::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -9px;
+  border-radius: 14px;
+  background: var(--color-accent);
+  border: 4px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(20, 26, 50, 0.3);
+}
+
+.score::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 14px;
+  background: var(--color-accent);
+  border: 4px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(20, 26, 50, 0.3);
+}
+
+.rangeLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.submit {
+  margin-top: auto;
+  height: 50px;
+  font-size: 15px;
+}

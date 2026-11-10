@@ -1,0 +1,37 @@
+/**
+ * [components/common/PrimaryButton.module.css] 주요 버튼 스타일
+ * - 높이 52px, 모서리 14px, 굵은 16px (디자인 시트 '다음' 버튼 기준)
+ */
+.button {
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 14px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.accent {
+  background: var(--night-accent);
+  color: var(--night-surface);
+  font-size: 15px;
+}
+
+.ghost {
+  height: 44px;
+  background: transparent;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  font-weight: 400;
+}
