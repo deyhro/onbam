@@ -1,0 +1,99 @@
+package com.onbam.backend.conversation.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * [대화방] 테이블(chat_sessions)과 1:1로 짝이 되는 자바 클래스입니다.
+ *
+ * 쉽게 말해 "AI와 대화를 1번 시작해서 끝낼 때까지"가 DB에 한 줄(row)로 저장됩니다.
+ * 이 클래스의 객체 1개 = DB 테이블의 한 줄 입니다.
+ */
+@Entity                                   // "이 클래스는 DB 테이블과 연결됩니다"라는 표시
+@Table(name = "chat_sessions")            // 연결할 테이블 이름 (DB의 테이블 이름과 똑같아야 함)
+@Getter                                   // 값을 꺼내는 getXxx() 메서드를 자동으로 만들어 줌 (Lombok)
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA가 내부에서 쓰는 빈 생성자 (직접 쓰지 않음)
+public class ChatSessionEntity {
+
+    /** 대화방 번호 (기본 키). DB가 1, 2, 3... 순서대로 자동으로 붙여 줍니다. */
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // MySQL의 AUTO_INCREMENT와 같은 방식
+    @Column(name = "chat_id")
+    private Long chatId;
+
+    /** 누구의 대화방인지: 회원 번호 (users 테이블의 user_id). 반드시 있어야 합니다(NOT NULL). */
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    /**
+     * 하룻밤 기록 번호 (sleep_records 테이블의 sleep_id).
+     * DB에서 NULL을 허용하므로 값이 없어도 저장할 수 있습니다.
+     */
+    @Column(name = "sleep_id")
+    private Long sleepId;
+
+    /**
+     * 대화 당시의 밤토리 캐릭터 (DANBAM / TANBAM / KKULBAM / BYEOLBAM).
+     * 나중에 설정에서 캐릭터를 바꿔도, 지난 대화는 그때의 캐릭터로 남기려고 따로 저장합니다.
+     */
+    @Column(name = "character_type", nullable = false, length = 20)
+    private String characterType;
+
+    /** 대화 시작 시각. 저장할 때 자동으로 "지금"이 들어갑니다 (아래 onCreate 참고). */
+    @Column(name = "started_at", nullable = false)
+    private LocalDateTime startedAt;
+
+    /**
+     * 대화 종료 시각.
+     * 주의: 실제 DB에서 NOT NULL 이라서, 저장할 때 반드시 값이 있어야 합니다.
+     *       (DB가 NULL 허용으로 바뀌면 nullable = false 를 지우세요.)
+     */
+    @Column(name = "ended_at", nullable = false)
+    private LocalDateTime endedAt;
+
+    /**
+     * 종료 사유. 아래 3가지 중 하나를 쓰기로 했습니다.
+     *  - USER_END : 사용자가 직접 끝냄
+     *  - REST_MODE: 휴식 모드로 넘어가며 끝남
+     *  - IDLE     : 오래 말이 없어서 끝남
+     * 주의: 이것도 실제 DB에서 NOT NULL 이라서 반드시 값이 있어야 합니다.
+     */
+    @Column(name = "end_reason", nullable = false, length = 20)
+    private String endReason;
+
+    /**
+     * 객체를 만드는 "빌더" 입니다. 사용 예:
+     *   ChatSessionEntity.builder()
+     *           .userId(1L).sleepId(5L).characterType("DANBAM")
+     *           .endedAt(LocalDateTime.now()).endReason("USER_END")
+     *           .build();
+     * 번호(chatId)와 시작 시각(startedAt)은 저장할 때 자동으로 채워져서 받지 않습니다.
+     */
+    @Builder
+    public ChatSessionEntity(Long userId, Long sleepId, String characterType,
+                             LocalDateTime endedAt, String endReason) {
+        this.userId = userId;
+        this.sleepId = sleepId;
+        this.characterType = characterType;
+        this.endedAt = endedAt;
+        this.endReason = endReason;
+    }
+
+    /** DB에 처음 저장되기 직전에 자동으로 실행되어, 시작 시각을 "지금"으로 채웁니다. */
+    @PrePersist
+    void onCreate() {
+        if (this.startedAt == null) {
+            this.startedAt = LocalDateTime.now();
+        }
+    }
+}
