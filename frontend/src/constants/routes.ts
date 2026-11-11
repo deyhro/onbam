@@ -1,14 +1,26 @@
 /**
  * [constants/routes.ts] 라우트 경로 상수
  * - 화면 경로 문자열을 한 곳에서 관리 (오타 방지, 경로 변경 시 한 곳만 수정)
- * - router.tsx 와 페이지 이동(navigate) 시 이 상수를 사용
+ * - app/App.tsx 의 <Route> 와 페이지 이동(navigate) 시 이 상수를 사용
+ * - 기존 페이지 목록(PR #25)에서 쓰던 주소는 그대로 유지
  */
 export const ROUTES = {
-  SPLASH: '/',
+  PAGE_LIST: '/', // 개발용 페이지 목록
+  SPLASH: '/splash',
   LOGIN: '/login',
-  SIGNUP: '/signup',
+  BAMTORI_SELECT: '/bamtoriselect',
+  SLEEP_TIME: '/sleeptime',
+  NICKNAME: '/nickname',
+  GUIDE: '/guide',
   HOME: '/home',
-  ROUTINE: '/routine',
-  RECORD: '/record',
-  MY: '/my',
+  VOICE_CHAT: '/voicechat',
+  TEXT_CHAT: '/textchat',
+  SLEEP_MODE: '/sleepmode',
+  EMOTION_REPORT: '/emotion_report',
+  SLEEP_SATISFACTION: '/sleepsatisfaction',
+  SETTINGS: '/settings',
+  MORNING: '/morning',
+  WAKE_ALARM: '/wakeupalarm',
+  SLEEP_RATING: '/sleeprating',
+  STT_TEST: '/stttest',
 } as const

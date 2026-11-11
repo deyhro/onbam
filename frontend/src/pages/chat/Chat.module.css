@@ -1,90 +1,11 @@
 /**
- * [pages/chat/Chat.module.css] 챗봇 화면 스타일 (음성 / 텍스트 대화)
+ * [pages/chat/Chat.module.css] 챗봇 화면 스타일 (텍스트 대화)
+ * - 음성 대화 시트 스타일은 features/chat/components/VoiceChatSheet.module.css
  */
 .behind {
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-
-/* ---------- 6. 음성 대화 ---------- */
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(231, 184, 120, 0.55);
-  }
-  100% {
-    box-shadow: 0 0 0 18px rgba(231, 184, 120, 0);
-  }
-}
-
-.voiceSheet {
-  align-items: center;
-  padding: 10px 24px 28px;
-}
-
-.listening {
-  margin-top: 14px;
-  font-size: 13px;
-  color: var(--color-text-sub);
-}
-
-.voiceTory {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.voiceTory img {
-  width: 104px;
-  height: 104px;
-  object-fit: contain;
-}
-
-.voiceLine {
-  margin: 0 0 14px;
-  max-width: 280px;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.5;
-  text-align: center;
-}
-
-.voiceControls {
-  position: relative;
-  width: 100%;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mic {
-  width: 72px;
-  height: 72px;
-  padding: 0;
-  border: none;
-  border-radius: 36px;
-  background: var(--color-accent);
-  color: var(--night-surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: pulse 1.6s ease-out infinite;
-}
-
-.keyboard {
-  position: absolute;
-  left: calc(50% + 84px);
-  width: 48px;
-  height: 48px;
-  border: none;
-  border-radius: 24px;
-  background: var(--color-icon-button);
-  color: var(--color-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* ---------- 7. 텍스트 대화 ---------- */
@@ -102,6 +23,12 @@
   inset: 0;
   pointer-events: none;
   background: var(--color-dim-strong);
+}
+
+/* 채팅창이 열려 있을 때만 바깥 터치를 받음 (누르면 닫힘) */
+.textDimActive {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .textSheet {
@@ -154,6 +81,11 @@
 }
 
 .textTitle {
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text);
   display: flex;
   align-items: center;
   gap: 10px;

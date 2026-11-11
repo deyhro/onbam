@@ -1,0 +1,81 @@
+/**
+ * [features/onboarding/components/TimeWheel.module.css] 시간 선택 휠 스타일
+ * - 수치는 디자인 시트 "설문 – 취침/기상 시간" 기준
+ */
+.card {
+  padding: 14px 16px 14px 0;
+  border-radius: 18px;
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+}
+
+.label {
+  width: 80px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dot {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.area {
+  flex: 1;
+  position: relative;
+  height: 116px;
+}
+
+.highlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-highlight);
+}
+
+.cols {
+  position: relative;
+  height: 116px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.col {
+  height: 116px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.side {
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-faint);
+}
+
+.current {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 28px;
+}

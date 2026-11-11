@@ -3,10 +3,13 @@
  * - 디자인 시트 "app 3-1 · 설문 – 닉네임 설정" 기준
  * - 2~10자, 한글/영문/숫자만 허용. 조건에 맞으면 테두리와 안내 문구 색이 바뀜
  * - 추천 이름 칩을 누르면 바로 입력됨
+ * - '다음' → 사용법
  */
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
+import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import styles from './Onboarding.module.css'
 
@@ -22,6 +25,7 @@ function validate(nick: string) {
 }
 
 export default function NicknamePage() {
+  const navigate = useNavigate()
   const [nick, setNick] = useState('몽글이')
   const { ok, hint, tone } = validate(nick)
   const bamtori = BAMTORI_BY_ID.dan // TODO: 설문 1단계에서 고른 밤토리 (store)
@@ -73,7 +77,7 @@ export default function NicknamePage() {
         <div className={styles.bubble}>{ok ? `${nick}님, 반가워요! 오늘 밤도 함께할게요.` : '어떻게 불러드리면 좋을까요?'}</div>
       </div>
 
-      <PrimaryButton className={styles.bottom} disabled={!ok}>
+      <PrimaryButton className={styles.bottom} disabled={!ok} onClick={() => navigate(ROUTES.GUIDE)}>
         다음
       </PrimaryButton>
     </main>

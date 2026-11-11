@@ -1,0 +1,36 @@
+/**
+ * [features/chat/components/ChatFab.module.css] 떠 있는 채팅 버튼 스타일
+ * - 지름 56px 원형, 처음 위치는 화면 오른쪽 아래
+ * - 색상은 주요 버튼과 같은 --color-primary (다크 모드 자동 대응)
+ */
+.fab {
+  position: absolute;
+  right: 20px;
+  bottom: 24px;
+  z-index: 5;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: 28px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 18px rgba(20, 26, 50, 0.28);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fab:active {
+  transform: scale(0.96);
+}
+
+.dragging {
+  cursor: grabbing;
+  transform: scale(1.06);
+  box-shadow: 0 10px 24px rgba(20, 26, 50, 0.35);
+}

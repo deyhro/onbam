@@ -4,11 +4,14 @@
  * - 아침 활동 화면 위로 시트가 올라오고, 슬라이더로 0~100점 평가
  * - 점수에 따라 밤토리 캐릭터와 문구가 바뀜
  *   (40점 미만 탄밤 / 60점 미만 별밤 / 80점 미만 단밤 / 80점 이상 꿀밤)
+ * - 기상 알람을 끄면 이 화면으로 옴. '제출하기' → 아침 활동 (TODO: 점수 서버 저장)
  */
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import BottomSheet from '../../components/common/BottomSheet'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../constants/bamtori'
+import { ROUTES } from '../../constants/routes'
 import MorningActivityPage from '../morning/MorningActivityPage'
 import styles from './Sleep.module.css'
 
@@ -28,6 +31,7 @@ function labelFor(score: number) {
 }
 
 export default function SleepRatingSheetPage() {
+  const navigate = useNavigate()
   const [score, setScore] = useState(72)
   const tory = BAMTORI_BY_ID[toryFor(score)]
 
@@ -80,7 +84,7 @@ export default function SleepRatingSheetPage() {
           </div>
         </div>
 
-        <PrimaryButton className={styles.submit}>제출하기</PrimaryButton>
+        <PrimaryButton className={styles.submit} onClick={() => navigate(ROUTES.MORNING)}>제출하기</PrimaryButton>
       </BottomSheet>
     </div>
   )

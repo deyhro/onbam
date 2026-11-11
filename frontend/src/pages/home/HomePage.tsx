@@ -5,11 +5,19 @@
  *   밤토리와 대화하기(말로 하기 / 글로 쓰기), 어젯밤 수면 만족도·이번 주 감정 요약
  * - 대화 카드의 아이콘은 사용자가 고른 밤토리 이미지 (배경 없음)
  * - 디자인 시트에는 라이트만 있어서, 다크 색상은 다른 화면의 다크 규칙에 맞춰 tokens.css 에 정의
- * - 지금은 예시 데이터 (TODO: store/ 와 서버 데이터로 교체, 버튼은 라우터 연결 후 화면 이동)
+ * - 화면 이동: 설정 → 설정, 수면모드 시작 → 수면모드, 글로 쓰기 → 텍스트 대화,
+ *   어젯밤 수면 만족도 → 수면 만족도, 이번 주 감정 → 감정 리포트
+ * - '시간 변경' → 시간 변경 팝업(SleepTimeSheet), '말로 하기' → 음성 대화 시트가 이 화면 위로 올라옴
+ * - 지금은 예시 데이터 (TODO: store/ 와 서버 데이터로 교체)
  */
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { MicIcon, MoonIcon, PencilIcon, SettingsIcon } from '../../components/common/icons'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { EMOTION_BY_ID } from '../../constants/emotions'
+import { ROUTES } from '../../constants/routes'
+import VoiceChatSheet from '../../features/chat/components/VoiceChatSheet'
+import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import styles from './Home.module.css'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -26,29 +34,15 @@ function timeUntil(target: string, now: Date) {
   return hh > 0 ? `${hh}시간 ${mm}분` : `${mm}분`
 }
 
-type Props = {
-  onSettings?: () => void
-  onChangeTime?: () => void
-  onStartSleep?: () => void
-  onVoiceChat?: () => void
-  onTextChat?: () => void
-  onSleepReport?: () => void
-  onEmotionReport?: () => void
-}
+type Popup = 'time' | 'voice' | null
 
-export default function HomePage({
-  onSettings,
-  onChangeTime,
-  onStartSleep,
-  onVoiceChat,
-  onTextChat,
-  onSleepReport,
-  onEmotionReport,
-}: Props) {
+export default function HomePage() {
+  const navigate = useNavigate()
+  const [popup, setPopup] = useState<Popup>(null)
   // TODO: store/ 의 사용자 정보로 교체
   const nickname = '몽글이'
   const bamtori = BAMTORI_BY_ID.dan
-  const plan = { bed: '23:30', wake: '07:00' }
+  const [plan, setPlan] = useState({ bed: '23:30', wake: '07:00' })
   const lastNightScore = 78
   const topEmotion = EMOTION_BY_ID.happy
 
@@ -62,7 +56,7 @@ export default function HomePage({
           <span lang="en" className={styles.logo}>
             ONBAM
           </span>
-          <button type="button" aria-label="설정" className={styles.iconButton} onClick={onSettings}>
+          <button type="button" aria-label="설정" className={styles.iconButton} onClick={() => navigate(ROUTES.SETTINGS)}>
             <SettingsIcon />
           </button>
         </div>
@@ -79,7 +73,7 @@ export default function HomePage({
         <section className={styles.plan} aria-label="오늘 밤 수면 계획">
           <div className={styles.planHead}>
             <span>오늘 밤 수면 계획</span>
-            <button type="button" className={styles.planLink} onClick={onChangeTime}>
+            <button type="button" className={styles.planLink} onClick={() => setPopup('time')}>
               시간 변경
             </button>
           </div>
@@ -97,7 +91,7 @@ export default function HomePage({
             <span className={styles.countdownDot} aria-hidden="true" />
             취침까지 {timeUntil(plan.bed, now)} 남았어요
           </div>
-          <button type="button" className={styles.sleepButton} onClick={onStartSleep}>
+          <button type="button" className={styles.sleepButton} onClick={() => navigate(ROUTES.SLEEP_MODE)}>
             <MoonIcon size={18} strokeWidth={2} />
             수면모드 시작
           </button>
@@ -112,11 +106,11 @@ export default function HomePage({
             </div>
           </div>
           <div className={styles.chatButtons}>
-            <button type="button" className={styles.chatButton} onClick={onVoiceChat}>
+            <button type="button" className={styles.chatButton} onClick={() => setPopup('voice')}>
               <MicIcon size={16} strokeWidth={2} />
               말로 하기
             </button>
-            <button type="button" className={styles.chatButton} onClick={onTextChat}>
+            <button type="button" className={styles.chatButton} onClick={() => navigate(ROUTES.TEXT_CHAT)}>
               <PencilIcon size={16} strokeWidth={2} />
               글로 쓰기
             </button>
@@ -124,14 +118,14 @@ export default function HomePage({
         </section>
 
         <div className={styles.summary}>
-          <button type="button" className={styles.summaryCard} onClick={onSleepReport}>
+          <button type="button" className={styles.summaryCard} onClick={() => navigate(ROUTES.SLEEP_SATISFACTION)}>
             <span className={styles.summaryLabel}>어젯밤 수면 만족도</span>
             <span className={styles.summaryScore}>
               {lastNightScore}
               <span> 점</span>
             </span>
           </button>
-          <button type="button" className={styles.summaryCard} onClick={onEmotionReport}>
+          <button type="button" className={styles.summaryCard} onClick={() => navigate(ROUTES.EMOTION_REPORT)}>
             <span className={styles.summaryLabel}>이번 주 많았던 감정</span>
             <span className={styles.summaryEmotion}>
               <span className={styles.emotionDot} style={{ background: topEmotion.color }} aria-hidden="true" />
@@ -140,6 +134,21 @@ export default function HomePage({
           </button>
         </div>
       </div>
+
+      {popup === 'time' && (
+        <SleepTimeSheet
+          bed={plan.bed}
+          wake={plan.wake}
+          onClose={() => setPopup(null)}
+          onSave={(bed, wake) => {
+            setPlan({ bed, wake })
+            setPopup(null)
+          }}
+        />
+      )}
+      {popup === 'voice' && (
+        <VoiceChatSheet onClose={() => setPopup(null)} onSwitchToText={() => navigate(ROUTES.TEXT_CHAT)} />
+      )}
     </main>
   )
 }
