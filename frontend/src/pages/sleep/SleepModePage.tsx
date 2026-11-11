@@ -3,15 +3,19 @@
  * - 디자인 시트 "app 6 · 수면모드" 기준
  * - 밤에 쓰는 화면이라 라이트/다크 모드와 상관없이 항상 어두운 색 (--night-... 변수)
  * - 현재 시각, 기상 알람 시각, 백색소음(빗소리/파도/바람/모닥불) 선택과 음량 조절
+ * - '수면모드 끄기' → 메인 홈
  * - TODO: 실제 소리 재생과 호흡 측정은 native/ 에 연결
  */
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { MicIcon, PauseIcon } from '../../components/common/icons'
+import { ROUTES } from '../../constants/routes'
 import styles from './Sleep.module.css'
 
 const SOUNDS = ['빗소리', '파도', '바람', '모닥불']
 
 export default function SleepModePage() {
+  const navigate = useNavigate()
   const [sound, setSound] = useState('빗소리')
   const [volume, setVolume] = useState(40)
 
@@ -61,7 +65,7 @@ export default function SleepModePage() {
         </div>
       </div>
 
-      <button type="button" className={styles.offButton}>
+      <button type="button" className={styles.offButton} onClick={() => navigate(ROUTES.HOME)}>
         수면모드 끄기
       </button>
     </main>

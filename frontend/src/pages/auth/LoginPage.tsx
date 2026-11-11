@@ -2,14 +2,17 @@
  * [pages/auth] 1. 로그인/회원가입 화면
  * - 디자인 시트 "app 1 · 로그인/회원가입" 기준
  * - 카카오 / Google 소셜 로그인 버튼 (처음이면 바로 가입)
- * - 실제 로그인 로직은 features/auth 에 연결 예정 (지금은 버튼 UI만)
+ * - 실제 로그인 로직은 features/auth 에 연결 예정 (지금은 누르면 바로 설문 1단계로 이동)
  */
+import { useNavigate } from 'react-router-dom'
+import { ROUTES } from '../../constants/routes'
 import styles from './LoginPage.module.css'
 
 export default function LoginPage() {
-  // TODO: features/auth 의 로그인 함수 연결
-  const handleKakao = () => {}
-  const handleGoogle = () => {}
+  const navigate = useNavigate()
+  // TODO: features/auth 의 로그인 함수 연결 후, 처음 가입이면 설문 / 기존 회원이면 메인 홈으로
+  const handleKakao = () => navigate(ROUTES.BAMTORI_SELECT)
+  const handleGoogle = () => navigate(ROUTES.BAMTORI_SELECT)
 
   return (
     <main className={`screen ${styles.page}`}>

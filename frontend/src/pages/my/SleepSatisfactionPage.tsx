@@ -3,9 +3,17 @@
  * - 디자인 시트 "app 8 · 마이페이지 – 수면 리포트" 기준
  * - 어젯밤 수면 만족도 점수(원형 그래프), 점수 구성(수면 시간/호흡 안정/아침 만족도),
  *   이번 주 7일간 만족도 추이 막대그래프
+ * - 하단 탭 대신 떠 있는 채팅 버튼(끌어서 이동 가능) → 음성 대화 시트 → 키보드 버튼 → 텍스트 대화
+ * - 화면 이동: '감정' 탭 → 감정 리포트, 톱니바퀴 → 설정
+ * - 하단 탭 대신 떠 있는 채팅 버튼(끌어서 이동 가능) → 음성 대화 시트 → 키보드 버튼 → 텍스트 대화
+ * - 화면 이동: '감정' 탭 → 감정 리포트, 톱니바퀴 → 설정
  * - 지금은 디자인 시트의 예시 데이터 (TODO: 서버 데이터로 교체)
  */
-import BottomNav from '../../components/layout/BottomNav'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ROUTES } from '../../constants/routes'
+import ChatFab from '../../features/chat/components/ChatFab'
+import VoiceChatSheet from '../../features/chat/components/VoiceChatSheet'
 import { ReportTabs } from '../../features/report/components/ReportHeader'
 import styles from './My.module.css'
 
@@ -32,18 +40,19 @@ const WEEK = [
   { day: '일', score: 82, hours: '7.2h' },
 ]
 
-type Props = {
-  onTabChange?: (tab: 'emotion' | 'sleep') => void
-  onSettings?: () => void
-}
-
-export default function SleepSatisfactionPage({ onTabChange, onSettings }: Props) {
+export default function SleepSatisfactionPage() {
+  const navigate = useNavigate()
+  const [chatOpen, setChatOpen] = useState(false)
   const weekAvg = Math.round(WEEK.reduce((a, d) => a + d.score, 0) / WEEK.length)
 
   return (
     <main className={`screen ${styles.page}`}>
       <div className={styles.scroll}>
-        <ReportTabs active="sleep" onChange={onTabChange} onSettings={onSettings} />
+        <ReportTabs
+          active="sleep"
+          onChange={(tab) => tab === 'emotion' && navigate(ROUTES.EMOTION_REPORT)}
+          onSettings={() => navigate(ROUTES.SETTINGS)}
+        />
 
         <div className={`${styles.card} ${styles.scoreCard}`}>
           <div
@@ -120,7 +129,8 @@ export default function SleepSatisfactionPage({ onTabChange, onSettings }: Props
         </span>
       </div>
 
-      <BottomNav active="my" />
+      {!chatOpen && <ChatFab onOpen={() => setChatOpen(true)} />}
+      {chatOpen && <VoiceChatSheet onClose={() => setChatOpen(false)} onSwitchToText={() => navigate(ROUTES.TEXT_CHAT)} />}
     </main>
   )
 }

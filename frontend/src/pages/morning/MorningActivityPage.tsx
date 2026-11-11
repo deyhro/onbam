@@ -3,11 +3,14 @@
  * - 디자인 시트 "app 10 · 아침 활동 추천" 기준
  * - 호흡(3분) / 명상(5분) / 스트레칭(7분) 중 하나를 골라 아침을 시작
  * - 카드 배경 사진은 src/assets/morning/ (디자인 시트의 사진)
+ * - '호흡으로 시작하기' / '오늘은 건너뛸게요' → 메인 홈 (TODO: 활동 화면 생기면 연결)
  */
+import { useNavigate } from 'react-router-dom'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import breathing from '../../assets/morning/breathing.jpg'
 import meditation from '../../assets/morning/meditation.jpg'
 import stretching from '../../assets/morning/stretching.jpg'
+import { ROUTES } from '../../constants/routes'
 import styles from './Morning.module.css'
 
 const ACTIVITIES = [
@@ -17,6 +20,7 @@ const ACTIVITIES = [
 ]
 
 export default function MorningActivityPage() {
+  const navigate = useNavigate()
   return (
     <main className={`screen ${styles.page}`}>
       <div className={styles.heading}>
@@ -46,8 +50,10 @@ export default function MorningActivityPage() {
       </div>
 
       <div className={styles.bottom}>
-        <PrimaryButton>호흡으로 시작하기</PrimaryButton>
-        <PrimaryButton variant="ghost">오늘은 건너뛸게요</PrimaryButton>
+        <PrimaryButton onClick={() => navigate(ROUTES.HOME)}>호흡으로 시작하기</PrimaryButton>
+        <PrimaryButton variant="ghost" onClick={() => navigate(ROUTES.HOME)}>
+          오늘은 건너뛸게요
+        </PrimaryButton>
       </div>
     </main>
   )

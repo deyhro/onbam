@@ -2,10 +2,12 @@
  * [pages/onboarding] 5. 설문 4/4 – 사용법(사용설명서) 화면
  * - 디자인 시트 "app 4 · 설문 – 사용설명서" 기준
  * - 취침 알림 / 기상 알람 기능 소개와 하루 예시 일정
- * - '시작하기' 후 알림 권한 요청 (TODO: native/ 에서 처리)
+ * - '시작하기' → 메인 홈 (TODO: 알림 권한 요청은 native/ 에서 처리)
  */
+import { useNavigate } from 'react-router-dom'
 import { AlarmIcon, BellIcon } from '../../components/common/icons'
 import PrimaryButton from '../../components/common/PrimaryButton'
+import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import styles from './Onboarding.module.css'
 
@@ -26,6 +28,7 @@ const EXAMPLE = [
 ]
 
 export default function GuidePage() {
+  const navigate = useNavigate()
   const nickname = '몽글이' // TODO: 설문 3단계에서 입력한 닉네임 (store)
 
   return (
@@ -59,7 +62,7 @@ export default function GuidePage() {
 
       <div className={styles.guideBottom}>
         <p className={styles.guideNotice}>알림을 받으려면 다음 화면에서 알림 권한을 허용해 주세요.</p>
-        <PrimaryButton>시작하기</PrimaryButton>
+        <PrimaryButton onClick={() => navigate(ROUTES.HOME)}>시작하기</PrimaryButton>
       </div>
     </main>
   )

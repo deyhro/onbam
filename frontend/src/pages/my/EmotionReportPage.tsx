@@ -1,11 +1,17 @@
 /**
  * [pages/my] 9. 마이페이지 – 감정 리포트 화면
- * - 디자인 시트 "app 7 · 마이페이지 – 감정 리포트" 기준
+ * - 디자인 시트 "app 7 · 마이페이지 – 감정 리포트" 기준 (하단 탭은 빼고 떠 있는 채팅 버튼으로 대체)
  * - 한 달 달력에 그날의 감정 색, 이번 달 감정 비율, 주별 수면 만족도 막대
+ * - 화면 이동: '수면 만족도' 탭·'자세히' → 수면 만족도, 톱니바퀴 → 설정
+ * - 채팅 버튼(끌어서 이동 가능)을 누르면 음성 대화 시트가 올라옴 → 키보드 버튼 → 텍스트 대화
  * - 지금은 디자인 시트의 예시 데이터 (TODO: 서버 데이터로 교체)
  */
-import BottomNav from '../../components/layout/BottomNav'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { EMOTIONS, EMOTION_BY_ID, type EmotionId } from '../../constants/emotions'
+import { ROUTES } from '../../constants/routes'
+import ChatFab from '../../features/chat/components/ChatFab'
+import VoiceChatSheet from '../../features/chat/components/VoiceChatSheet'
 import { MonthSwitcher, ReportTabs, WeekdayLabels } from '../../features/report/components/ReportHeader'
 import styles from './My.module.css'
 
@@ -25,14 +31,25 @@ const WEEKS: { label: string; score: number; top: EmotionId }[] = [
   { label: '5주', score: 66, top: 'sad' },
 ]
 
-export default function EmotionReportPage() {
+type Props = {
+  /** 챗봇 화면 뒤 배경으로 쓸 때는 false (채팅 버튼 숨김) */
+  showChatButton?: boolean
+}
+
+export default function EmotionReportPage({ showChatButton = true }: Props) {
+  const navigate = useNavigate()
+  const [chatOpen, setChatOpen] = useState(false)
   const counts = Object.fromEntries(EMOTIONS.map((e) => [e.id, OCTOBER.filter((d) => d === e.id).length])) as Record<EmotionId, number>
   const total = OCTOBER.filter(Boolean).length
 
   return (
     <main className={`screen ${styles.page}`}>
       <div className={styles.scroll}>
-        <ReportTabs active="emotion" />
+        <ReportTabs
+          active="emotion"
+          onChange={(tab) => tab === 'sleep' && navigate(ROUTES.SLEEP_SATISFACTION)}
+          onSettings={() => navigate(ROUTES.SETTINGS)}
+        />
 
         <div className={`${styles.card} ${styles.calendarCard}`}>
           <MonthSwitcher label="2026년 10월" />
@@ -81,7 +98,7 @@ export default function EmotionReportPage() {
         <div className={`${styles.card} ${styles.weekCard}`}>
           <div className={styles.cardHeader}>
             <span className={styles.cardTitle}>감정과 수면 만족도</span>
-            <button type="button" className={styles.more}>
+            <button type="button" className={styles.more} onClick={() => navigate(ROUTES.SLEEP_SATISFACTION)}>
               자세히
             </button>
           </div>
@@ -105,7 +122,8 @@ export default function EmotionReportPage() {
         </div>
       </div>
 
-      <BottomNav active="my" />
+      {showChatButton && !chatOpen && <ChatFab onOpen={() => setChatOpen(true)} />}
+      {chatOpen && <VoiceChatSheet onClose={() => setChatOpen(false)} onSwitchToText={() => navigate(ROUTES.TEXT_CHAT)} />}
     </main>
   )
 }

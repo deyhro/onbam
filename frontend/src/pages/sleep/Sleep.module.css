@@ -283,38 +283,6 @@
   cursor: grab;
 }
 
-.morningArea {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  text-align: center;
-}
-
-.morningTitle {
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--night-accent);
-}
-
-.morningText {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--night-text-sub);
-}
-
-.rateButton {
-  height: 52px;
-  border: none;
-  border-radius: 14px;
-  background: var(--night-accent);
-  color: var(--night-surface);
-  font-size: 15px;
-  font-weight: 700;
-}
-
 /* ---------- 14. 수면 만족도 40% 시트 ---------- */
 .behind {
   position: absolute;
