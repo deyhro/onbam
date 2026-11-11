@@ -1,0 +1,250 @@
+/**
+ * [pages/home/Home.module.css] 메인 홈 화면 스타일
+ * - 크기/간격은 디자인 시트 "0 · 메인 홈" (360x650) 기준
+ * - 수면 계획 카드는 기존 --night-... 색상 사용 (라이트/다크 모두 남색 #303B60 카드)
+ * - 다크 모드는 다른 화면과 같은 기존 다크 색상만 사용 (새 색상 추가 없음)
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 20px 24px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.iconButton {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.greeting {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.date {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- 오늘 밤 수면 계획 ---------- */
+.plan {
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--night-surface);
+  color: var(--night-text);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.planHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--night-text-sub);
+}
+
+.planLink {
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: var(--night-text-sub);
+}
+
+.planTimes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.planTime {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--night-text-sub);
+}
+
+.planTime strong {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--night-text);
+}
+
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.countdownDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-accent);
+}
+
+.sleepButton {
+  height: 50px;
+  border: none;
+  border-radius: 14px;
+  background: var(--color-accent);
+  color: var(--night-surface);
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ---------- 밤토리와 대화 ---------- */
+.card {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toryRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 사용자가 고른 밤토리 이미지 (배경 없음) */
+.toryImage {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.toryText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.toryText strong {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.chatButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.chatButton {
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-input-soft);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ---------- 요약 카드 ---------- */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.summaryCard {
+  padding: 14px;
+  border: none;
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summaryLabel {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.summaryScore {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.summaryScore span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.summaryEmotion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.emotionDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
