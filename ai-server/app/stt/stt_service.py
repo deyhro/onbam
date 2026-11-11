@@ -5,7 +5,7 @@ from faster_whisper import WhisperModel
 
 # 서버 실행 시 모델을 한 번만 로드
 model = WhisperModel(
-    "base",
+    "small",
     device="cpu",
     compute_type="int8"
 )
@@ -15,7 +15,7 @@ def transcribe_audio(audio_path:str | Path) -> dict :
         str(audio_path),
         language="ko",
         beam_size=5,
-        vad_filter=True
+        vad_filter=False
     )
 
     text = " ".join(
