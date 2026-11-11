@@ -26,6 +26,7 @@ import SleepModePage from '../pages/sleep/SleepModePage'
 import SleepRatingSheetPage from '../pages/sleep/SleepRatingSheetPage'
 import WakeAlarmPage from '../pages/sleep/WakeAlarmPage'
 
+import SttTestPage from '../pages/stt/SttTestPage'
 
 const pages = [
   {
@@ -76,6 +77,10 @@ const pages = [
     name: '기상 알람 페이지',
     path: '/wakeupalarm',
   },
+  {
+    name: 'STT 테스트 페이지',
+    path: '/stttest',
+  },
 ]
 
 
@@ -116,6 +121,8 @@ function App() {
         <Route path="/sleepmode" element={<SleepModePage />} />
         <Route path="/sleeprating" element={<SleepRatingSheetPage />} />
         <Route path="/wakeupalarm" element={<WakeAlarmPage />} />
+
+        <Route path="/stttest" element={<SttTestPage />} />
       </Routes>
     </BrowserRouter>
   )
