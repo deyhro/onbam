@@ -4,124 +4,120 @@
  * - 전역 Provider(상태관리, 라우터 등)를 이곳에서 연결
  * - 현재는 Vite 기본 화면 (추후 router.tsx 연결 예정)
  */
-import { useState } from 'react'
-import heroImg from '../assets/hero.png'
-import reactLogo from '../assets/react.svg'
-import viteLogo from '../assets/vite.svg'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+} from 'react-router-dom'
 
+import SplashPage from '../pages/splash/SplashPage'
+import MorningActivityPage from '../pages/morning/MorningActivityPage'
+import EmotionReportPage from '../pages/my/EmotionReportPage'
+import SettingsPage from '../pages/my/SettingsPage'
+import SleepSatisfactionPage from '../pages/my/SleepSatisfactionPage'
+import BamtoriSelectPage from '../pages/onboarding/BamtoriSelectPage'
+import GuidePage from '../pages/onboarding/GuidePage'
+import NicknamePage from '../pages/onboarding/NicknamePage'
+import SleepTimePage from '../pages/onboarding/SleepTimePage'
+import SleepModePage from '../pages/sleep/SleepModePage'
+import SleepRatingSheetPage from '../pages/sleep/SleepRatingSheetPage'
+import WakeAlarmPage from '../pages/sleep/WakeAlarmPage'
+
+
+const pages = [
+  {
+    name: '스플래쉬 페이지',
+    path: '/splash',
+  },
+  {
+    name: '아침 활동 추천 페이지',
+    path: '/morning',
+  },
+  {
+    name: '감정 리포트 페이지',
+    path: '/emotion_report',
+  },
+  {
+    name: '설정페이지',
+    path: '/settings',
+  },
+  {
+    name: '수면만족도 페이지',
+    path: '/sleepsatisfaction',
+  },
+  {
+    name: '밤토리 선택 페이지',
+    path: '/bamtoriselect',
+  },
+  {
+    name: '취침/기상 시간 설정 페이지',
+    path: '/sleeptime',
+  },
+  {
+    name: '닉네임 페이지',
+    path: '/nickname',
+  },
+  {
+    name: '가이드 페이지',
+    path: '/guide',
+  },
+  {
+    name: '휴식 모드',
+    path: '/sleepmode',
+  },
+  {
+    name: '수면만족도 페이지',
+    path: '/sleeprating',
+  },
+  {
+    name: '기상 알람 페이지',
+    path: '/wakeupalarm',
+  },
+]
+
+
+function PageList() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div style={{ padding: '30px' }}>
+      <h1>ONBAM 페이지 목록</h1>
+      <p>확인할 페이지를 선택하세요.</p>
 
-      <div className="ticks"></div>
+      <ul>
+        {pages.map((page) => (
+          <li key={page.path}>
+            <Link to={page.path}>
+              {page.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<PageList />} />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        <Route path="/splash" element={<SplashPage />} />
+        <Route path="/morning" element={<MorningActivityPage />} />
+        <Route path="/emotion_report" element={<EmotionReportPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/sleepsatisfaction" element={<SleepSatisfactionPage />} />
+        <Route path="/bamtoriselect" element={<BamtoriSelectPage />} />
+        <Route path="/guide" element={<GuidePage />} />
+        <Route path="/nickname" element={<NicknamePage />} />
+        <Route path="/sleeptime" element={<SleepTimePage />} />
+        <Route path="/sleepmode" element={<SleepModePage />} />
+        <Route path="/sleeprating" element={<SleepRatingSheetPage />} />
+        <Route path="/wakeupalarm" element={<WakeAlarmPage />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
