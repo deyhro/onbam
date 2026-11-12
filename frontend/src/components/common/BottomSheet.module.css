@@ -45,6 +45,12 @@
   animation: sheetUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* 아래 안전 영역만큼 빈 공간 (안드로이드 크롬에서는 보통 0) */
+.safeBottom {
+  height: var(--safe-bottom);
+  flex-shrink: 0;
+}
+
 .handle {
   align-self: center;
   width: 40px;

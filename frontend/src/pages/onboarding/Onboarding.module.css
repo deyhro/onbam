@@ -6,7 +6,8 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 24px 20px;
+  padding: calc(24px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  overflow-y: auto; /* 짧은 화면·큰 글자 설정에서 넘칠 때만 스크롤 (이 화면엔 바텀시트 없음) */
 }
 
 .card {
@@ -27,7 +28,8 @@
   flex: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: space-between;
+  /* 카드는 위쪽에 모아 둠 (space-between 이면 세로가 긴 기종에서 두 줄 사이가 크게 벌어짐) */
+  align-content: start;
   gap: 10px;
 }
 
@@ -119,8 +121,8 @@
 }
 
 .greet img {
-  width: 52px;
-  height: 52px;
+  width: clamp(48px, 14.5vw, 60px); /* 기종 너비에 비례 (최소~최대), 원본 비율 유지 */
+  height: clamp(48px, 14.5vw, 60px);
   padding: 3px;
   object-fit: contain;
   flex-shrink: 0;
