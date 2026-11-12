@@ -25,7 +25,6 @@ import SleepModePage from '../pages/sleep/SleepModePage'
 import SleepRatingSheetPage from '../pages/sleep/SleepRatingSheetPage'
 import WakeAlarmPage from '../pages/sleep/WakeAlarmPage'
 import SplashPage from '../pages/splash/SplashPage'
-import SttTestPage from '../pages/stt/SttTestPage'
 
 // 개발용 페이지 목록에 보이는 화면들 (위에서부터 실제 앱 흐름 순서)
 const pages = [
@@ -44,7 +43,6 @@ const pages = [
   { name: '기상 알람 페이지', path: ROUTES.WAKE_ALARM },
   { name: '수면만족도 조사 (40% 시트)', path: ROUTES.SLEEP_RATING },
   { name: '아침 활동 추천 페이지', path: ROUTES.MORNING },
-  { name: 'STT 테스트 페이지', path: ROUTES.STT_TEST },
 ]
 
 function PageList() {
@@ -87,7 +85,6 @@ function App() {
         <Route path={ROUTES.SLEEP_RATING} element={<SleepRatingSheetPage />} />
         <Route path={ROUTES.MORNING} element={<MorningActivityPage />} />
 
-        <Route path={ROUTES.STT_TEST} element={<SttTestPage />} />
       </Routes>
     </BrowserRouter>
   )

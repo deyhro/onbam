@@ -22,5 +22,4 @@ export const ROUTES = {
   MORNING: '/morning',
   WAKE_ALARM: '/wakeupalarm',
   SLEEP_RATING: '/sleeprating',
-  STT_TEST: '/stttest',
 } as const
