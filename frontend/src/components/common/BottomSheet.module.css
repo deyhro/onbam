@@ -53,3 +53,34 @@
   background: var(--color-handle);
   flex-shrink: 0;
 }
+
+/* 끌기·닫힘이 시작되면 올라오는 애니메이션을 끄고 transform 으로 직접 움직임 */
+.settled {
+  animation: none;
+}
+
+/* 상단 가운데 터치 바 영역 (잡고 아래로 끌어내리면 시트가 닫힘) */
+.dragArea {
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.draggable {
+  touch-action: none;
+  cursor: grab;
+}
+
+.handleButton {
+  width: 72px;
+  height: 22px;
+  margin: -6px 0 -6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+}

@@ -23,15 +23,24 @@
 
 .tory {
   flex: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+}
+
+.tory:active img {
+  transform: scale(0.95);
 }
 
 .tory img {
   width: 104px;
   height: 104px;
   object-fit: contain;
+  transition: transform 0.15s ease;
 }
 
 .line {
@@ -66,9 +75,15 @@
   animation: pulse 1.6s ease-out infinite;
 }
 
-.keyboard {
+/* 음소거: 파동을 멈추고 흐린 색으로 */
+.muted {
+  animation: none;
+  background: var(--color-icon-button);
+  color: var(--color-text-sub);
+}
+
+.side {
   position: absolute;
-  left: calc(50% + 84px);
   width: 48px;
   height: 48px;
   border: none;
@@ -78,4 +93,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.keyboard {
+  left: calc(50% + 84px);
+}
+
+.sleep {
+  right: calc(50% + 84px);
 }

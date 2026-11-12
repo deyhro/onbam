@@ -1,0 +1,71 @@
+/**
+ * [features/report/components/EmotionSleepChart.module.css] 감정·수면 만족도 복합 차트 스타일
+ */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--color-divider);
+  stroke-width: 1;
+}
+
+.axis {
+  font-size: 10px;
+  fill: var(--color-text-muted);
+}
+
+.value {
+  font-size: 10px;
+  font-weight: 500;
+  fill: var(--color-text-sub);
+}
+
+.bar {
+  fill: var(--color-chart-bar);
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-report-fill);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.barSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color-chart-bar);
+}
+
+.lineSwatch {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-report-fill);
+}

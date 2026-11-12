@@ -5,9 +5,9 @@
  *   밤토리와 대화하기(말로 하기 / 글로 쓰기), 어젯밤 수면 만족도·이번 주 감정 요약
  * - 대화 카드의 아이콘은 사용자가 고른 밤토리 이미지 (배경 없음)
  * - 디자인 시트에는 라이트만 있어서, 다크 색상은 다른 화면의 다크 규칙에 맞춰 tokens.css 에 정의
- * - 화면 이동: 설정 → 설정, 수면모드 시작 → 수면모드, 글로 쓰기 → 텍스트 대화,
- *   어젯밤 수면 만족도 → 수면 만족도, 이번 주 감정 → 감정 리포트
- * - '시간 변경' → 시간 변경 팝업(SleepTimeSheet), '말로 하기' → 음성 대화 시트가 이 화면 위로 올라옴
+ * - 화면 이동: 설정 → 설정, 수면모드 시작 → 수면모드, 어젯밤 수면 만족도·이번 주 감정 → 마이페이지 리포트
+ * - '시간 변경' → 시간 변경 팝업(SleepTimeSheet)
+ * - '말로 하기' / '글로 쓰기' → 음성 / 텍스트 대화 시트가 이 화면 위로 올라옴 (메인 홈이 뒷배경으로 그대로 남음)
  * - 지금은 예시 데이터 (TODO: store/ 와 서버 데이터로 교체)
  */
 import { useState } from 'react'
@@ -16,8 +16,9 @@ import { MicIcon, MoonIcon, PencilIcon, SettingsIcon } from '../../components/co
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { EMOTION_BY_ID } from '../../constants/emotions'
 import { ROUTES } from '../../constants/routes'
-import VoiceChatSheet from '../../features/chat/components/VoiceChatSheet'
+import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLayer'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
+import { useNickname } from '../../store/nickname'
 import styles from './Home.module.css'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -34,13 +35,14 @@ function timeUntil(target: string, now: Date) {
   return hh > 0 ? `${hh}시간 ${mm}분` : `${mm}분`
 }
 
-type Popup = 'time' | 'voice' | null
+type Popup = 'time' | null
 
 export default function HomePage() {
   const navigate = useNavigate()
   const [popup, setPopup] = useState<Popup>(null)
+  const [chat, setChat] = useState<ChatMode>(null)
   // TODO: store/ 의 사용자 정보로 교체
-  const nickname = '몽글이'
+  const nickname = useNickname()
   const bamtori = BAMTORI_BY_ID.dan
   const [plan, setPlan] = useState({ bed: '23:30', wake: '07:00' })
   const lastNightScore = 78
@@ -106,11 +108,11 @@ export default function HomePage() {
             </div>
           </div>
           <div className={styles.chatButtons}>
-            <button type="button" className={styles.chatButton} onClick={() => setPopup('voice')}>
+            <button type="button" className={styles.chatButton} onClick={() => setChat('voice')}>
               <MicIcon size={16} strokeWidth={2} />
               말로 하기
             </button>
-            <button type="button" className={styles.chatButton} onClick={() => navigate(ROUTES.TEXT_CHAT)}>
+            <button type="button" className={styles.chatButton} onClick={() => setChat('text')}>
               <PencilIcon size={16} strokeWidth={2} />
               글로 쓰기
             </button>
@@ -118,7 +120,7 @@ export default function HomePage() {
         </section>
 
         <div className={styles.summary}>
-          <button type="button" className={styles.summaryCard} onClick={() => navigate(ROUTES.SLEEP_SATISFACTION)}>
+          <button type="button" className={styles.summaryCard} onClick={() => navigate(ROUTES.EMOTION_REPORT)}>
             <span className={styles.summaryLabel}>어젯밤 수면 만족도</span>
             <span className={styles.summaryScore}>
               {lastNightScore}
@@ -146,9 +148,7 @@ export default function HomePage() {
           }}
         />
       )}
-      {popup === 'voice' && (
-        <VoiceChatSheet onClose={() => setPopup(null)} onSwitchToText={() => navigate(ROUTES.TEXT_CHAT)} />
-      )}
+      <ChatLayer mode={chat} onChange={setChat} />
     </main>
   )
 }

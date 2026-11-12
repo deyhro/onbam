@@ -17,7 +17,6 @@ import HomePage from '../pages/home/HomePage'
 import MorningActivityPage from '../pages/morning/MorningActivityPage'
 import EmotionReportPage from '../pages/my/EmotionReportPage'
 import SettingsPage from '../pages/my/SettingsPage'
-import SleepSatisfactionPage from '../pages/my/SleepSatisfactionPage'
 import BamtoriSelectPage from '../pages/onboarding/BamtoriSelectPage'
 import GuidePage from '../pages/onboarding/GuidePage'
 import NicknamePage from '../pages/onboarding/NicknamePage'
@@ -40,8 +39,7 @@ const pages = [
   { name: '음성 대화 페이지', path: ROUTES.VOICE_CHAT },
   { name: '텍스트 대화 페이지', path: ROUTES.TEXT_CHAT },
   { name: '휴식 모드', path: ROUTES.SLEEP_MODE },
-  { name: '감정 리포트 페이지', path: ROUTES.EMOTION_REPORT },
-  { name: '수면만족도 페이지', path: ROUTES.SLEEP_SATISFACTION },
+  { name: '마이페이지 (감정 + 수면만족도 리포트)', path: ROUTES.EMOTION_REPORT },
   { name: '설정페이지', path: ROUTES.SETTINGS },
   { name: '기상 알람 페이지', path: ROUTES.WAKE_ALARM },
   { name: '수면만족도 조사 (40% 시트)', path: ROUTES.SLEEP_RATING },
@@ -83,7 +81,7 @@ function App() {
         <Route path={ROUTES.TEXT_CHAT} element={<TextChatPage />} />
         <Route path={ROUTES.SLEEP_MODE} element={<SleepModePage />} />
         <Route path={ROUTES.EMOTION_REPORT} element={<EmotionReportPage />} />
-        <Route path={ROUTES.SLEEP_SATISFACTION} element={<SleepSatisfactionPage />} />
+        <Route path={ROUTES.SLEEP_SATISFACTION} element={<EmotionReportPage />} />
         <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
         <Route path={ROUTES.WAKE_ALARM} element={<WakeAlarmPage />} />
         <Route path={ROUTES.SLEEP_RATING} element={<SleepRatingSheetPage />} />

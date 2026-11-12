@@ -10,6 +10,7 @@ import PrimaryButton from '../../components/common/PrimaryButton'
 import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import styles from './Onboarding.module.css'
+import { useNickname } from '../../store/nickname'
 
 const FEATURES = [
   {
@@ -29,7 +30,7 @@ const EXAMPLE = [
 
 export default function GuidePage() {
   const navigate = useNavigate()
-  const nickname = '몽글이' // TODO: 설문 3단계에서 입력한 닉네임 (store)
+  const nickname = useNickname()
 
   return (
     <main className={`screen ${styles.page}`}>

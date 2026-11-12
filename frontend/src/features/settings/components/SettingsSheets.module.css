@@ -1,0 +1,72 @@
+/**
+ * [features/settings/components/SettingsSheets.module.css] 설정 팝업(닉네임 변경, 백색소음) 스타일
+ */
+.inputWrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.input {
+  width: 100%;
+  height: 52px;
+  padding: 0 64px 0 16px;
+  border: 2px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 16px;
+  outline: none;
+}
+
+.inputValid {
+  border-color: var(--color-primary);
+}
+
+.counter {
+  position: absolute;
+  right: 16px;
+  top: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.hint {
+  padding-left: 4px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.hintOk {
+  color: var(--color-success);
+}
+
+.hintError {
+  color: var(--color-danger);
+}
+
+.sounds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sound {
+  height: 48px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.soundOn {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+}

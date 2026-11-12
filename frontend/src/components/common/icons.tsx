@@ -34,6 +34,14 @@ export const MicIcon = (p: IconProps) => (
   </Stroke>
 )
 
+/** 음소거된 마이크 (사선) */
+export const MicOffIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.9 2.3" />
+    <path d="M19 10a7 7 0 0 1-1.1 3.8M5 10a7 7 0 0 0 11.3 5.5M12 17v4M3 3l18 18" />
+  </Stroke>
+)
+
 export const KeyboardIcon = (p: IconProps) => (
   <Stroke {...p}>
     <rect x="2" y="5" width="20" height="14" rx="2" />
