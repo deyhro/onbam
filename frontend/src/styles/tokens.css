@@ -76,6 +76,21 @@
   --night-text: #f5f5fa;
   --night-text-sub: #aeb8e8;
   --night-accent: #e7b878;
+
+  /* 별 하늘 (메인 홈, 수면 만족도 조사) - 디자인 시트 "0-1 · 수면 만족도 · 밤하늘", 테마와 무관 */
+  --sky-bg: #05060f;
+  /* 네온 번짐: 수면모드 시작 버튼(--night-accent #e7b878)과 같은 달빛 계열 */
+  --sky-neon-left: #e7b878; /* 왼쪽 아래 (버튼과 같은 색) */
+  --sky-neon-right: #d98c4a;   /* 오른쪽 아래 (조금 더 진한 호박색) */
+  --sky-neon-top: #f3d6a4;   /* 위쪽 (옅은 크림색) */
+  --sky-star: #ffffff;
+  --sky-glow: #cfe3ff;
+  --sky-text: #ffffff;
+  --sky-text-sub: rgba(255, 255, 255, 0.75);
+  --sky-score-glow: rgba(160, 200, 255, 0.8);
+  --sky-track: rgba(255, 255, 255, 0.22); /* 슬라이더 빈 부분, 시트 손잡이 */
+  --sky-card: #161a2e;                      /* 별 하늘 위 카드 (불투명) */
+  --sky-card-border: #262b45;
 }
 
 [data-theme='dark'] {

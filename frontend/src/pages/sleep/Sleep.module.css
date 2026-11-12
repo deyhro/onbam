@@ -1,6 +1,7 @@
 /**
  * [pages/sleep/Sleep.module.css] 수면모드 / 기상 알람 / 수면 만족도 시트 스타일
  * - 수면모드와 기상 알람은 테마와 상관없이 항상 어두운 --night-... 색상을 사용
+ * - 수면 만족도 시트는 시트 자체가 별 하늘이라 항상 어두운 --sky-... 색상을 사용
  */
 .night {
   display: flex;
@@ -195,6 +196,15 @@
 .ratingSheet {
   gap: 12px;
   padding: 10px 20px 18px;
+  overflow: hidden;
+  background: var(--sky-bg);
+  color: var(--sky-text);
+  --color-handle: var(--sky-track); /* 어두운 하늘 위 손잡이 */
+}
+
+/* 시트 자체가 별 하늘 → 하늘(aria-hidden) 위에 손잡이·내용이 올라오도록 */
+.ratingSheet > :not([aria-hidden='true']) {
+  position: relative;
 }
 
 .ratingHead {
@@ -229,25 +239,28 @@
 .ratingLabel {
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-accent-text);
+  color: var(--night-accent);
 }
 
 .ratingScore {
   display: flex;
   align-items: baseline;
-  gap: 2px;
+  gap: 5px; /* 숫자와 '점' 사이 (메인 홈과 같은 비율) */
   font-size: 13px;
-  color: var(--color-text-sub);
+  color: var(--sky-text-sub);
 }
 
 .ratingScore strong {
   font-size: 32px;
+  font-weight: 500; /* 메인 홈 점수와 같은 굵기 */
   letter-spacing: -0.03em;
   line-height: 1;
-  color: var(--color-text);
+  color: var(--sky-text);
+  text-shadow: 0 0 14px var(--sky-score-glow);
 }
 
 .range {
+  margin-top: auto; /* 슬라이더를 제출하기 버튼 바로 위로 (가운데는 별 하늘이 보이는 자리) */
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -279,7 +292,7 @@
 }
 
 .score:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--sky-text);
   outline-offset: 4px;
   border-radius: 14px;
 }
@@ -320,11 +333,10 @@
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: var(--color-text-muted);
+  color: var(--sky-text-sub);
 }
 
 .submit {
-  margin-top: auto;
   height: 50px;
   font-size: 15px;
 }
