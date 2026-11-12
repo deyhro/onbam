@@ -1,10 +1,11 @@
 /**
- * [features/chat/components/ChatFab.tsx] 떠 있는 채팅 버튼 (마이페이지)
+ * [features/chat/components/ChatFab.tsx] 떠 있는 채팅 버튼 (메인 홈, 마이페이지)
  * - 하단 탭 대신 화면 위에 떠 있는 동그란 채팅 버튼
  * - 짧게 누르면 onOpen (음성 대화 시트가 올라옴)
  * - 누른 채로 끌면 화면 안에서 위치를 옮길 수 있음 (화면 밖으로는 못 나감)
  * - 처음 위치는 음성 대화 시트의 마이크 버튼 자리 (눌렀을 때 그 자리에서 마이크가 이어지는 느낌)
  * - 옮긴 위치는 이 기기에 기억해서 다른 마이페이지 화면에서도 같은 자리에 보임
+ * - className: 화면에 맞게 버튼 색을 바꿀 때 (예: 메인 홈의 어두운 별 하늘 위에서는 달빛 색)
  * - 부모 요소가 position: relative 여야 함 (.screen 클래스가 이미 relative)
  */
 import { useRef, useState, type PointerEvent } from 'react'
@@ -48,9 +49,10 @@ type Drag = {
 
 type Props = {
   onOpen: () => void
+  className?: string
 }
 
-export default function ChatFab({ onOpen }: Props) {
+export default function ChatFab({ onOpen, className = '' }: Props) {
   const [pos, setPos] = useState<Position | null>(loadPosition)
   const [drag, setDrag] = useState<Drag | null>(null)
   const justDragged = useRef(false) // 끌기가 끝난 직후의 click 은 무시
@@ -106,7 +108,7 @@ export default function ChatFab({ onOpen }: Props) {
     <button
       type="button"
       aria-label="밤토리와 대화하기 (끌어서 위치 이동)"
-      className={`${styles.fab} ${drag?.moved ? styles.dragging : ''}`}
+      className={`${styles.fab} ${drag?.moved ? styles.dragging : ''} ${className}`}
       style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

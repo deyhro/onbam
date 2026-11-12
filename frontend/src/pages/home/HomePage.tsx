@@ -1,24 +1,26 @@
 /**
  * [pages/home] 0. 메인 홈 화면
- * - 디자인 시트 "앱 화면 > 0 · 메인 홈" 기준
- * - 오늘 날짜와 인사, 오늘 밤 수면 계획(취침/기상 시간, 취침까지 남은 시간, 수면모드 시작),
- *   밤토리와 대화하기(말로 하기 / 글로 쓰기), 어젯밤 수면 만족도·이번 주 감정 요약
- * - 대화 카드의 아이콘은 사용자가 고른 밤토리 이미지 (배경 없음)
- * - 디자인 시트에는 라이트만 있어서, 다크 색상은 다른 화면의 다크 규칙에 맞춰 tokens.css 에 정의
- * - 화면 이동: 설정 → 설정, 수면모드 시작 → 수면모드, 어젯밤 수면 만족도·이번 주 감정 → 마이페이지 리포트
+ * - 화면 전체가 어젯밤 수면 만족도 점수만큼 별이 떠 있는 밤하늘 (StarSky, 별이 하나씩 천천히 반짝임)
+ *   → 디자인 시트 "0-1 · 메인 홈 – 수면 만족도 · 밤하늘" 기준. 테마와 무관하게 항상 어두움
+ * - 위에서부터: 로고·설정 / 날짜·인사 / 수면 만족도 점수 (박스 없이 하늘 위에 크게) /
+ *   화면 아래쪽에 오늘 밤 수면 계획 · 리포트 바로가기 (점수 자리를 넓게 두려고 아래로 붙임)
+ * - 점수와 날짜는 마지막으로 수면 만족도 조사를 제출한 값 (store/sleepScore) → "N월 N일 수면 만족도"
+ * - 화면 하단의 떠 있는 채팅 버튼 → 음성 대화 시트가 이 화면 위로 올라옴 (메인 홈이 뒷배경으로 그대로 남음)
+ * - 화면 이동: 설정 → 설정, 수면모드 시작 → 수면모드, 리포트 바로가기 → 마이페이지 리포트
  * - '시간 변경' → 시간 변경 팝업(SleepTimeSheet)
- * - '말로 하기' / '글로 쓰기' → 음성 / 텍스트 대화 시트가 이 화면 위로 올라옴 (메인 홈이 뒷배경으로 그대로 남음)
- * - 지금은 예시 데이터 (TODO: store/ 와 서버 데이터로 교체)
+ * - 수면 계획·감정은 아직 예시 데이터 (TODO: store/ 와 서버 데이터로 교체)
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MicIcon, MoonIcon, PencilIcon, SettingsIcon } from '../../components/common/icons'
-import { BAMTORI_BY_ID } from '../../constants/bamtori'
+import StarSky from '../../components/common/StarSky'
+import { ChevronRightIcon, MoonIcon, SettingsIcon } from '../../components/common/icons'
 import { EMOTION_BY_ID } from '../../constants/emotions'
 import { ROUTES } from '../../constants/routes'
+import ChatFab from '../../features/chat/components/ChatFab'
 import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLayer'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import { useNickname } from '../../store/nickname'
+import { formatScoreDate, useSleepScore } from '../../store/sleepScore'
 import styles from './Home.module.css'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -43,9 +45,8 @@ export default function HomePage() {
   const [chat, setChat] = useState<ChatMode>(null)
   // TODO: store/ 의 사용자 정보로 교체
   const nickname = useNickname()
-  const bamtori = BAMTORI_BY_ID.dan
   const [plan, setPlan] = useState({ bed: '23:30', wake: '07:00' })
-  const lastNightScore = 78
+  const lastScore = useSleepScore()
   const topEmotion = EMOTION_BY_ID.happy
 
   const now = new Date()
@@ -53,6 +54,8 @@ export default function HomePage() {
 
   return (
     <main className={`screen ${styles.page}`}>
+      <StarSky score={lastScore.score} twinkle />
+
       <div className={styles.scroll}>
         <div className={styles.top}>
           <span lang="en" className={styles.logo}>
@@ -71,6 +74,14 @@ export default function HomePage() {
             수고 많았어요
           </h1>
         </div>
+
+        <section className={styles.scoreArea} aria-label="수면 만족도">
+          <span className={styles.scoreLabel}>{formatScoreDate(lastScore.date)} 수면 만족도</span>
+          <span className={styles.score}>
+            <strong>{lastScore.score}</strong>
+            <span>점</span>
+          </span>
+        </section>
 
         <section className={styles.plan} aria-label="오늘 밤 수면 계획">
           <div className={styles.planHead}>
@@ -99,43 +110,20 @@ export default function HomePage() {
           </button>
         </section>
 
-        <section className={styles.card} aria-label={`${bamtori.name}와 대화하기`}>
-          <div className={styles.toryRow}>
-            <img src={bamtori.image} alt="" className={styles.toryImage} />
-            <div className={styles.toryText}>
-              <span>{bamtori.name}</span>
-              <strong>오늘 기분을 들려줄래요?</strong>
-            </div>
-          </div>
-          <div className={styles.chatButtons}>
-            <button type="button" className={styles.chatButton} onClick={() => setChat('voice')}>
-              <MicIcon size={16} strokeWidth={2} />
-              말로 하기
-            </button>
-            <button type="button" className={styles.chatButton} onClick={() => setChat('text')}>
-              <PencilIcon size={16} strokeWidth={2} />
-              글로 쓰기
-            </button>
-          </div>
-        </section>
-
-        <div className={styles.summary}>
-          <button type="button" className={styles.summaryCard} onClick={() => navigate(ROUTES.EMOTION_REPORT)}>
-            <span className={styles.summaryLabel}>어젯밤 수면 만족도</span>
-            <span className={styles.summaryScore}>
-              {lastNightScore}
-              <span> 점</span>
-            </span>
-          </button>
-          <button type="button" className={styles.summaryCard} onClick={() => navigate(ROUTES.EMOTION_REPORT)}>
-            <span className={styles.summaryLabel}>이번 주 많았던 감정</span>
-            <span className={styles.summaryEmotion}>
+        <button type="button" className={styles.report} onClick={() => navigate(ROUTES.EMOTION_REPORT)}>
+          <span className={styles.reportText}>
+            <strong>수면 만족도 리포트</strong>
+            <span className={styles.reportSub}>
+              이번 주 많았던 감정
               <span className={styles.emotionDot} style={{ background: topEmotion.color }} aria-hidden="true" />
               {topEmotion.label}
             </span>
-          </button>
-        </div>
+          </span>
+          <ChevronRightIcon size={20} />
+        </button>
       </div>
+
+      {!chat && <ChatFab className={styles.chatFab} onOpen={() => setChat('voice')} />}
 
       {popup === 'time' && (
         <SleepTimeSheet

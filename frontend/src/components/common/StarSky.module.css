@@ -1,0 +1,97 @@
+/**
+ * [components/common/StarSky.module.css] 밤하늘 배경 스타일
+ * - 색상은 tokens.css 의 --sky-... 변수 (테마와 무관하게 항상 어두움)
+ * - 별은 모두 불투명도 100%
+ * - 반짝임: '바안-짝' 느낌으로 별 주위 빛 번짐이 몇 초에 걸쳐 천천히 커지고, 잠깐 머문 뒤 다시 천천히 원래 별로 돌아옴
+ *   (주기 9~15초 중 앞 30% 는 원래 밝기로 쉼 → 별마다 시작 시점이 달라 하나씩 따로 반짝임)
+ */
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sky-bg);
+  pointer-events: none;
+}
+
+.neon {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  transition: opacity 0.4s ease;
+}
+
+.neonLeft {
+  width: 70%;
+  height: 40%;
+  left: -15%;
+  top: 48%;
+  background: var(--sky-neon-left);
+}
+
+.neonRight {
+  width: 60%;
+  height: 36%;
+  right: -20%;
+  top: 58%;
+  background: var(--sky-neon-right);
+}
+
+.neonTop {
+  width: 45%;
+  height: 26%;
+  left: 30%;
+  top: -8%;
+  background: var(--sky-neon-top);
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 점수가 올라 새로 생긴 별은 살짝 나타남 */
+.star {
+  animation: starIn 0.5s ease both;
+}
+
+.core {
+  fill: var(--sky-star);
+}
+
+.halo {
+  opacity: var(--halo);
+}
+
+.twinkle .halo {
+  animation: twinkleHalo var(--dur) ease-in-out var(--delay) infinite;
+}
+
+@keyframes starIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes twinkleHalo {
+  0%,
+  30%,
+  100% {
+    opacity: var(--halo);
+  }
+  62%,
+  70% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .twinkle .halo {
+    animation: none;
+  }
+}
