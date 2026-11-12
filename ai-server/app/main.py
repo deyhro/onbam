@@ -1,6 +1,5 @@
 
 from fastapi import FastAPI
-from app.stt.stt_router import router as stt_router
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
@@ -8,8 +7,6 @@ app = FastAPI(
     description="온밤 감정 분석 및 챗봇 AI 서버",
     version="0.1.0"
 )
-
-app.include_router(stt_router)
 
 app.add_middleware(
     CORSMiddleware,
