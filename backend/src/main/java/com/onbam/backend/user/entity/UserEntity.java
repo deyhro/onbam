@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 
 // MySQL DATETIME과 연결하기 위한 자료형
 import java.time.LocalDateTime;
+import lombok.Getter;
 
 // 이 클래스가 DB 테이블과 연결되는 Entity임을 선언
 @Entity
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
         )
     }
 )
+@Getter 
 public class UserEntity {
 
     // 회원 번호

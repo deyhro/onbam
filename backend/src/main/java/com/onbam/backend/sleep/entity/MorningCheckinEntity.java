@@ -31,7 +31,7 @@ public class MorningCheckinEntity {
     // 수면 만족도
     // MySQL TINYINT와 연결
     @Column(name = "satisfaction", nullable = false)
-    private Integer satisfaction;
+    private byte satisfaction;
 
     // 체크 시각
     // MySQL 기본값은 CURRENT_TIMESTAMP
