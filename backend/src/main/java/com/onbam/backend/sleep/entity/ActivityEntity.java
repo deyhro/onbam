@@ -23,7 +23,7 @@ public class ActivityEntity {
 
     // 활동 소요 시간 (분)
     @Column(name = "duration_min", nullable = false)
-    private Integer durationMin;
+    private short durationMin;
 
     // 기본 생성자
     protected ActivityEntity() {
