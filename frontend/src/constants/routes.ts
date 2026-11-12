@@ -17,7 +17,7 @@ export const ROUTES = {
   TEXT_CHAT: '/textchat',
   SLEEP_MODE: '/sleepmode',
   EMOTION_REPORT: '/emotion_report',
-  SLEEP_SATISFACTION: '/sleepsatisfaction',
+  SLEEP_SATISFACTION: '/sleepsatisfaction', // 리포트 통합 후 EMOTION_REPORT 와 같은 화면
   SETTINGS: '/settings',
   MORNING: '/morning',
   WAKE_ALARM: '/wakeupalarm',

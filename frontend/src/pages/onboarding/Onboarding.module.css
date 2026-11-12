@@ -112,30 +112,6 @@
   color: var(--color-danger);
 }
 
-.suggest {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 13px;
-}
-
 .greet {
   display: flex;
   align-items: flex-end;
