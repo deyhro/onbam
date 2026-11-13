@@ -12,13 +12,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/common/icons'
 import Toggle from '../../components/common/Toggle'
-import { BAMTORI_BY_ID, type BamtoriId } from '../../constants/bamtori'
+import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
 import { getTheme, setTheme } from '../../constants/theme'
 import BamtoriSheet from '../../features/onboarding/components/BamtoriSheet'
 import NicknameSheet from '../../features/settings/components/NicknameSheet'
 import WhiteNoiseSheet from '../../features/settings/components/WhiteNoiseSheet'
 import type { WhiteNoise } from '../../features/settings/whiteNoise'
+import { setBamtori, useBamtori } from '../../store/bamtori'
 import { setNickname as saveNickname, useNickname } from '../../store/nickname'
 import styles from './My.module.css'
 
@@ -32,8 +33,8 @@ type Row =
 
 export default function SettingsPage() {
   const navigate = useNavigate()
+  const bamtori = useBamtori() // 고른 밤토리 (store/bamtori, 챗봇·수면 만족도 시트와 같은 값)
   // TODO: store/ 와 연결
-  const [bamtori, setBamtori] = useState<BamtoriId>('dan')
   const nickname = useNickname()
   const [noise, setNoise] = useState<WhiteNoise>('빗소리')
   const [volume, setVolume] = useState(40)

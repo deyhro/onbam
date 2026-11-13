@@ -17,24 +17,20 @@
   z-index: 1; /* 별 하늘(z-index 0) 위에 그려지도록 순서를 명시 */
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden; /* 스크롤 없음: 세로가 짧으면 아래 @media 에서 여백·글자 크기를 줄임 */
   display: flex;
   flex-direction: column;
   gap: 14px;
-  /* 위: 상태바, 아래: 채팅 버튼에 가리지 않도록 여백 */
-  padding: calc(14px + var(--safe-top)) 20px calc(108px + var(--safe-bottom));
+  /* 위: 상태바 바로 아래부터 (설정 버튼), 아래: 채팅 버튼에 가리지 않도록 여백 */
+  padding: calc(4px + var(--safe-top)) 20px calc(108px + var(--safe-bottom));
 }
 
+/* 상단: 설정 버튼만 오른쪽에 (로고 없음) */
 .top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-
-.logo {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  justify-content: flex-end;
+  margin-bottom: -6px; /* 버튼 터치 영역(44px)이 인사 문구를 아래로 밀지 않도록 */
 }
 
 .iconButton {
@@ -81,8 +77,8 @@
 /* ---------- 수면 만족도 점수 (박스 없음, 남는 세로 공간을 모두 차지) ---------- */
 .scoreArea {
   flex: 1;
-  min-height: 200px; /* 세로가 짧으면 아래 @media 에서 줄어듦 */
-  padding-top: 56px; /* 인사 문구와 사이를 넓혀 점수를 살짝 아래로 */
+  min-height: 0; /* 스크롤이 없으므로 남는 공간만큼만 차지 (긴 기종에서는 넓게, 짧은 기종에서는 좁게) */
+  padding-top: 12px; /* 점수는 남는 공간의 가운데 → 인사 문구와 살짝 떨어지도록 */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -230,7 +226,7 @@
 
 /* ---------- 세로가 짧은 안드로이드 기종 (예: 360×640, 360×740) ----------
  * 점수·카드·채팅 버튼이 한 화면에 들어오도록 여백과 큰 글자만 줄임 (배치와 색은 그대로)
- * 그래도 넘치면 .scroll 이 스크롤됨 */
+ */
 @media (max-height: 760px) {
   .scroll {
     gap: 10px;

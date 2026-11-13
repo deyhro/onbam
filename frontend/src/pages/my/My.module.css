@@ -7,6 +7,7 @@
   flex-direction: column;
 }
 
+/* 리포트는 달력·감정 비율·차트까지 내용이 길어서 이 화면만 세로 스크롤 */
 .scroll {
   flex: 1;
   min-height: 0;
@@ -14,12 +15,13 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: calc(14px + var(--safe-top)) 20px calc(8px + var(--safe-bottom));
+  /* 위: 상태바 바로 아래부터 제목·설정 버튼 */
+  padding: calc(4px + var(--safe-top)) 20px calc(8px + var(--safe-bottom));
 }
 
 /* 떠 있는 채팅 버튼(아래 가운데)에 마지막 내용이 가리지 않도록 */
 .scrollWithFab {
-  padding-bottom: 104px;
+  padding-bottom: calc(104px + var(--safe-bottom)); /* 채팅 버튼도 내비게이션 바만큼 위에 있음 */
 }
 
 .card {
@@ -46,23 +48,30 @@
   color: var(--color-text-muted);
 }
 
+/* 달력 아래 설명: 항상 한 줄 (좁은 기종에서는 글자가 조금 작아지고, 그래도 넘치면 … 처리) */
 .caption {
-  font-size: 11px;
+  font-size: clamp(9.5px, 2.85vw, 11px);
+  letter-spacing: -0.02em;
   color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ---------- 달력 ---------- */
+/* ---------- 달력 ----------
+ * 날짜 칸 크기(--day)는 기종 너비에 비례: 360px 에서 약 34px, 넓은 화면에서 최대 42px */
 .calendarCard {
-  padding: 10px 14px 12px;
+  --day: clamp(30px, 9.4vw, 42px);
+  padding: 12px 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  row-gap: 3px;
+  row-gap: clamp(4px, 1.6vw, 8px);
   justify-items: center;
   align-items: center;
 }
@@ -70,8 +79,8 @@
 /* 날짜 칸을 감싸는 수면 만족도 테두리 (안쪽 SVG 원 선으로 점수만큼 채움) */
 .dayRing {
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: var(--day);
+  height: var(--day);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,9 +97,9 @@
 
 /* 테두리 안의 날짜 원은 테두리와 같은 크기 → 테두리 선이 원 가장자리를 덮어서 간격이 항상 0 */
 .dayRing .dayCell {
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
+  width: var(--day);
+  height: var(--day);
+  border-radius: 50%;
 }
 
 .ringTrack,
@@ -115,7 +124,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: clamp(12px, 3.6vw, 14px);
   color: var(--color-text-muted);
 }
 
@@ -140,6 +149,19 @@
   height: 12px;
   border-radius: 6px;
   overflow: hidden;
+}
+
+/* 기록이 없는 달: 빈 막대 */
+.ratioEmpty {
+  background: var(--color-report-track);
+}
+
+.emptyNote {
+  margin: 0;
+  padding: 28px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-muted);
 }
 
 .legend {
@@ -176,7 +198,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: calc(8px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+  padding: calc(4px + var(--safe-top)) 16px calc(16px + var(--safe-bottom)); /* 위: 상태바 바로 아래부터 */
 }
 
 .settingsHeader {
@@ -205,13 +227,13 @@
   font-weight: 700;
 }
 
-/* 설정 항목이 화면보다 길어지면 이 부분만 스크롤 */
+/* 설정 항목 목록 (스크롤 없음: 세로가 짧으면 아래 @media 에서 줄 높이를 줄임) */
 .settingsScroll {
   flex: 1;
   min-height: 0;
   margin: 0 -4px;
   padding: 0 4px;
-  overflow-y: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -295,4 +317,24 @@
 
 .volume:disabled {
   opacity: 0.4;
+}
+
+/* ---------- 세로가 짧은 기종 (예: 360×640): 설정 항목이 스크롤 없이 한 화면에 들어오도록 ---------- */
+@media (max-height: 700px) {
+  .settingsPage {
+    gap: 6px;
+    padding-bottom: calc(8px + var(--safe-bottom));
+  }
+
+  .settingsScroll {
+    gap: 6px;
+  }
+
+  .section {
+    gap: 4px;
+  }
+
+  .row {
+    min-height: 38px;
+  }
 }

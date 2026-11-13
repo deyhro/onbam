@@ -20,9 +20,12 @@
   }
 }
 
+/* 화면 내용(메인 홈 등은 별 하늘 위에 그리려고 z-index: 1)과 채팅 버튼(z-index: 5)보다 항상 위
+   (시트 위에 또 시트가 뜨면 나중에 그려진 것이 위) */
 .dim {
   position: absolute;
   inset: 0;
+  z-index: 10;
   background: var(--color-dim);
   animation: dimIn 0.45s ease both;
 }
@@ -33,6 +36,7 @@
 
 .sheet {
   position: absolute;
+  z-index: 10;
   left: 0;
   right: 0;
   bottom: 0;
@@ -65,10 +69,13 @@
   animation: none;
 }
 
-/* 상단 가운데 터치 바 영역 (잡고 아래로 끌어내리면 시트가 닫힘) */
+/* 상단 손잡이 줄 (시트 너비 전체 · 높이 28px, 잡고 아래로 끌어내리면 시트가 닫힘)
+   모든 시트에서 손잡이가 같은 위치에 오도록 높이를 고정 → 시트 내용은 이 줄 바로 아래부터 */
 .dragArea {
   align-self: stretch;
+  height: 28px;
   display: flex;
+  align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
@@ -79,9 +86,8 @@
 }
 
 .handleButton {
-  width: 72px;
-  height: 22px;
-  margin: -6px 0 -6px;
+  width: 96px;
+  height: 28px;
   padding: 0;
   border: none;
   background: transparent;

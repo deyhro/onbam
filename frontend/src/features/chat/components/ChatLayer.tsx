@@ -7,8 +7,8 @@
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { BamtoriId } from '../../../constants/bamtori'
 import { ROUTES } from '../../../constants/routes'
+import { setBamtori, useBamtori } from '../../../store/bamtori'
 import { useNickname } from '../../../store/nickname'
 import BamtoriSheet from '../../onboarding/components/BamtoriSheet'
 import TextChatSheet from './TextChatSheet'
@@ -23,7 +23,7 @@ type Props = {
 
 export default function ChatLayer({ mode, onChange }: Props) {
   const navigate = useNavigate()
-  const [bamtoriId, setBamtoriId] = useState<BamtoriId>('dan') // TODO: store/ 의 사용자가 고른 밤토리
+  const bamtoriId = useBamtori() // 사용자가 고른 밤토리 (store/bamtori)
   const [picking, setPicking] = useState(false)
   const nickname = useNickname()
 
@@ -57,7 +57,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
           value={bamtoriId}
           onClose={() => setPicking(false)}
           onSave={(id) => {
-            setBamtoriId(id)
+            setBamtori(id)
             setPicking(false)
           }}
         />

@@ -6,11 +6,16 @@
  * - dim: 뒤 배경을 어둡게 하는 정도
  * - onClose: 넘기면 닫을 수 있는 시트가 됨
  *   · 뒤 배경(어두운 부분)을 누르면 닫힘
- *   · 상단 가운데 손잡이(터치 바)를 잡고 아래로 끌어내리면 닫힘 (조금만 끌면 제자리로)
+ *   · 상단 손잡이(터치 바) 줄을 잡고 아래로 끌어내리면 닫힘 (조금만 끌면 제자리로)
+ *     손잡이 줄은 시트 너비 전체 · 높이 28px 이라 손가락으로 쉽게 잡힘
+ *   · 안드로이드 뒤로가기 버튼을 누르면 닫힘 (native/backButton)
  *   · 닫힐 때는 아래로 내려가는 애니메이션 뒤에 onClose 호출
+ * - 손잡이 위치는 모든 시트에서 같음 (시트 맨 위에서 손잡이 줄 28px, 그 가운데에 손잡이)
+ *   → 각 시트의 내용은 손잡이 줄 바로 아래부터 시작하므로 시트별 위쪽 여백(padding-top)은 0 으로 둠
  * - 부모 요소가 position: relative 여야 함 (.screen 클래스가 이미 relative)
  */
-import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { pushBackHandler } from '../../native'
 import styles from './BottomSheet.module.css'
 
 const CLOSE_DISTANCE = 90 // 이 거리(px) 이상 끌어내리면 닫힘
@@ -53,6 +58,17 @@ export default function BottomSheet({
     setClosing(true)
     window.setTimeout(onClose, CLOSE_MS)
   }
+
+  // 안드로이드 뒤로가기 → 이 시트 닫기 (닫을 수 있는 시트만)
+  const closeRef = useRef(close)
+  useEffect(() => {
+    closeRef.current = close
+  })
+  const closable = Boolean(onClose)
+  useEffect(() => {
+    if (!closable) return
+    return pushBackHandler(() => closeRef.current())
+  }, [closable])
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onClose) return

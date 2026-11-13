@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ONBAM</string>
+    <string name="title_activity_main">ONBAM</string>
+    <string name="package_name">com.onbam.app</string>
+    <string name="custom_url_scheme">com.onbam.app</string>
+</resources>

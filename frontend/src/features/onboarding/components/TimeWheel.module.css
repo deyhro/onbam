@@ -79,3 +79,11 @@
   letter-spacing: -0.02em;
   line-height: 28px;
 }
+
+/* 세로가 짧은 기종: 카드 위아래 여백만 줄임 (휠 높이는 그대로 → 스크롤 위치 계산이 바뀌지 않음) */
+@media (max-height: 700px) {
+  .card {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}

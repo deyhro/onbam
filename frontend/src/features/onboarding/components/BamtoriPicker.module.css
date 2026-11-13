@@ -63,3 +63,20 @@
   line-height: 1.4;
   color: var(--color-text-sub);
 }
+
+/* 세로가 짧은 기종: 캐릭터 영역을 줄여 카드 두 줄과 버튼이 한 화면에 들어오게 */
+@media (max-height: 700px) {
+  .tory {
+    padding: 6px 8px 8px;
+    gap: 2px;
+  }
+
+  .image {
+    height: 58px;
+  }
+
+  .image img {
+    width: 54px;
+    height: 54px;
+  }
+}

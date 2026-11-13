@@ -12,7 +12,7 @@
 
 .sheet {
   align-items: center;
-  padding: 10px 24px 28px;
+  padding: 0 24px 28px; /* 위쪽은 BottomSheet 의 손잡이 줄(28px)이 대신함 */
 }
 
 .listening {

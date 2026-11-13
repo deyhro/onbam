@@ -3,7 +3,7 @@
  * - 시트 틀(배경·둥근 모서리·터치 바·올라오는 애니메이션)은 components/common/BottomSheet
  */
 .sheet {
-  padding-top: 10px;
+  padding-top: 0; /* 위쪽은 BottomSheet 의 손잡이 줄(28px, 잡고 끌어내리면 닫힘)이 대신함 */
 }
 
 .textHeader {

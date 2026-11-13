@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   padding: calc(28px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
-  overflow-y: auto; /* 짧은 화면·큰 글자 설정에서 넘칠 때만 스크롤 (이 화면엔 바텀시트 없음) */
+  overflow: hidden; /* 스크롤 없음: 내용은 기종 높이에 맞춰 줄어듦 (아래 @media max-height) */
   background: var(--night-bg);
   color: var(--night-text);
 }
@@ -39,12 +39,25 @@
   gap: 10px;
 }
 
+/* '오후 11:42' : 오전/오후는 작게, 시각은 크게 (기상 알람 화면과 같은 배치) */
+.clockTime {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--night-accent);
+}
+
+.clockAmPm {
+  font-size: 20px;
+  font-weight: 500;
+}
+
 .clock {
   font-size: 56px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
-  color: var(--night-accent);
+  font-variant-numeric: tabular-nums; /* 분이 바뀔 때 글자 폭이 흔들리지 않도록 */
 }
 
 .clockSub {
@@ -196,7 +209,7 @@
 
 .ratingSheet {
   gap: 12px;
-  padding: 10px 20px 18px;
+  padding: 0 20px 18px; /* 위쪽은 BottomSheet 의 손잡이 줄(28px)이 대신함 */
   overflow: hidden;
   background: var(--sky-bg);
   color: var(--sky-text);

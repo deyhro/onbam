@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 22px;
   padding: calc(28px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
-  overflow-y: auto; /* 짧은 화면·큰 글자 설정에서 넘칠 때만 스크롤 (이 화면엔 바텀시트 없음) */
+  overflow: hidden; /* 스크롤 없음: 내용은 기종 높이에 맞춰 줄어듦 (아래 @media max-height) */
 }
 
 .heading {
@@ -112,10 +112,12 @@
 /* 세로가 짧은 기종: 사진 카드 높이와 간격을 줄여 버튼까지 한 화면에 들어오게 */
 @media (max-height: 700px) {
   .page {
-    gap: 16px;
+    gap: 12px;
+    padding-top: calc(16px + var(--safe-top));
+    padding-bottom: calc(16px + var(--safe-bottom));
   }
 
   .card {
-    height: 92px;
+    height: 80px;
   }
 }

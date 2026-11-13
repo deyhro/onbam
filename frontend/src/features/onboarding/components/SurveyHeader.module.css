@@ -51,3 +51,15 @@
   color: var(--color-text-sub);
   white-space: pre-line;
 }
+
+/* 세로가 짧은 기종: 제목·설명 글자를 조금 줄여 아래 내용이 한 화면에 들어오게 */
+@media (max-height: 700px) {
+  .title {
+    font-size: 19px;
+    line-height: 1.35;
+  }
+
+  .desc {
+    font-size: 12px;
+  }
+}
