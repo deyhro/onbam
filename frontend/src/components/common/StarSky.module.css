@@ -8,6 +8,7 @@
 .sky {
   position: absolute;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
   background: var(--sky-bg);
   pointer-events: none;

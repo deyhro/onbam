@@ -6,7 +6,8 @@
 .page {
   display: flex;
   flex-direction: column;
-  padding: 0 24px 28px;
+  padding: var(--safe-top) 24px calc(28px + var(--safe-bottom));
+  overflow-y: auto; /* 짧은 화면·큰 글자 설정에서 넘칠 때만 스크롤 (이 화면엔 바텀시트 없음) */
 }
 
 .brand {

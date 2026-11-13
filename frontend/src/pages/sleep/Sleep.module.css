@@ -6,7 +6,8 @@
 .night {
   display: flex;
   flex-direction: column;
-  padding: 28px 20px 24px;
+  padding: calc(28px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  overflow-y: auto; /* 짧은 화면·큰 글자 설정에서 넘칠 때만 스크롤 (이 화면엔 바텀시트 없음) */
   background: var(--night-bg);
   color: var(--night-text);
 }
@@ -205,6 +206,7 @@
 /* 시트 자체가 별 하늘 → 하늘(aria-hidden) 위에 손잡이·내용이 올라오도록 */
 .ratingSheet > :not([aria-hidden='true']) {
   position: relative;
+  z-index: 1; /* 별 하늘(z-index 0) 위에 그려지도록 순서를 명시 */
 }
 
 .ratingHead {
@@ -214,8 +216,8 @@
 }
 
 .ratingTory {
-  width: 52px;
-  height: 52px;
+  width: clamp(48px, 14.5vw, 60px); /* 기종 너비에 비례 (최소~최대), 원본 비율 유지 */
+  height: clamp(48px, 14.5vw, 60px);
   padding: 3px;
   flex-shrink: 0;
   object-fit: contain;

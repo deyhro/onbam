@@ -2,6 +2,7 @@
  * [components/common/BottomSheet.tsx] 바텀시트
  * - 화면 아래에서 올라오는 시트 (음성 챗봇 ½, 텍스트 챗봇 85%, 수면 만족도 40%, 시간 변경/밤토리 선택 팝업)
  * - height: 시트 높이 (px 또는 %). 생략하면 내용 높이만큼
+ *   (px 로 주면 아래 안전 영역(--safe-bottom)만큼 더 높아지고, 맨 아래에 그만큼 빈 공간을 둬서 내용이 내비게이션 바에 가리지 않음)
  * - dim: 뒤 배경을 어둡게 하는 정도
  * - onClose: 넘기면 닫을 수 있는 시트가 됨
  *   · 뒤 배경(어두운 부분)을 누르면 닫힘
@@ -93,7 +94,7 @@ export default function BottomSheet({
         aria-modal={onClose ? true : undefined}
         aria-label={label}
         className={`${styles.sheet} ${moved ? styles.settled : ''} ${className}`}
-        style={{ height, ...(moved ? { transform: `translateY(${offset}px)`, transition } : null), ...style }}
+        style={{ height: typeof height === 'number' ? `calc(${height}px + var(--safe-bottom))` : height, ...(moved ? { transform: `translateY(${offset}px)`, transition } : null), ...style }}
       >
         {showHandle && (
           <div
@@ -118,6 +119,7 @@ export default function BottomSheet({
           </div>
         )}
         {children}
+        <div className={styles.safeBottom} aria-hidden="true" />
       </section>
     </>
   )

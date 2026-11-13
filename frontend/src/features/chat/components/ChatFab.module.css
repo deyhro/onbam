@@ -3,12 +3,13 @@
  * - 지름 56px 원형
  * - 처음 위치는 버튼을 누르면 올라오는 음성 대화 시트의 마이크 버튼 자리와 같음
  *   (가로 가운데, 마이크 중심이 화면 아래에서 64px → 버튼 아래쪽 여백 36px)
+ * - 아래 안전 영역(--safe-bottom)만큼 더 올라감 (음성 시트의 마이크도 같은 만큼 올라감)
  * - 색상은 주요 버튼과 같은 --color-primary (다크 모드 자동 대응)
  */
 .fab {
   position: absolute;
   left: calc(50% - 28px);
-  bottom: 36px;
+  bottom: calc(36px + var(--safe-bottom));
   z-index: 5;
   width: 56px;
   height: 56px;
