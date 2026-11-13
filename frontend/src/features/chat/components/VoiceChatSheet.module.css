@@ -12,7 +12,7 @@
 
 .sheet {
   align-items: center;
-  padding: 10px 24px 28px;
+  padding: 0 24px 28px; /* 위쪽은 BottomSheet 의 손잡이 줄(28px)이 대신함 */
 }
 
 .listening {
@@ -37,8 +37,8 @@
 }
 
 .tory img {
-  width: 104px;
-  height: 104px;
+  width: clamp(96px, 29vw, 116px); /* 기종 너비에 비례 (최소~최대), 원본 비율 유지 */
+  height: clamp(96px, 29vw, 116px);
   object-fit: contain;
   transition: transform 0.15s ease;
 }

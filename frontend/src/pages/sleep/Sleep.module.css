@@ -6,7 +6,8 @@
 .night {
   display: flex;
   flex-direction: column;
-  padding: 28px 20px 24px;
+  padding: calc(28px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  overflow: hidden; /* 스크롤 없음: 내용은 기종 높이에 맞춰 줄어듦 (아래 @media max-height) */
   background: var(--night-bg);
   color: var(--night-text);
 }
@@ -38,12 +39,25 @@
   gap: 10px;
 }
 
+/* '오후 11:42' : 오전/오후는 작게, 시각은 크게 (기상 알람 화면과 같은 배치) */
+.clockTime {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--night-accent);
+}
+
+.clockAmPm {
+  font-size: 20px;
+  font-weight: 500;
+}
+
 .clock {
   font-size: 56px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
-  color: var(--night-accent);
+  font-variant-numeric: tabular-nums; /* 분이 바뀔 때 글자 폭이 흔들리지 않도록 */
 }
 
 .clockSub {
@@ -195,7 +209,7 @@
 
 .ratingSheet {
   gap: 12px;
-  padding: 10px 20px 18px;
+  padding: 0 20px 18px; /* 위쪽은 BottomSheet 의 손잡이 줄(28px)이 대신함 */
   overflow: hidden;
   background: var(--sky-bg);
   color: var(--sky-text);
@@ -205,6 +219,7 @@
 /* 시트 자체가 별 하늘 → 하늘(aria-hidden) 위에 손잡이·내용이 올라오도록 */
 .ratingSheet > :not([aria-hidden='true']) {
   position: relative;
+  z-index: 1; /* 별 하늘(z-index 0) 위에 그려지도록 순서를 명시 */
 }
 
 .ratingHead {
@@ -214,8 +229,8 @@
 }
 
 .ratingTory {
-  width: 52px;
-  height: 52px;
+  width: clamp(48px, 14.5vw, 60px); /* 기종 너비에 비례 (최소~최대), 원본 비율 유지 */
+  height: clamp(48px, 14.5vw, 60px);
   padding: 3px;
   flex-shrink: 0;
   object-fit: contain;

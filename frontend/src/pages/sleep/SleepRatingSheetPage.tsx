@@ -4,7 +4,7 @@
  * - 아침 활동 화면 위로 시트가 올라오고, 슬라이더로 0~100점 평가
  * - 시트 자체가 별 하늘(StarSky): 슬라이더를 움직이면 시트 안의 별 개수가 실시간으로 바뀜
  *   (0점 별 없음 → 100점 별 가득. 디자인 시트 "0-1 · 수면 만족도 · 밤하늘" 기준)
- * - 점수에 따라 밤토리 캐릭터가 바뀜 (40점 미만 탄밤 / 60점 미만 별밤 / 80점 미만 단밤 / 80점 이상 꿀밤)
+ * - 밤토리 이미지는 사용자가 고른 밤토리로 고정 (store/bamtori, 슬라이더를 움직여도 바뀌지 않음)
  * - 제목 아래 안내 문구로 하늘의 별을 보도록 유도, 슬라이더는 제출하기 버튼 바로 위
  * - 기상 알람을 끄면 이 화면으로 옴. '제출하기' → 점수·날짜 저장(store/sleepScore) 후 아침 활동
  *   (메인 홈의 별 하늘과 점수가 이 값으로 바뀜. TODO: 점수 서버 저장)
@@ -14,25 +14,19 @@ import { useNavigate } from 'react-router-dom'
 import BottomSheet from '../../components/common/BottomSheet'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import StarSky from '../../components/common/StarSky'
-import { BAMTORI_BY_ID, type BamtoriId } from '../../constants/bamtori'
+import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
+import { useBamtori } from '../../store/bamtori'
 import { setSleepScore } from '../../store/sleepScore'
 import MorningActivityPage from '../morning/MorningActivityPage'
 import styles from './Sleep.module.css'
 
-const SHEET_HEIGHT = 300
-
-function toryFor(score: number): BamtoriId {
-  if (score < 40) return 'tan'
-  if (score < 60) return 'byeol'
-  if (score < 80) return 'dan'
-  return 'kkul'
-}
+const SHEET_HEIGHT = 318 // 손잡이 줄(28px) 포함
 
 export default function SleepRatingSheetPage() {
   const navigate = useNavigate()
   const [score, setScore] = useState(72)
-  const tory = BAMTORI_BY_ID[toryFor(score)]
+  const tory = BAMTORI_BY_ID[useBamtori()]
 
   return (
     <div className="screen">

@@ -2,7 +2,7 @@
  * [pages/home] 0. 메인 홈 화면
  * - 화면 전체가 어젯밤 수면 만족도 점수만큼 별이 떠 있는 밤하늘 (StarSky, 별이 하나씩 천천히 반짝임)
  *   → 디자인 시트 "0-1 · 메인 홈 – 수면 만족도 · 밤하늘" 기준. 테마와 무관하게 항상 어두움
- * - 위에서부터: 로고·설정 / 날짜·인사 / 수면 만족도 점수 (박스 없이 하늘 위에 크게) /
+ * - 위에서부터: 설정(상태바 바로 아래 오른쪽) / 날짜·인사 / 수면 만족도 점수 (박스 없이 하늘 위에 크게) /
  *   화면 아래쪽에 오늘 밤 수면 계획 · 리포트 바로가기 (점수 자리를 넓게 두려고 아래로 붙임)
  * - 점수와 날짜는 마지막으로 수면 만족도 조사를 제출한 값 (store/sleepScore) → "N월 N일 수면 만족도"
  * - 화면 하단의 떠 있는 채팅 버튼 → 음성 대화 시트가 이 화면 위로 올라옴 (메인 홈이 뒷배경으로 그대로 남음)
@@ -58,9 +58,6 @@ export default function HomePage() {
 
       <div className={styles.scroll}>
         <div className={styles.top}>
-          <span lang="en" className={styles.logo}>
-            ONBAM
-          </span>
           <button type="button" aria-label="설정" className={styles.iconButton} onClick={() => navigate(ROUTES.SETTINGS)}>
             <SettingsIcon />
           </button>

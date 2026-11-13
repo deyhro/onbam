@@ -4,8 +4,10 @@
  * - 달력: 날짜 색 = 그날의 감정, 칸을 감싸는 테두리 = 그날의 수면 만족도
  *   (100점이면 한 바퀴, 50점이면 절반만 두름. 12시 방향에서 반시계 방향으로)
  * - 이번 달 감정 비율, 감정과 수면 만족도 차트(막대 = 주별 평균 수면 만족도, 선 = 주별 긍정 감정 비율)
+ * - 달력 양옆 화살표로 지난 달 / 다음 달 이동 (이번 달보다 뒤로는 못 감). 감정 비율·차트도 그 달 기준
+ * - 달력은 기종 너비에 맞춰 날짜 칸이 커짐 (360px 에서 34px, 넓은 화면에서 최대 42px)
  * - 톱니바퀴 → 설정. 떠 있는 채팅 버튼(끌어서 이동 가능) → 음성 대화 시트 → 키보드 버튼 → 텍스트 대화
- * - 지금은 예시 데이터 (TODO: 서버 데이터로 교체)
+ * - 지금은 2026년 10월만 예시 데이터, 다른 달은 기록 없음 (TODO: 서버 데이터로 교체)
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -30,16 +32,41 @@ const SLEEP_SCORES: (number | null)[] = [
   66, 82, 38, 58, 70, null, 86, 74, 46, 60,
   90, 78, 84, 70, null, 44, 68, 56, 82, 92, 75,
 ]
-const FIRST_WEEKDAY = 4 // 10월 1일 = 목요일
 const POSITIVE: EmotionId[] = ['happy', 'surprise']
 
+type MonthData = { emotions: (EmotionId | null)[]; scores: (number | null)[] }
+
+/** 'YYYY-MM' → 그 달의 기록 (예시 데이터는 2026년 10월만) */
+const SAMPLE_DATA: Record<string, MonthData> = {
+  '2026-10': { emotions: OCTOBER, scores: SLEEP_SCORES },
+}
+
+type YearMonth = { year: number; month: number } // month: 1~12
+
+const monthKey = ({ year, month }: YearMonth) => `${year}-${String(month).padStart(2, '0')}`
+const addMonth = ({ year, month }: YearMonth, diff: number): YearMonth => {
+  const d = new Date(year, month - 1 + diff, 1)
+  return { year: d.getFullYear(), month: d.getMonth() + 1 }
+}
+
+/** 그 달의 날짜 수, 1일의 요일(0=일), 날짜별 기록 (없는 달은 모두 null) */
+function monthInfo(ym: YearMonth) {
+  const days = new Date(ym.year, ym.month, 0).getDate()
+  const firstWeekday = new Date(ym.year, ym.month - 1, 1).getDay()
+  const data = SAMPLE_DATA[monthKey(ym)] ?? {
+    emotions: Array<EmotionId | null>(days).fill(null),
+    scores: Array<number | null>(days).fill(null),
+  }
+  return { days, firstWeekday, data }
+}
+
 /** 달력 줄(일~토) 단위로 주별 평균 수면 만족도·긍정 감정 비율·가장 많았던 감정 계산 */
-function weeklyPoints(): WeekPoint[] {
+function weeklyPoints({ emotions: dayEmotions, scores: dayScores }: MonthData, firstWeekday: number): WeekPoint[] {
   const weeks: WeekPoint[] = []
-  for (let start = 0, w = 1; start < OCTOBER.length; w++) {
-    const end = w === 1 ? 7 - FIRST_WEEKDAY : Math.min(OCTOBER.length, start + 7)
-    const emotions = OCTOBER.slice(start, end).filter((e): e is EmotionId => e !== null)
-    const scores = SLEEP_SCORES.slice(start, end).filter((s): s is number => s !== null)
+  for (let start = 0, w = 1; start < dayEmotions.length; w++) {
+    const end = w === 1 ? 7 - firstWeekday : Math.min(dayEmotions.length, start + 7)
+    const emotions = dayEmotions.slice(start, end).filter((e): e is EmotionId => e !== null)
+    const scores = dayScores.slice(start, end).filter((s): s is number => s !== null)
     const count = (id: EmotionId) => emotions.filter((e) => e === id).length
     const top = EMOTIONS.reduce((a, b) => (count(b.id) > count(a.id) ? b : a)).id
     weeks.push({
@@ -62,9 +89,14 @@ export default function EmotionReportPage({ showChatButton = true }: Props) {
   const navigate = useNavigate()
   const [chat, setChat] = useState<ChatMode>(null)
   const nickname = useNickname()
-  const counts = Object.fromEntries(EMOTIONS.map((e) => [e.id, OCTOBER.filter((d) => d === e.id).length])) as Record<EmotionId, number>
-  const total = OCTOBER.filter(Boolean).length
-  const weeks = weeklyPoints()
+  // 처음에는 예시 데이터가 있는 2026년 10월. TODO: 서버 연결 후 이번 달로
+  const [shown, setShown] = useState<YearMonth>({ year: 2026, month: 10 })
+  const today = new Date()
+  const isThisMonth = shown.year === today.getFullYear() && shown.month === today.getMonth() + 1
+  const { days, firstWeekday, data } = monthInfo(shown)
+  const counts = Object.fromEntries(EMOTIONS.map((e) => [e.id, data.emotions.filter((d) => d === e.id).length])) as Record<EmotionId, number>
+  const total = data.emotions.filter(Boolean).length
+  const weeks = weeklyPoints(data, firstWeekday)
 
   return (
     <main className={`screen ${styles.page}`}>
@@ -72,15 +104,21 @@ export default function EmotionReportPage({ showChatButton = true }: Props) {
         <ReportTitleBar nickname={nickname} onSettings={() => navigate(ROUTES.SETTINGS)} />
 
         <div className={`${styles.card} ${styles.calendarCard}`}>
-          <MonthSwitcher label="2026년 10월" />
+          <MonthSwitcher
+            label={`${shown.year}년 ${shown.month}월`}
+            onPrev={() => setShown((m) => addMonth(m, -1))}
+            onNext={() => setShown((m) => addMonth(m, 1))}
+            nextDisabled={isThisMonth}
+          />
           <div className={styles.calendar}>
             <WeekdayLabels />
-            {Array.from({ length: FIRST_WEEKDAY }, (_, i) => (
+            {Array.from({ length: firstWeekday }, (_, i) => (
               <span key={`blank-${i}`} className={styles.dayRing} />
             ))}
-            {OCTOBER.map((emotion, i) => {
+            {Array.from({ length: days }, (_, i) => {
+              const emotion = data.emotions[i]
               const e = emotion ? EMOTION_BY_ID[emotion] : null
-              const score = SLEEP_SCORES[i]
+              const score = data.scores[i]
               const label = `${i + 1}일 ${e ? e.label : '감정 기록 없음'}${score !== null ? ` · 수면 만족도 ${score}점` : ''}`
               return (
                 <span
@@ -115,15 +153,16 @@ export default function EmotionReportPage({ showChatButton = true }: Props) {
               )
             })}
           </div>
-          <span className={styles.caption}>날짜 색 : 그날의 감정 · 테두리 : 수면 만족도 (한 바퀴 = 100점)</span>
+          <span className={styles.caption}>날짜 색 = 감정 · 테두리 = 수면 만족도 (한 바퀴 100점)</span>
         </div>
 
         <div className={`${styles.card} ${styles.ratioCard}`}>
-          <span className={styles.cardTitle}>이번 달 감정 비율</span>
-          <div className={styles.ratioBar} aria-hidden="true">
-            {EMOTIONS.map((e) => (
-              <div key={e.id} style={{ background: e.color, width: `${(counts[e.id] / total) * 100}%` }} />
-            ))}
+          <span className={styles.cardTitle}>{isThisMonth ? '이번 달' : `${shown.month}월`} 감정 비율</span>
+          <div className={`${styles.ratioBar} ${total === 0 ? styles.ratioEmpty : ''}`} aria-hidden="true">
+            {total > 0 &&
+              EMOTIONS.map((e) => (
+                <div key={e.id} style={{ background: e.color, width: `${(counts[e.id] / total) * 100}%` }} />
+              ))}
           </div>
           <div className={styles.legend}>
             {EMOTIONS.map((e) => (
@@ -141,7 +180,11 @@ export default function EmotionReportPage({ showChatButton = true }: Props) {
 
         <div className={`${styles.card} ${styles.weekCard}`}>
           <span className={styles.cardTitle}>감정과 수면 만족도</span>
-          <EmotionSleepChart weeks={weeks} />
+          {total > 0 ? (
+            <EmotionSleepChart weeks={weeks} />
+          ) : (
+            <p className={styles.emptyNote}>이 달에는 아직 기록이 없어요.</p>
+          )}
         </div>
       </div>
 

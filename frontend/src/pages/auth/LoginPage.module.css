@@ -6,7 +6,8 @@
 .page {
   display: flex;
   flex-direction: column;
-  padding: 0 24px 28px;
+  padding: var(--safe-top) 24px calc(28px + var(--safe-bottom));
+  overflow: hidden; /* 스크롤 없음: 내용은 기종 높이에 맞춰 줄어듦 (아래 @media max-height) */
 }
 
 .brand {

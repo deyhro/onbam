@@ -6,7 +6,8 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 24px 20px;
+  padding: calc(24px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  overflow: hidden; /* 스크롤 없음: 내용은 기종 높이에 맞춰 줄어듦 (아래 @media max-height) */
 }
 
 .card {
@@ -24,10 +25,11 @@
 }
 
 .toryGrid {
-  flex: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: space-between;
+  /* 카드 두 줄은 붙여서 모아 둠 (위아래 사이 10px). 남는 세로 공간은 카드와 '다음' 버튼 사이로 감
+     (예전 space-between 은 세로가 긴 기종에서 두 줄 사이가 크게 벌어졌음) */
+  align-content: start;
   gap: 10px;
 }
 
@@ -119,8 +121,8 @@
 }
 
 .greet img {
-  width: 52px;
-  height: 52px;
+  width: clamp(48px, 14.5vw, 60px); /* 기종 너비에 비례 (최소~최대), 원본 비율 유지 */
+  height: clamp(48px, 14.5vw, 60px);
   padding: 3px;
   object-fit: contain;
   flex-shrink: 0;
@@ -142,7 +144,7 @@
 }
 
 .feature {
-  padding: 18px;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -171,6 +173,7 @@
 }
 
 .featureDesc {
+  word-break: keep-all; /* 단어 중간(예: 준/비)에서 줄이 바뀌지 않도록 */
   font-size: 13px;
   line-height: 1.5;
   color: var(--color-text-sub);
@@ -208,9 +211,45 @@
   gap: 10px;
 }
 
+/* 버튼 위 안내 문구: 항상 한 줄 (좁은 기종에서 두 줄이 되면 버튼이 내비게이션 바 쪽으로 밀림) */
 .guideNotice {
   margin: 0;
-  font-size: 12px;
+  font-size: clamp(10.5px, 3.1vw, 12px);
+  letter-spacing: -0.02em;
   text-align: center;
   color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 세로가 짧은 기종 (예: 360×640) ----------
+ * 스크롤 없이 '다음'·'시작하기' 버튼까지 한 화면에 들어오도록 여백과 카드 안쪽 간격만 줄임 */
+@media (max-height: 700px) {
+  .page {
+    gap: 12px;
+    padding-top: calc(14px + var(--safe-top));
+    padding-bottom: calc(16px + var(--safe-bottom));
+  }
+
+  .toryPage {
+    gap: 14px;
+  }
+
+  .wheels {
+    gap: 8px;
+  }
+
+  .features {
+    gap: 8px;
+  }
+
+  .feature {
+    padding: 12px 14px;
+  }
+
+  .example {
+    padding: 12px 14px;
+    gap: 8px;
+  }
 }

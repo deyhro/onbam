@@ -91,6 +91,20 @@
   --sky-track: rgba(255, 255, 255, 0.22); /* 슬라이더 빈 부분, 시트 손잡이 */
   --sky-card: #161a2e;                      /* 별 하늘 위 카드 (불투명) */
   --sky-card-border: #262b45;
+
+  /* 스플래시 (밤하늘 → 새벽 → 아침으로 바뀌는 하늘) - 테마와 무관 */
+  --splash-night-top: #05060f;
+  --splash-night-bottom: #1c2238;
+  --splash-dawn-top: #303b60;
+  --splash-dawn-mid: #8a6f9e;
+  --splash-dawn-bottom: #d98c4a;
+  --splash-morning-top: #aeb8e8;
+  --splash-morning-mid: #e8ebf8;
+  --splash-morning-bottom: #f3d6a4;
+  --splash-sun: #fff3dc;
+  --splash-sun-glow: #e7b878;
+  --splash-text-night: #ffffff;
+  --splash-text-morning: #303b60;
 }
 
 [data-theme='dark'] {

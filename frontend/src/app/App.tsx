@@ -3,13 +3,16 @@
  * - 앱 전체를 감싸는 루트 컴포넌트
  * - react-router 로 주소(경로)마다 화면을 연결 (경로 문자열은 constants/routes.ts)
  * - '/' 는 개발용 페이지 목록 (확인할 화면을 골라서 바로 이동)
+ *   단, 휴대폰 앱(커패시터)으로 실행하면 '/' 에서 바로 스플래시로 이동 → 실제 앱처럼 시작
+ * - 안드로이드 뒤로가기 버튼: 팝업 닫기 → 이전 화면 (시작 화면에서는 앱 종료). native/backButton.ts
  * - 실제 앱 흐름: 로그인 → 설문 4단계 → 메인 홈 → 각 화면 (버튼으로 이동)
  */
 import './App.css'
 
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 
 import { ROUTES } from '../constants/routes'
+import { isNativeApp, useAndroidBackButton } from '../native'
 import LoginPage from '../pages/auth/LoginPage'
 import TextChatPage from '../pages/chat/TextChatPage'
 import VoiceChatPage from '../pages/chat/VoiceChatPage'
@@ -62,11 +65,22 @@ function PageList() {
   )
 }
 
+/** 안드로이드 뒤로가기 버튼을 앱 안의 뒤로가기로 연결 (라우터 안에서만 동작하므로 컴포넌트로 둠) */
+function AndroidBackButton() {
+  useAndroidBackButton()
+  return null
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <AndroidBackButton />
       <Routes>
-        <Route path={ROUTES.PAGE_LIST} element={<PageList />} />
+        {/* 휴대폰 앱(커패시터)은 스플래시부터 시작, 웹(개발)은 페이지 목록 */}
+        <Route
+          path={ROUTES.PAGE_LIST}
+          element={isNativeApp() ? <Navigate to={ROUTES.SPLASH} replace /> : <PageList />}
+        />
 
         <Route path={ROUTES.SPLASH} element={<SplashPage />} />
         <Route path={ROUTES.LOGIN} element={<LoginPage />} />

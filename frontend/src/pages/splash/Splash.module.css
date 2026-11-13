@@ -1,0 +1,205 @@
+/**
+ * [pages/splash/Splash.module.css] 스플래시 화면 스타일
+ * - 타임라인 (총 약 2.6초, SplashPage.tsx 의 SPLASH_DURATION_MS 와 맞춤)
+ *   0.0 ~ 0.2s  밤하늘 유지
+ *   0.2 ~ 1.0s  새벽빛이 번짐 (dawn 겹 불투명도 0 → 1)
+ *   0.9 ~ 1.8s  아침 하늘로 밝아짐 (morning 겹 0 → 1), 별은 0.4 ~ 1.4s 동안 사라짐, 해가 아래에서 떠오름
+ *   0.2 ~ 1.2s  ONBAM 글자: 크게 번진(블러) 상태에서 또렷하게 모이며 나타남
+ *   1.35 ~ 1.65s 하늘이 충분히 밝아진 뒤 글자색 흰색 → 남색 (중간 회색이 하늘에 묻히지 않도록 짧게)
+ *   1.5 ~ 2.1s  한 줄 소개 문구가 살짝 떠오름 → 2.6s 에 로그인 화면으로 이동
+ * - 그라데이션 자체는 애니메이션이 안 되므로, 3겹을 겹쳐서 불투명도로 바꿈
+ */
+.page {
+  background: var(--splash-night-bottom);
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+}
+
+.night {
+  background: linear-gradient(180deg, var(--splash-night-top) 0%, var(--splash-night-bottom) 100%);
+}
+
+.dawn {
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    var(--splash-dawn-top) 0%,
+    var(--splash-dawn-mid) 58%,
+    var(--splash-dawn-bottom) 100%
+  );
+  animation: fadeIn 0.8s ease-in-out 0.2s forwards;
+}
+
+.morning {
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    var(--splash-morning-top) 0%,
+    var(--splash-morning-mid) 55%,
+    var(--splash-morning-bottom) 100%
+  );
+  animation: fadeIn 0.9s ease-in-out 0.9s forwards;
+}
+
+/* 별 */
+.stars {
+  position: absolute;
+  inset: 0;
+  animation: fadeOut 1s ease-in 0.4s forwards;
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--splash-text-night);
+}
+
+.bigStar {
+  width: 3px;
+  height: 3px;
+  box-shadow: 0 0 6px 2px rgba(207, 227, 255, 0.45);
+}
+
+/* 해: 화면 아래 밖에서 떠오르는 큰 빛 번짐 */
+.sun {
+  position: absolute;
+  left: 50%;
+  bottom: -220px;
+  width: 420px;
+  height: 420px;
+  margin-left: -210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--splash-sun) 0%, var(--splash-sun-glow) 38%, transparent 70%);
+  opacity: 0;
+  animation: sunrise 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) 0.4s forwards;
+}
+
+/* 가운데 글자 */
+.brand {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: 40px;
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--splash-text-night);
+  -webkit-text-stroke: 2px currentColor;
+  opacity: 0;
+  animation:
+    smudgeIn 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s forwards,
+    toMorningText 0.3s ease-in-out 1.35s forwards;
+}
+
+.tagline {
+  margin: 0;
+  font-size: 15px;
+  color: var(--splash-text-morning);
+  opacity: 0;
+  animation: rise 0.6s ease-out 1.5s forwards;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 크게 번지고 흐릿한 상태 → 글자가 모이며 또렷해짐 */
+@keyframes smudgeIn {
+  0% {
+    opacity: 0;
+    filter: blur(18px);
+    letter-spacing: 0.4em;
+    transform: scale(1.12);
+  }
+  40% {
+    opacity: 0.7;
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    letter-spacing: 0.03em;
+    transform: scale(1);
+  }
+}
+
+@keyframes toMorningText {
+  to {
+    color: var(--splash-text-morning);
+  }
+}
+
+@keyframes sunrise {
+  0% {
+    opacity: 0;
+    transform: translateY(120px) scale(0.8);
+  }
+  100% {
+    opacity: 0.9;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 움직임 줄이기: 애니메이션 없이 마지막 모습(아침 하늘 + 글자)을 바로 보여줌 */
+@media (prefers-reduced-motion: reduce) {
+  .dawn,
+  .morning,
+  .stars,
+  .sun,
+  .wordmark,
+  .tagline {
+    animation: none;
+  }
+
+  .dawn,
+  .morning,
+  .tagline {
+    opacity: 1;
+  }
+
+  .stars {
+    opacity: 0;
+  }
+
+  .sun {
+    opacity: 0.9;
+  }
+
+  .wordmark {
+    opacity: 1;
+    color: var(--splash-text-morning);
+  }
+}

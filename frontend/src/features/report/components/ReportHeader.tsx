@@ -28,17 +28,21 @@ type MonthProps = {
   label: string
   onPrev?: () => void
   onNext?: () => void
+  /** 다음 달로 갈 수 없을 때 (이번 달을 보고 있을 때) */
+  nextDisabled?: boolean
 }
 
-export function MonthSwitcher({ label, onPrev, onNext }: MonthProps) {
+export function MonthSwitcher({ label, onPrev, onNext, nextDisabled = false }: MonthProps) {
   return (
     <div className={styles.month}>
       <button type="button" aria-label="이전 달" className={styles.arrow} onClick={onPrev}>
-        <ChevronLeftIcon size={16} />
+        <ChevronLeftIcon size={18} />
       </button>
-      <span className={styles.monthLabel}>{label}</span>
-      <button type="button" aria-label="다음 달" className={styles.arrow} onClick={onNext}>
-        <ChevronRightIcon size={16} />
+      <span className={styles.monthLabel} aria-live="polite">
+        {label}
+      </span>
+      <button type="button" aria-label="다음 달" className={styles.arrow} onClick={onNext} disabled={nextDisabled}>
+        <ChevronRightIcon size={18} />
       </button>
     </div>
   )
