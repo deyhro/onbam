@@ -2,17 +2,38 @@
  * [pages/auth] 1. 로그인/회원가입 화면
  * - 디자인 시트 "app 1 · 로그인/회원가입" 기준
  * - 카카오 / Google 소셜 로그인 버튼 (처음이면 바로 가입)
- * - 실제 로그인 로직은 features/auth 에 연결 예정 (지금은 누르면 바로 설문 1단계로 이동)
+ * - Google: features/auth 의 loginWithGoogle 연결됨 (처음이면 설문, 기존 회원이면 메인 홈)
+ * - 카카오: 아직 연결 전 (지금은 누르면 바로 설문 1단계로 이동)
  */
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes'
+import { loginWithGoogle } from '../../features/auth/api'
 import styles from './LoginPage.module.css'
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  // TODO: features/auth 의 로그인 함수 연결 후, 처음 가입이면 설문 / 기존 회원이면 메인 홈으로
+  const [isLoading, setIsLoading] = useState(false) // 로그인 진행 중이면 버튼을 막음
+  const [errorMessage, setErrorMessage] = useState('')
+
+  // TODO: 카카오 로그인 연결
   const handleKakao = () => navigate(ROUTES.BAMTORI_SELECT)
-  const handleGoogle = () => navigate(ROUTES.BAMTORI_SELECT)
+
+  const handleGoogle = async () => {
+    if (isLoading) return
+    setIsLoading(true)
+    setErrorMessage('')
+    try {
+      const auth = await loginWithGoogle()
+      // 처음 가입이면 설문(밤토리 선택), 기존 회원이면 메인 홈으로
+      navigate(auth.isNewUser ? ROUTES.BAMTORI_SELECT : ROUTES.HOME)
+    } catch (error) {
+      console.error('구글 로그인 실패', error)
+      setErrorMessage('구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   return (
     <main className={`screen ${styles.page}`}>
@@ -40,7 +61,7 @@ export default function LoginPage() {
           </svg>
           카카오로 시작하기
         </button>
-        <button type="button" className={`${styles.button} ${styles.google}`} onClick={handleGoogle}>
+        <button type="button" className={`${styles.button} ${styles.google}`} onClick={handleGoogle} disabled={isLoading}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.090-17.65z" />
@@ -49,6 +70,11 @@ export default function LoginPage() {
           </svg>
           Google로 시작하기
         </button>
+        {errorMessage && (
+          <p className={styles.error} role="alert">
+            {errorMessage}
+          </p>
+        )}
         <p className={styles.notice}>
           처음이라면 선택한 계정으로 바로 가입돼요.
           <br />

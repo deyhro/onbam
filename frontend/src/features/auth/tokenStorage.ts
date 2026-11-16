@@ -1,0 +1,35 @@
+/**
+ * [features/auth/tokenStorage.ts] 로그인 토큰 저장소
+ * - 서버가 발급한 accessToken 을 앱(WebView)의 localStorage 에 보관
+ * - api/client.ts 가 요청마다 여기서 꺼내 헤더에 붙임
+ * - 저장이 막혀 있어도(try/catch) 앱이 멈추지 않도록 처리
+ * - TODO: 보안 강화가 필요하면 Capacitor Preferences/보안 저장소로 교체
+ */
+const KEY = 'onbam.accessToken'
+
+/** 저장된 accessToken 을 꺼냄 (없거나 저장소를 못 쓰면 null) */
+export function getAccessToken(): string | null {
+  try {
+    return localStorage.getItem(KEY)
+  } catch {
+    return null
+  }
+}
+
+/** 로그인 성공 후 받은 accessToken 을 저장 */
+export function saveAccessToken(token: string) {
+  try {
+    localStorage.setItem(KEY, token)
+  } catch {
+    // 저장이 막혀 있어도 앱은 그대로 동작 (이 경우 다음 실행 때 다시 로그인 필요)
+  }
+}
+
+/** 로그아웃 등에서 저장된 토큰을 지움 */
+export function clearAccessToken() {
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    // 무시
+  }
+}
