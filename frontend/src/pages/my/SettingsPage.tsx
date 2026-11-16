@@ -1,10 +1,16 @@
 /**
  * [pages/my] 11. 마이페이지 – 설정 화면
  * - 디자인 시트 "app 9 · 마이페이지 – 설정" 기준
- * - 대화 / 수면 / 앱·계정 3개 묶음. 토글 항목, 이동 항목(›), 음량 슬라이더로 구성
+ * - 대화 / 수면 / 루틴 / 앱·계정 4개 묶음. 토글 항목, 이동 항목(›), 음량 슬라이더로 구성
  * - '내 밤토리' → 밤토리 4종 선택 팝업(BamtoriSheet), '닉네임' → 닉네임 변경 팝업(NicknameSheet)
+ * - '취침 시간' / '기상 시간' → 시간 변경 팝업(SleepTimeSheet, 메인 홈과 같은 것). 저장하면 store/sleepPlan
+ *   (취침 30분 전이 되면 취침 전 루틴 화면이 자동으로 뜸)
  * - '백색소음' → 백색소음 선택 팝업(WhiteNoiseSheet), '음량' → 백색소음 음량 (0~100)
  * - '다크모드' 토글을 켜면 setTheme('dark') 로 앱 전체가 다크 색상으로 바뀜
+ * - '취침 전 루틴' / '기상 루틴' → 각 루틴 화면
+ * - '화면 테스트 (임시)' → 1분 뒤 실제 알람 / 1분 뒤 취침 알림 / 기상 알람 화면만 보기 (앱에서 흐름 확인용, SHOW_TEST_MENU)
+ * - '기상 알람' 토글 → 켜면 매일 기상 시간에 잠금 화면 위로 알람 (휴대폰 앱에서만, store/wakeAlarm)
+ * - '취침 알림' 토글 → 켜면 매일 취침 30분 전 상태바 알림 (휴대폰 앱에서만, store/bedAlert)
  * - '로그아웃' → 로그인/회원가입 화면 (뒤로 가기로 돌아오지 않도록 replace)
  * - 왼쪽 위 '뒤로' → 이전 화면
  */
@@ -16,15 +22,25 @@ import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
 import { getTheme, setTheme } from '../../constants/theme'
 import BamtoriSheet from '../../features/onboarding/components/BamtoriSheet'
+import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import NicknameSheet from '../../features/settings/components/NicknameSheet'
 import WhiteNoiseSheet from '../../features/settings/components/WhiteNoiseSheet'
 import type { WhiteNoise } from '../../features/settings/whiteNoise'
 import { setBamtori, useBamtori } from '../../store/bamtori'
+import { getBedAlert, setBedAlert } from '../../store/bedAlert'
 import { setNickname as saveNickname, useNickname } from '../../store/nickname'
+import { formatClockKo, setSleepPlan, useSleepPlan } from '../../store/sleepPlan'
+import { testBedReminderIn } from '../../native/notifications'
+import { testWakeAlarmIn } from '../../native/wakeAlarm'
+import { getWakeAlarmOn, setWakeAlarmOn } from '../../store/wakeAlarm'
 import styles from './My.module.css'
 
+// 앱에서 화면 흐름을 확인하기 위한 임시 메뉴 (출시 전 false 로 바꾸거나 묶음째 삭제)
+// TODO: 실제 기상 알람(native) 연결 후 삭제
+const SHOW_TEST_MENU = true
+
 type ToggleKey = 'bedAlert' | 'wakeAlarm' | 'dark'
-type Popup = 'bamtori' | 'nickname' | 'noise' | null
+type Popup = 'bamtori' | 'nickname' | 'noise' | 'time' | null
 
 type Row =
   | { kind: 'toggle'; label: string; sub?: string; toggle: ToggleKey }
@@ -36,18 +52,21 @@ export default function SettingsPage() {
   const bamtori = useBamtori() // 고른 밤토리 (store/bamtori, 챗봇·수면 만족도 시트와 같은 값)
   // TODO: store/ 와 연결
   const nickname = useNickname()
+  const plan = useSleepPlan() // 취침/기상 시간 (store/sleepPlan, 메인 홈·설문과 같은 값)
   const [noise, setNoise] = useState<WhiteNoise>('빗소리')
   const [volume, setVolume] = useState(40)
   const [popup, setPopup] = useState<Popup>(null)
   const [on, setOn] = useState<Record<ToggleKey, boolean>>({
-    bedAlert: true,
-    wakeAlarm: true,
+    bedAlert: getBedAlert(), // store/bedAlert (켜면 매일 취침 30분 전 상태바 알림)
+    wakeAlarm: getWakeAlarmOn(), // store/wakeAlarm (켜면 매일 기상 시간에 알람)
     dark: getTheme() === 'dark',
   })
 
   const change = (key: ToggleKey, next: boolean) => {
     setOn((prev) => ({ ...prev, [key]: next }))
     if (key === 'dark') setTheme(next ? 'dark' : 'light')
+    if (key === 'wakeAlarm') setWakeAlarmOn(next) // 알람 예약/취소는 features/sleep/WakeAlarmSync 가 처리
+    if (key === 'bedAlert') setBedAlert(next) // 알림 예약/취소는 features/routine/BedtimeNotification 이 처리
   }
 
   // TODO: features/auth 의 로그아웃(토큰 삭제) 연결
@@ -64,14 +83,55 @@ export default function SettingsPage() {
     {
       title: '수면',
       rows: [
-        { kind: 'link', label: '취침 시간', value: '오후 11:30' },
-        { kind: 'link', label: '기상 시간', value: '오전 7:00' },
+        { kind: 'link', label: '취침 시간', value: formatClockKo(plan.bed), onClick: () => setPopup('time') },
+        { kind: 'link', label: '기상 시간', value: formatClockKo(plan.wake), onClick: () => setPopup('time') },
         { kind: 'toggle', label: '취침 알림', sub: '취침 30분 전에 알려드려요', toggle: 'bedAlert' },
         { kind: 'toggle', label: '기상 알람', toggle: 'wakeAlarm' },
         { kind: 'link', label: '백색소음', sub: '수면모드에서 틀어 줄 소리', value: noise, onClick: () => setPopup('noise') },
         { kind: 'volume', label: '음량' },
       ],
     },
+    {
+      title: '루틴',
+      rows: [
+        { kind: 'link', label: '취침 전 루틴', onClick: () => navigate(ROUTES.ROUTINE_BED) },
+        { kind: 'link', label: '기상 루틴', onClick: () => navigate(ROUTES.ROUTINE_WAKE) },
+      ],
+    },
+    ...(SHOW_TEST_MENU
+      ? [
+          {
+            title: '화면 테스트 (임시)',
+            rows: [
+              {
+                kind: 'link' as const,
+                label: '1분 뒤 실제 알람 울려 보기',
+                sub: '누른 뒤 화면을 끄고 기다리면 잠금 화면 위로 울려요',
+                onClick: () => void testWakeAlarmIn(1),
+              },
+              {
+                kind: 'link' as const,
+                label: '1분 뒤 취침 알림 받아 보기',
+                sub: '누른 뒤 앱을 닫고 기다리면 상태바에 알림이 와요',
+                onClick: async () => {
+                  const ok = await testBedReminderIn(1)
+                  window.alert(
+                    ok
+                      ? '1분 뒤에 취침 알림이 와요. 앱을 닫고 기다려 보세요.'
+                      : '알림이 꺼져 있어요. 휴대폰 설정 → 애플리케이션 → ONBAM → 알림을 켜 주세요.',
+                  )
+                },
+              },
+              {
+                kind: 'link' as const,
+                label: '기상 알람 화면만 보기',
+                sub: '알람 끄기 → 수면 만족도 → 기상 루틴',
+                onClick: () => navigate(ROUTES.WAKE_ALARM),
+              },
+            ],
+          },
+        ]
+      : []),
     {
       title: '앱·계정',
       rows: [
@@ -162,6 +222,17 @@ export default function SettingsPage() {
           onClose={() => setPopup(null)}
           onSave={(n) => {
             saveNickname(n)
+            setPopup(null)
+          }}
+        />
+      )}
+      {popup === 'time' && (
+        <SleepTimeSheet
+          bed={plan.bed}
+          wake={plan.wake}
+          onClose={() => setPopup(null)}
+          onSave={(bed, wake) => {
+            setSleepPlan({ bed, wake })
             setPopup(null)
           }}
         />

@@ -105,6 +105,48 @@
   --splash-sun-glow: #e7b878;
   --splash-text-night: #ffffff;
   --splash-text-morning: #303b60;
+
+  /* 취침 전 루틴 - 디자인 시트 "12-4 · 취침 루틴" 색 (별 하늘 + 달빛 번짐, 테마와 무관하게 항상 어두움) */
+  --routine-bed-bg: #05060f;
+  --routine-bed-glow-1: #e7b878;            /* 왼쪽 달빛 번짐 */
+  --routine-bed-glow-2: #d98c4a;            /* 오른쪽 호박색 번짐 */
+  --routine-bed-row: #161a2e;
+  --routine-bed-row-border: #262b45;
+  --routine-bed-text: #ffffff;
+  --routine-bed-text-sub: #d5daf0;
+  --routine-bed-text-muted: #aeb8e8;
+  --routine-bed-accent: #e7b878;
+  --routine-bed-tag-bg: rgba(231, 184, 120, 0.18); /* 인사 문구 알약 */
+  --routine-bed-tag-text: #f3d6a4;
+  --routine-bed-primary: #e7b878;           /* + 직접 추가, 팝업 '완료' */
+  --routine-bed-on-primary: #303b60;
+  --routine-bed-done: #0b0d1a;              /* 완료한 루틴: 어둡게 칠함 */
+  --routine-bed-done-border: rgba(231, 184, 120, 0.35);
+  --routine-bed-done-text: #6b739c;
+  --routine-bed-check: #e7b878;             /* 완료 체크: 노란색 */
+  --routine-bed-sheet: #1d1f30;
+  --routine-bed-bubble: #161a2e;
+
+  /* 기상 루틴 - 밝은 아침 하늘 (위→아래 연보라→살구 + 오른쪽 위 햇살, 테마와 무관하게 항상 밝음) */
+  --routine-wake-bg-top: #e8ebf8;
+  --routine-wake-bg-bottom: #fff6e8;
+  --routine-wake-glow: #f3d6a4;
+  --routine-wake-row: #ffffff;
+  --routine-wake-row-border: #e6e7f0;
+  --routine-wake-text: #303b60;
+  --routine-wake-text-sub: #5a6283;
+  --routine-wake-text-muted: #6b7190;
+  --routine-wake-accent: #9a6a2e;
+  --routine-wake-tag-bg: rgba(231, 184, 120, 0.28);
+  --routine-wake-tag-text: #8a5d24;
+  --routine-wake-primary: #303b60;
+  --routine-wake-on-primary: #ffffff;
+  --routine-wake-done: #303b60;             /* 완료한 루틴: 어둡게 칠함 */
+  --routine-wake-done-border: #303b60;
+  --routine-wake-done-text: #c9cee8;
+  --routine-wake-check: #e7b878;            /* 완료 체크: 노란색 */
+  --routine-wake-sheet: #ffffff;
+  --routine-wake-bubble: #f5f5fa;
 }
 
 [data-theme='dark'] {

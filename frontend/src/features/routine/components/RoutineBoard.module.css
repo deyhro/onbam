@@ -1,0 +1,565 @@
+/**
+ * [features/routine/components/RoutineBoard.module.css] 루틴 화면 스타일 (취침 전 / 기상 공용)
+ * - 디자인 시트 "10 · 아침 활동 추천" 의 여백·글자 크기 기준, 카드는 사진 대신 이모지 + 루틴 이름
+ * - 취침 전: "12-4 · 취침 루틴" 색 (별 하늘 + 양쪽 달빛 번짐, 남색 카드, 달빛 노랑 포인트·알약)
+ * - 기상: 밝은 아침 하늘 (연보라→살구 그라데이션 + 오른쪽 위 햇살, 흰 카드)
+ * - .bed / .wake 에서 --r-... 색을 정하고, 아래 규칙은 모두 --r-... 만 사용
+ *   (색 값 자체는 styles/tokens.css 의 --routine-bed-... / --routine-wake-...)
+ * - 인사 문구와 아래 '오늘은 건너뛰기'는 고정, 가운데 목록만 위아래로 스크롤
+ */
+
+/* ---------- 색 ---------- */
+.bed {
+  --r-bg: var(--routine-bed-bg);
+  --r-row: var(--routine-bed-row);
+  --r-row-border: var(--routine-bed-row-border);
+  --r-text: var(--routine-bed-text);
+  --r-text-sub: var(--routine-bed-text-sub);
+  --r-text-muted: var(--routine-bed-text-muted);
+  --r-accent: var(--routine-bed-accent);
+  --r-tag-bg: var(--routine-bed-tag-bg);
+  --r-tag-text: var(--routine-bed-tag-text);
+  --r-primary: var(--routine-bed-primary);
+  --r-on-primary: var(--routine-bed-on-primary);
+  --r-done: var(--routine-bed-done);
+  --r-done-border: var(--routine-bed-done-border);
+  --r-done-text: var(--routine-bed-done-text);
+  --r-check: var(--routine-bed-check);
+  --r-sheet: var(--routine-bed-sheet);
+  --r-bubble: var(--routine-bed-bubble);
+  --r-footer: var(--routine-bed-bg);
+}
+
+.wake {
+  --r-bg: var(--routine-wake-bg-top);
+  --r-row: var(--routine-wake-row);
+  --r-row-border: var(--routine-wake-row-border);
+  --r-text: var(--routine-wake-text);
+  --r-text-sub: var(--routine-wake-text-sub);
+  --r-text-muted: var(--routine-wake-text-muted);
+  --r-accent: var(--routine-wake-accent);
+  --r-tag-bg: var(--routine-wake-tag-bg);
+  --r-tag-text: var(--routine-wake-tag-text);
+  --r-primary: var(--routine-wake-primary);
+  --r-on-primary: var(--routine-wake-on-primary);
+  --r-done: var(--routine-wake-done);
+  --r-done-border: var(--routine-wake-done-border);
+  --r-done-text: var(--routine-wake-done-text);
+  --r-check: var(--routine-wake-check);
+  --r-sheet: var(--routine-wake-sheet);
+  --r-bubble: var(--routine-wake-bubble);
+  --r-footer: var(--routine-wake-bg-bottom);
+}
+
+/* ---------- 화면 ---------- */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: calc(4px + var(--safe-top)) 20px 0;
+  background: var(--r-bg);
+  color: var(--r-text);
+  word-break: keep-all;
+}
+
+.wake.page {
+  background: linear-gradient(180deg, var(--routine-wake-bg-top) 0%, var(--routine-wake-bg-bottom) 100%);
+}
+
+/* 배경(별 하늘·번짐·햇살) 위에 내용이 오도록 */
+.topBar,
+.heading,
+.listArea,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* 취침 전: 12-4 처럼 왼쪽·오른쪽 아래에서 번지는 달빛 */
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(50px);
+  pointer-events: none;
+}
+
+.glowLeft {
+  width: 260px;
+  height: 220px;
+  left: -80px;
+  top: 45%;
+  background: var(--routine-bed-glow-1);
+  opacity: 0.22;
+}
+
+.glowRight {
+  width: 220px;
+  height: 200px;
+  right: -90px;
+  top: 62%;
+  background: var(--routine-bed-glow-2);
+  opacity: 0.18;
+}
+
+/* 기상: 오른쪽 위에서 비치는 햇살 */
+.sun {
+  position: absolute;
+  width: 320px;
+  height: 280px;
+  right: -120px;
+  top: -80px;
+  border-radius: 50%;
+  background: var(--routine-wake-glow);
+  opacity: 0.7;
+  filter: blur(60px);
+  pointer-events: none;
+}
+
+/* 뒤로 가기 */
+.topBar {
+  display: flex;
+  align-items: center;
+  margin: 0 -12px -10px; /* 터치 영역(44px)이 아래 문구를 밀지 않도록 */
+  flex-shrink: 0;
+}
+
+.iconButton {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--r-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- 토리 인사 ----------
+ * 왼쪽: 인사 알약 + 제목 (아래로 붙임 → 제목 마지막 줄이 '+ 직접 추가'와 같은 높이)
+ * 오른쪽: 토리, 그 아래 '+ 직접 추가' (둘 다 가운데 정렬) */
+.heading {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.toriColumn {
+  flex-shrink: 0;
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.headingText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 2px; /* 제목 줄(29px)과 버튼(34px)의 가운데 높이를 맞춤 */
+}
+
+/* 12-4 의 '어제 잠들기까지…' 알약처럼 */
+.greeting {
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--r-tag-bg);
+  color: var(--r-tag-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+
+.tori {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+
+/* ---------- 루틴 목록 ---------- */
+.listArea {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.addButton {
+  width: 96px;
+  min-height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 17px;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.list {
+  min-height: 0;
+  margin: 0 -20px; /* 스크롤 영역은 화면 끝까지 */
+  padding: 0 20px 16px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px; /* 카드 사이 위아래 간격은 모두 같음 */
+}
+
+.item {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* 카드: 높이 고정 → 글자 길이와 상관없이 모든 카드의 위아래 여백이 같음 */
+.row {
+  width: 100%;
+  height: 60px;
+  padding: 0 16px 0 14px;
+  border: 1px solid var(--r-row-border);
+  border-radius: 16px;
+  background: var(--r-row);
+  color: var(--r-text);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.wake .row {
+  box-shadow: 0 4px 14px rgba(48, 59, 96, 0.05);
+}
+
+/* 이모지 (네모 칸 없이): 글자와 가로 중심선이 맞도록 칸 높이 = 글자 줄 높이 */
+.emoji {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.rowLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 30px; /* 이모지 칸 높이와 같게 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 직접 추가한 루틴: 오른쪽 × 자리만큼 비움 */
+.withRemove {
+  padding-right: 48px;
+}
+
+/* 완료한 루틴: 어둡게 칠하고 노란 체크 */
+.done {
+  border-color: var(--r-done-border);
+  background: var(--r-done);
+  color: var(--r-done-text);
+}
+
+.done .emoji {
+  opacity: 0.55;
+}
+
+.check {
+  flex-shrink: 0;
+  color: var(--r-check);
+  display: flex;
+  align-items: center;
+}
+
+.remove {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--r-text-muted);
+  font-size: 22px;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.done + .remove {
+  color: var(--r-done-text);
+}
+
+/* ---------- 아래 고정 '오늘은 건너뛰기' ---------- */
+.footer {
+  flex-shrink: 0;
+  margin: -16px -20px 0; /* 목록 끝이 버튼 위로 살짝 사라지도록 겹침 */
+  padding: 16px 20px calc(12px + var(--safe-bottom));
+  background: linear-gradient(180deg, transparent 0, var(--r-footer) 16px);
+}
+
+.skip {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--r-text-sub);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* ---------- 삭제 후 되돌리기 안내 ---------- */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast {
+  position: absolute;
+  z-index: 11; /* 바텀시트(10) 위 */
+  left: 16px;
+  right: 16px;
+  bottom: calc(72px + var(--safe-bottom)); /* '오늘은 건너뛰기' 위 */
+  min-height: 48px;
+  padding: 4px 6px 4px 16px;
+  border-radius: 14px;
+  background: var(--r-text);
+  color: var(--r-bg);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(5, 6, 15, 0.3);
+  animation: toastIn 0.25s ease both;
+}
+
+.toastText {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.toastUndo {
+  min-height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--r-bg);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- 팝업 공통 (안내 / 직접 추가) ---------- */
+.sheet {
+  background: var(--r-sheet);
+  color: var(--r-text);
+}
+
+.submit {
+  height: 52px;
+  padding: 0;
+  border: none;
+  border-radius: 14px;
+  background: var(--r-primary);
+  color: var(--r-on-primary);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center; /* 글자를 버튼 정가운데에 */
+}
+
+.submit:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- 루틴 안내 팝업: 토리가 말풍선으로 설명 ---------- */
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 20px 20px;
+}
+
+.guideTitle {
+  margin: 6px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.talk {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.talkTori {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  margin-top: 5px; /* 토리 꼭지(이미지 위쪽 여백 약 3px)가 말풍선 윗선(8px)과 같은 높이 */
+  object-fit: contain;
+}
+
+/* 토리 쪽(왼쪽 위)으로 꼬리가 난 말풍선 */
+.bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--r-bubble);
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -8px;
+  border-top: 10px solid var(--r-bubble);
+  border-left: 8px solid transparent;
+}
+
+.bubbleText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.guideActions {
+  margin-top: 10px; /* '완료' 버튼을 말풍선에서 살짝 아래로 */
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- 직접 추가 팝업 ---------- */
+.field {
+  position: relative;
+  display: block;
+}
+
+.input {
+  width: 100%;
+  height: 52px;
+  padding: 0 64px 0 16px;
+  border: 1px solid var(--r-row-border);
+  border-radius: 14px;
+  background: var(--r-row);
+  color: var(--r-text);
+  font-size: 15px;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--r-text-muted);
+}
+
+.input:focus {
+  border-color: var(--r-primary);
+}
+
+.counter {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--r-text-muted);
+}
+
+.customBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.customHead {
+  font-size: 12px;
+  color: var(--r-text-muted);
+}
+
+.customList {
+  max-height: 150px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.customRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--r-row-border);
+  font-size: 14px;
+}
+
+.customRow:last-child {
+  border-bottom: none;
+}
+
+.sheetRemove {
+  min-width: 44px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--r-row-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--r-text-sub);
+  font-size: 12px;
+}
+
+.sheetCancel {
+  border-color: var(--r-row-border);
+  color: var(--r-text);
+}
+
+/* ---------- 세로가 짧은 기종 (예: 360×640) ---------- */
+@media (max-height: 700px) {
+  .page {
+    gap: 10px;
+  }
+
+  .heading .tori {
+    width: 68px;
+    height: 68px;
+  }
+}

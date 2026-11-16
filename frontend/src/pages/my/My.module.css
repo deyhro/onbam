@@ -227,13 +227,16 @@
   font-weight: 700;
 }
 
-/* 설정 항목 목록 (스크롤 없음: 세로가 짧으면 아래 @media 에서 줄 높이를 줄임) */
+/* 설정 항목 목록 (세로가 짧으면 아래 @media 에서 줄 높이를 줄이고, 그래도 넘치면 이 목록만 스크롤
+   — 루틴·화면 테스트 묶음이 늘어서 맨 아래 '로그아웃'이 잘리지 않도록) */
 .settingsScroll {
   flex: 1;
   min-height: 0;
   margin: 0 -4px;
-  padding: 0 4px;
-  overflow: hidden;
+  padding: 0 4px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   gap: 10px;

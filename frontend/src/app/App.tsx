@@ -5,6 +5,9 @@
  * - '/' 는 개발용 페이지 목록 (확인할 화면을 골라서 바로 이동)
  *   단, 휴대폰 앱(커패시터)으로 실행하면 '/' 에서 바로 스플래시로 이동 → 실제 앱처럼 시작
  * - 안드로이드 뒤로가기 버튼: 팝업 닫기 → 이전 화면 (시작 화면에서는 앱 종료). native/backButton.ts
+ * - 취침 30분 전이면 어느 화면에 있든 취침 전 루틴 화면을 띄움 (features/routine/BedtimeRoutineWatcher)
+ * - 취침 30분 전 상태바 알림 예약·알림 누르면 이동 (features/routine/BedtimeNotification, 휴대폰 앱에서만)
+ * - 기상 알람 예약, 알람이 울리면 기상 알람 화면으로 (features/sleep/WakeAlarmSync, 휴대폰 앱에서만)
  * - 실제 앱 흐름: 로그인 → 설문 4단계 → 메인 홈 → 각 화면 (버튼으로 이동)
  */
 import './App.css'
@@ -12,6 +15,9 @@ import './App.css'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 
 import { ROUTES } from '../constants/routes'
+import BedtimeNotification from '../features/routine/BedtimeNotification'
+import BedtimeRoutineWatcher from '../features/routine/BedtimeRoutineWatcher'
+import WakeAlarmSync from '../features/sleep/WakeAlarmSync'
 import { isNativeApp, useAndroidBackButton } from '../native'
 import LoginPage from '../pages/auth/LoginPage'
 import TextChatPage from '../pages/chat/TextChatPage'
@@ -27,6 +33,8 @@ import SleepTimePage from '../pages/onboarding/SleepTimePage'
 import SleepModePage from '../pages/sleep/SleepModePage'
 import SleepRatingSheetPage from '../pages/sleep/SleepRatingSheetPage'
 import WakeAlarmPage from '../pages/sleep/WakeAlarmPage'
+import BedRoutinePage from '../pages/routine/BedRoutinePage'
+import WakeRoutinePage from '../pages/routine/WakeRoutinePage'
 import SplashPage from '../pages/splash/SplashPage'
 
 // 개발용 페이지 목록에 보이는 화면들 (위에서부터 실제 앱 흐름 순서)
@@ -46,6 +54,8 @@ const pages = [
   { name: '기상 알람 페이지', path: ROUTES.WAKE_ALARM },
   { name: '수면만족도 조사 (40% 시트)', path: ROUTES.SLEEP_RATING },
   { name: '아침 활동 추천 페이지', path: ROUTES.MORNING },
+  { name: '취침 루틴 페이지', path: ROUTES.ROUTINE_BED },
+  { name: '기상 루틴 페이지', path: ROUTES.ROUTINE_WAKE },
 ]
 
 function PageList() {
@@ -75,6 +85,9 @@ function App() {
   return (
     <BrowserRouter>
       <AndroidBackButton />
+      <BedtimeRoutineWatcher />
+      <BedtimeNotification />
+      <WakeAlarmSync />
       <Routes>
         {/* 휴대폰 앱(커패시터)은 스플래시부터 시작, 웹(개발)은 페이지 목록 */}
         <Route
@@ -98,6 +111,8 @@ function App() {
         <Route path={ROUTES.WAKE_ALARM} element={<WakeAlarmPage />} />
         <Route path={ROUTES.SLEEP_RATING} element={<SleepRatingSheetPage />} />
         <Route path={ROUTES.MORNING} element={<MorningActivityPage />} />
+        <Route path={ROUTES.ROUTINE_BED} element={<BedRoutinePage />} />
+        <Route path={ROUTES.ROUTINE_WAKE} element={<WakeRoutinePage />} />
 
       </Routes>
     </BrowserRouter>

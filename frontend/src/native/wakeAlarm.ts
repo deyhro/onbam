@@ -1,0 +1,105 @@
+/**
+ * [native/wakeAlarm.ts] 기상 알람 (안드로이드 네이티브 플러그인 'WakeAlarm' 연결)
+ * - 실제 알람은 android/app/src/main/java/com/onbam/app/alarm/ 의 자바 코드가 처리
+ *   · 정한 기상 시각에 시계 앱처럼 울림 (절전 중에도 정확히, 재부팅 후에도 다시 예약)
+ *   · 잠금 화면·꺼진 화면이면 앱이 화면을 켜고 기상 알람 화면을 띄움 + 알람음·진동 반복
+ * - 웹(브라우저)에서는 아무 것도 하지 않음 (isRinging 은 항상 false)
+ */
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { isNativeApp } from './backButton'
+
+type Setup = { notifications: boolean; fullScreen: boolean; exactAlarm: boolean }
+
+interface WakeAlarmPlugin {
+  schedule(options: { hour: number; minute: number }): Promise<void>
+  cancel(): Promise<void>
+  stop(): Promise<void>
+  snooze(options: { minutes: number }): Promise<void>
+  isRinging(): Promise<{ ringing: boolean }>
+  checkSetup(): Promise<Setup>
+  openFullScreenSetting(): Promise<void>
+  addListener(event: 'alarmRinging', listener: () => void): Promise<PluginListenerHandle>
+}
+
+const WakeAlarm = registerPlugin<WakeAlarmPlugin>('WakeAlarm')
+
+/** 매일 기상 알람 예약 ('07:00'). enabled=false 면 끄기 */
+export async function scheduleWakeAlarm(wake: string, enabled: boolean) {
+  if (!isNativeApp()) return
+  try {
+    if (!enabled) {
+      await WakeAlarm.cancel()
+      return
+    }
+    const [hour, minute] = wake.split(':').map(Number)
+    await WakeAlarm.schedule({ hour, minute })
+  } catch (e) {
+    console.warn('[wakeAlarm] 알람 예약 실패', e)
+  }
+}
+
+/** '밀어서 알람 끄기' */
+export async function stopWakeAlarm() {
+  if (!isNativeApp()) return
+  await WakeAlarm.stop().catch(() => {})
+}
+
+/** '5분 후 다시 알림': 알람을 끄고 minutes 분 뒤 다시 울림. 앱은 뒤로 가서 잠금 화면으로 돌아감 */
+export async function snoozeWakeAlarm(minutes = 5) {
+  if (!isNativeApp()) return
+  await WakeAlarm.snooze({ minutes }).catch(() => {})
+}
+
+export async function isWakeAlarmRinging() {
+  if (!isNativeApp()) return false
+  try {
+    return (await WakeAlarm.isRinging()).ringing
+  } catch {
+    return false
+  }
+}
+
+/** 테스트: 지금부터 minutes 분 뒤 실제 알람 한 번 (앱은 뒤로 감 → 화면을 끄고 기다리면 잠금 화면 위로 울림) */
+export async function testWakeAlarmIn(minutes = 1) {
+  if (!isNativeApp()) return
+  await WakeAlarm.snooze({ minutes }).catch(() => {})
+}
+
+/** 알람이 울려서 앱이 열리면 호출 (앱이 이미 켜져 있었을 때). 돌려받은 함수로 해제 */
+export function onWakeAlarmRinging(listener: () => void) {
+  if (!isNativeApp()) return () => {}
+  const handle = WakeAlarm.addListener('alarmRinging', listener)
+  return () => {
+    handle.then((h) => h.remove())
+  }
+}
+
+/**
+ * 알람·알림에 필요한 허용을 한 번에 요청 (가입 설문에서 한 번만 부름)
+ * 1) 알림 허용 (안드로이드 13+ 시스템 허용 창) — 취침 알림과 기상 알람 모두 이것 하나로 충분
+ * 2) 전체 화면 알림 (안드로이드 14+ 에서 꺼져 있을 때만) — 잠금 화면 위에 알람 화면을 띄우려면 필요해서 설정 화면을 엶
+ * 정확한 알람은 USE_EXACT_ALARM 으로 설치 때 자동 허용이라 묻지 않음
+ */
+const ASKED_KEY = 'onbam.alarmPermissionAsked'
+/** 허용 요청이 끝나면 window 에 보내는 이벤트 → 취침 알림이 이때 다시 예약됨 (features/routine/BedtimeNotification) */
+export const PERMISSIONS_CHANGED = 'onbam:permissions-changed'
+
+export async function requestAlarmPermissions() {
+  if (!isNativeApp()) return
+  try {
+    if (localStorage.getItem(ASKED_KEY)) return // 가입 때 한 번만
+    localStorage.setItem(ASKED_KEY, 'yes')
+  } catch {
+    // 저장이 막혀 있으면 그냥 물어봄
+  }
+  try {
+    const { display } = await LocalNotifications.checkPermissions()
+    if (display === 'prompt' || display === 'prompt-with-rationale') await LocalNotifications.requestPermissions()
+    window.dispatchEvent(new Event(PERMISSIONS_CHANGED))
+    const setup = await WakeAlarm.checkSetup()
+    if (!setup.fullScreen) await WakeAlarm.openFullScreenSetting()
+  } catch (e) {
+    console.warn('[wakeAlarm] 권한 요청 실패', e)
+  }
+}
