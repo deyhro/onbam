@@ -7,7 +7,7 @@
  * - 점수와 날짜는 마지막으로 수면 만족도 조사를 제출한 값 (store/sleepScore) → "N월 N일 수면 만족도"
  * - 화면 하단의 떠 있는 채팅 버튼 → 음성 대화 시트가 이 화면 위로 올라옴 (메인 홈이 뒷배경으로 그대로 남음)
  * - 화면 이동: 설정 → 설정, 수면모드 시작 → 수면모드, 리포트 바로가기 → 마이페이지 리포트
- * - '시간 변경' → 시간 변경 팝업(SleepTimeSheet)
+ * - '시간 변경' → 시간 변경 팝업(SleepTimeSheet). 바꾼 시간은 store/sleepPlan 에 저장 (설정·취침 루틴 자동 열기와 같은 값)
  * - 수면 계획·감정은 아직 예시 데이터 (TODO: store/ 와 서버 데이터로 교체)
  */
 import { useState } from 'react'
@@ -20,6 +20,7 @@ import ChatFab from '../../features/chat/components/ChatFab'
 import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLayer'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import { useNickname } from '../../store/nickname'
+import { setSleepPlan, useSleepPlan } from '../../store/sleepPlan'
 import { formatScoreDate, useSleepScore } from '../../store/sleepScore'
 import styles from './Home.module.css'
 
@@ -45,7 +46,7 @@ export default function HomePage() {
   const [chat, setChat] = useState<ChatMode>(null)
   // TODO: store/ 의 사용자 정보로 교체
   const nickname = useNickname()
-  const [plan, setPlan] = useState({ bed: '23:30', wake: '07:00' })
+  const plan = useSleepPlan() // 설문·설정과 같은 취침/기상 시간 (store/sleepPlan)
   const lastScore = useSleepScore()
   const topEmotion = EMOTION_BY_ID.happy
 
@@ -128,7 +129,7 @@ export default function HomePage() {
           wake={plan.wake}
           onClose={() => setPopup(null)}
           onSave={(bed, wake) => {
-            setPlan({ bed, wake })
+            setSleepPlan({ bed, wake })
             setPopup(null)
           }}
         />

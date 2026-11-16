@@ -22,4 +22,6 @@ export const ROUTES = {
   MORNING: '/morning',
   WAKE_ALARM: '/wakeupalarm',
   SLEEP_RATING: '/sleeprating',
+  ROUTINE_BED: '/routine/bed', // 취침 루틴
+  ROUTINE_WAKE: '/routine/wake', // 기상 루틴
 } as const

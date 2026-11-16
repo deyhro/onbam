@@ -1,0 +1,158 @@
+/**
+ * [constants/routines.ts] 루틴 목록과 토리 안내 문구
+ * - 취침 전 루틴(bed) 10개 → 달밤토리가 안내 / 기상 루틴(wake) 10개 → 깐밤토리가 안내
+ * - emoji: 목록 카드 왼쪽에 보이는 이모지 (직접 추가한 루틴은 CUSTOM_EMOJI)
+ * - guide: 루틴을 눌렀을 때 팝업에서 토리가 말해 주는 방법 설명 (토리 말투)
+ * - id 는 저장(store/routine)에 쓰이므로 바꾸지 말 것 (문구는 바꿔도 됨)
+ * - 토리 이미지는 src/assets/bamtori/ (바탕화면 onbam 폴더의 원본)
+ */
+import dalbamTori from '../assets/bamtori/dalbam_tori.png'
+import kkanbamTori from '../assets/bamtori/kkanbam_tori.png'
+
+export type RoutineKind = 'bed' | 'wake'
+
+export type Routine = { id: string; label: string; emoji?: string; guide?: string }
+
+export const ROUTINE_TORI: Record<RoutineKind, { name: string; image: string }> = {
+  bed: { name: '달밤토리', image: dalbamTori },
+  wake: { name: '깐밤토리', image: kkanbamTori },
+}
+
+export const RECOMMENDED_ROUTINES: Record<RoutineKind, Routine[]> = {
+  bed: [
+    {
+      id: 'bed-light',
+      emoji: '💡',
+      label: '조명 은은하게 낮추기',
+      guide: '잠들기 30분 전부터 방 불을 하나씩 꺼 볼까… 은은한 스탠드 하나면 충분해. 주변이 어두워지면 몸이 ‘이제 잘 시간이구나’ 하고 알아차려.',
+    },
+    {
+      id: 'bed-bath',
+      emoji: '🚿',
+      label: '따뜻한 물로 샤워하기',
+      guide: '잠들기 1~2시간 전에 따뜻한 물로 10분쯤 씻어 봐. 씻고 나서 몸이 천천히 식을 때 스르르 졸음이 찾아와.',
+    },
+    {
+      id: 'bed-bedding',
+      emoji: '🛏️',
+      label: '잠자리 포근하게 정돈하기',
+      guide: '이불을 한 번 털어서 반듯하게 펴고, 베개도 톡톡 두드려 줘. 포근한 자리가 기다리고 있으면 눕는 순간이 더 좋아져.',
+    },
+    {
+      id: 'bed-relax',
+      emoji: '💆',
+      label: '몸의 긴장 풀어주기',
+      guide: '누워서 발끝에 힘을 꽉 줬다가… 후— 하고 풀어 줘. 종아리, 허벅지, 어깨까지 차례로. 몸이 이불 속으로 스르륵 녹아들 거야.',
+    },
+    {
+      id: 'bed-thanks',
+      emoji: '🙏',
+      label: '감사한 일 하나 떠올리기',
+      guide: '오늘 고마웠던 일 하나만 떠올려 봐. 따뜻한 차 한 잔, 누군가의 인사처럼 아주 작은 것도 괜찮아. 마음이 말랑해질 거야.',
+    },
+    {
+      id: 'bed-read',
+      emoji: '📖',
+      label: '잠들기 전 책 몇 장 읽기',
+      guide: '휴대폰은 내려 두고 종이책을 몇 장만 넘겨 봐. 신나는 이야기보다 잔잔한 책이 좋아. 눈꺼풀이 무거워지면 그대로 덮자.',
+    },
+    {
+      id: 'bed-breath',
+      emoji: '😮‍💨',
+      label: '천천히 깊게 호흡하기',
+      guide: '코로 넷을 세며 들이쉬고… 입으로 여섯을 세며 천천히 내쉬어. 열 번만 같이 해 보자. 내쉴 때마다 오늘 하루가 조금씩 빠져나가.',
+    },
+    {
+      id: 'bed-clothes',
+      emoji: '👕',
+      label: '내일 입을 옷 챙겨두기',
+      guide: '내일 입을 옷을 미리 골라서 의자에 걸어 둬. 아침에 고민할 거리가 하나 줄면 마음 놓고 푹 잘 수 있어.',
+    },
+    {
+      id: 'bed-room',
+      emoji: '🌡️',
+      label: '침실 온도·환기 확인하기',
+      guide: '창문을 5분만 열어서 공기를 바꿔 주고, 방은 살짝 서늘하게 맞춰 봐. 18~22도쯤이면 잠들기 딱 좋아.',
+    },
+    {
+      id: 'bed-praise',
+      emoji: '🤗',
+      label: '나에게 “수고했어” 말하기',
+      guide: '눈을 감고 ‘오늘도 수고했어’ 하고 말해 줘. 소리 내서 말하면 더 좋아. 오늘의 너는 충분히 잘했어.',
+    },
+  ],
+  wake: [
+    {
+      id: 'wake-stretch',
+      emoji: '🤸',
+      label: '온몸 쭉쭉 스트레칭하기',
+      guide: '누운 채로 두 팔은 위로, 발끝은 아래로 쭉! 기지개를 크게 세 번 켜 보자. 일어나서 목이랑 어깨도 천천히 돌려 주면 몸이 반짝 깨어나!',
+    },
+    {
+      id: 'wake-sun',
+      emoji: '🌅',
+      label: '커튼 열고 햇살 받기',
+      guide: '일어나자마자 커튼부터 활짝 열자! 햇살을 5분만 받아도 몸속 시계가 ‘아침이다!’ 하고 맞춰져. 오늘 밤 잠도 더 잘 와.',
+    },
+    {
+      id: 'wake-water',
+      emoji: '💧',
+      label: '물 한 잔 마시기',
+      guide: '자는 동안 몸이 목말랐을 거야. 미지근한 물 한 잔을 천천히 꿀꺽꿀꺽! 몸 구석구석이 깨어나는 게 느껴질걸.',
+    },
+    {
+      id: 'wake-air',
+      emoji: '🪟',
+      label: '창문 열고 아침 공기 마시기',
+      guide: '창문을 열고 바깥 공기를 크게 한 번 들이마셔 봐. 코끝이 시원해지면서 머리가 맑아져. 딱 1분이면 충분해!',
+    },
+    {
+      id: 'wake-walk',
+      emoji: '🚶',
+      label: '가볍게 아침 산책하기',
+      guide: '집 앞을 10분만 가볍게 걸어 보자. 햇살도 받고 바람도 느끼고! 다녀오면 기분이 한결 가벼워질 거야.',
+    },
+    {
+      id: 'wake-bedding',
+      emoji: '🛏️',
+      label: '이불 반듯하게 정리하기',
+      guide: '일어나면 이불부터 반듯하게 개 보자. 오늘의 첫 번째 일을 벌써 해낸 거야! 작은 성공으로 하루를 여는 거지.',
+    },
+    {
+      id: 'wake-goal',
+      emoji: '🎯',
+      label: '오늘의 작은 목표 정하기',
+      guide: '오늘 꼭 하고 싶은 일 딱 하나만 정해 봐. 거창하지 않아도 돼! ‘점심 맛있게 먹기’도 멋진 목표야.',
+    },
+    {
+      id: 'wake-read',
+      emoji: '📚',
+      label: '책 몇 장 읽기',
+      guide: '아침에 책 몇 장 읽어 보는 거 어때? 마음에 드는 문장 하나가 하루 종일 힘이 돼 줄 거야. 5분이면 충분해!',
+    },
+    {
+      id: 'wake-breakfast',
+      emoji: '🍳',
+      label: '아침 식사 챙겨 먹기',
+      guide: '아침은 꼭 챙겨 먹자! 바나나 하나, 요거트 한 컵이라도 좋아. 몸에 부릉부릉 시동을 걸어 줄 거야.',
+    },
+    {
+      id: 'wake-meditate',
+      emoji: '🧘',
+      label: '5분 명상하기',
+      guide: '편하게 앉아서 눈을 감고, 숨이 들어오고 나가는 걸 5분만 느껴 봐. 딴생각이 나면 ‘그렇구나’ 하고 다시 숨으로 돌아오면 돼.',
+    },
+  ],
+}
+
+/** 직접 추가한 루틴의 이모지 */
+export const CUSTOM_EMOJI: Record<RoutineKind, string> = { bed: '🌙', wake: '🌱' }
+
+/** 직접 추가한 루틴을 눌렀을 때 토리가 하는 말 */
+export const CUSTOM_GUIDE: Record<RoutineKind, string> = {
+  bed: '네가 직접 정한 루틴이구나… 좋다. 서두르지 말고 편안하게 해 봐. 다 하고 나면 오늘 밤은 더 포근할 거야.',
+  wake: '네가 직접 정한 루틴이구나! 멋지다. 너만의 속도로 해 보자. 다 하면 오늘 하루가 더 반짝일 거야!',
+}
+
+/** 직접 추가하는 루틴 문구의 최대 길이 */
+export const CUSTOM_ROUTINE_MAX = 20
