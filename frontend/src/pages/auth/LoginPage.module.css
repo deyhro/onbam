@@ -107,3 +107,12 @@
 .notice a:hover {
   color: var(--color-link-hover);
 }
+
+/* 구글 로그인 실패 시 보여주는 에러 문구 */
+.error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: #ff8a8a;
+}

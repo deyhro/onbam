@@ -32,6 +32,7 @@
 
 ### JSON 필드 명명 규칙
 JSON의 필드명은 **camelCase**를 사용<br/>
+
 {<br/>
     "sessionId" : 1,<br/>
     "userMessage" : "오늘 하루가 너무 힘들었어."<br/>
