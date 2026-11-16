@@ -5,9 +5,11 @@
  * - score: 0~100. 0점은 별 없음, 100점은 별 MAX_STARS 개.
  *   점수가 높을수록 별 개수와 네온 번짐이 함께 커짐 (별은 모두 불투명도 100%)
  * - 별 위치는 항상 같은 순서로 만들어 두고 앞에서부터 점수만큼 보여줌
- *   → 슬라이더로 점수를 바꾸면 기존 별은 그대로, 새 별만 살짝 나타나거나 사라짐
- * - twinkle: true 면 일부 별이 서로 다른 때에 천천히 은은하게 빛났다가 원래대로 돌아옴
- *   (메인 홈에서 사용. 움직임 줄이기 설정이면 반짝임 없음)
+ *   → 슬라이더로 점수를 바꾸면 기존 별은 그대로, 새 별은 서서히 나타나고 빠지는 별도 서서히 사라짐 (0.8초)
+ *   (별 220개를 항상 그려 두고 켜고 끄기만 함 → 사라질 때도 페이드가 됨)
+ * - twinkle: true 면 일부 별이 서로 다른 때에 '깜빡' 밝아졌다 돌아옴 (별 모양 그대로, 주위 빛은 움직이지 않음)
+ *   주기 6~12초 = 아침 하늘(MorningSky) 빛 입자가 떴다 사라지는 주기와 같음
+ *   (메인 홈·수면 만족도에서 사용. 움직임 줄이기 설정이면 반짝임 없음)
  * - glow: 네온 번짐 정도. 'normal' 은 3군데(메인 홈), 'soft' 는 더 옅게 아래 2군데만(수면 만족도 시트)
  * - height: 하늘의 세로 길이 (가로 360 기준, 기본 650 = 화면 전체). 바텀시트처럼 낮은 곳은 그 높이를 넘기면
  *   별이 잘리지 않고 그 안에 모두 들어감 (100점이면 촘촘하게 가득)
@@ -51,8 +53,8 @@ const STARS: Star[] = (() => {
       r: big ? 1.8 + rand() * 0.5 : 0.6 + rand() * 0.9,
       big,
       twinkle: big || rand() < 0.4,
-      dur: 9 + rand() * 6,
-      delay: -rand() * 15,
+      dur: 6 + rand() * 6,
+      delay: -rand() * 12,
     }
   })
 })()
@@ -90,18 +92,15 @@ export default function StarSky({
             <stop offset="1" stopColor="var(--sky-glow)" stopOpacity="0" />
           </radialGradient>
         </defs>
-        {STARS.slice(0, count).map((s, i) => {
+        {STARS.map((s, i) => {
           const moving = twinkle && s.twinkle
           const vars = {
-            '--halo': s.big ? 0.35 : 0,
             '--dur': `${s.dur}s`,
             '--delay': `${s.delay}s`,
           } as CSSProperties
           return (
-            <g key={i} className={`${styles.star} ${moving ? styles.twinkle : ''}`} style={vars}>
-              {(s.big || moving) && (
-                <circle className={styles.halo} cx={s.x} cy={s.y * height} r={s.r * 4} fill={`url(#${gradientId})`} />
-              )}
+            <g key={i} className={`${styles.star} ${i < count ? styles.on : ''} ${moving ? styles.twinkle : ''}`} style={vars}>
+              {s.big && <circle className={styles.halo} cx={s.x} cy={s.y * height} r={s.r * 3} fill={`url(#${gradientId})`} />}
               <circle className={styles.core} cx={s.x} cy={s.y * height} r={s.r} />
             </g>
           )

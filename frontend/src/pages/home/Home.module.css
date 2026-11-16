@@ -4,6 +4,8 @@
  * - 배경은 별 하늘(StarSky)이라 테마와 무관하게 항상 어두움 → 글자·카드는 --sky-... 색상
  * - 점수는 박스 없이 하늘 위에 크게, 카드(수면 계획·리포트)는 화면 아래쪽에 붙여 점수 자리를 넓게 둠
  * - 카드는 불투명한 어두운 남색 (--sky-card)
+ * - .morning: 기상 시간 ~ 취침 3시간 전 아침 하늘(MorningSky) → 글자 남색, 카드 반투명 흰색, 버튼 남색 (--morning-...)
+ * - .rating: 수면 만족도 화면의 뒷배경으로 쓸 때 → 아래 카드는 숨김 (만족도 팝업과 겹치지 않도록)
  */
 .page {
   display: flex;
@@ -17,7 +19,12 @@
   z-index: 1; /* 별 하늘(z-index 0) 위에 그려지도록 순서를 명시 */
   flex: 1;
   min-height: 0;
-  overflow: hidden; /* 스크롤 없음: 세로가 짧으면 아래 @media 에서 여백·글자 크기를 줄임 */
+  /* 보통은 스크롤 없음: 세로가 짧으면 아래 @media 에서 여백·글자 크기를 줄임.
+     휴대폰 글자 크기를 키워 둬서(예: 115%) 한 화면에 다 안 들어갈 때만 겹치지 않고 살짝 스크롤 */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -25,17 +32,25 @@
   padding: calc(4px + var(--safe-top)) 20px calc(108px + var(--safe-bottom));
 }
 
-/* 상단: 설정 버튼만 오른쪽에 (로고 없음) */
+/* 상단: 왼쪽 날짜·인사 + 오른쪽 설정 버튼을 한 줄에 (로고 없음)
+   날짜 줄의 가운데 = 톱니바퀴 버튼(44px)의 가운데 → 날짜 위 여백 10px + 날짜 줄 높이 24px (10 + 24/2 = 22 = 44/2) */
 .top {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  margin-bottom: -6px; /* 버튼 터치 영역(44px)이 인사 문구를 아래로 밀지 않도록 */
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.top .greeting {
+  flex: 1;
+  min-width: 0; /* 닉네임이 길면 버튼을 밀지 않고 줄바꿈 */
+  padding-top: 10px;
 }
 
 .iconButton {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   margin-right: -10px;
   border: none;
   border-radius: 22px;
@@ -54,6 +69,7 @@
 
 .date {
   font-size: 13px;
+  line-height: 24px; /* 톱니바퀴와 가운데를 맞추는 높이 */
   color: var(--sky-text-sub);
 }
 
@@ -77,7 +93,9 @@
 /* ---------- 수면 만족도 점수 (박스 없음, 남는 세로 공간을 모두 차지) ---------- */
 .scoreArea {
   flex: 1;
-  min-height: 0; /* 스크롤이 없으므로 남는 공간만큼만 차지 (긴 기종에서는 넓게, 짧은 기종에서는 좁게) */
+  flex-shrink: 0;
+  min-height: auto; /* 남는 공간이 있으면 넓게 차지하고, 모자라도 점수 크기 아래로는 줄지 않음 → 아래 카드와 겹치지 않음
+                       (휴대폰 글자 크기를 키우면 점수 숫자도 커지므로) */
   padding-top: 12px; /* 점수는 남는 공간의 가운데 → 인사 문구와 살짝 떨어지도록 */
   display: flex;
   flex-direction: column;
@@ -238,7 +256,7 @@
   }
 
   .scoreArea {
-    min-height: 0;
+    min-height: auto;
     padding-top: 8px;
   }
 
@@ -264,4 +282,59 @@
     padding-top: 10px;
     padding-bottom: 10px;
   }
+}
+
+/* ---------- 아침 하늘 (기상 시간 ~ 취침 3시간 전) ---------- */
+.page.morning {
+  background: var(--morning-veil-bottom);
+  color: var(--morning-text);
+}
+
+.morning .iconButton {
+  color: var(--morning-text);
+}
+
+.morning .date,
+.morning .scoreLabel,
+.morning .score,
+.morning .planHead,
+.morning .planLink,
+.morning .planTime,
+.morning .reportSub {
+  color: var(--morning-text-sub);
+}
+
+.morning .score strong,
+.morning .planTime strong {
+  color: var(--morning-text);
+}
+
+.morning .score strong {
+  text-shadow: 0 0 24px var(--morning-score-glow);
+}
+
+.morning .plan,
+.morning .report {
+  border-color: var(--morning-card-border);
+  background: var(--morning-card);
+  color: var(--morning-text);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px var(--morning-card-shadow);
+}
+
+.morning .countdownDot {
+  background: var(--morning-dot);
+}
+
+.morning .sleepButton,
+.page.morning .chatFab {
+  background: var(--morning-primary);
+  color: var(--morning-on-primary);
+}
+
+/* ---------- 수면 만족도 화면의 뒷배경 ---------- */
+.rating .plan,
+.rating .report {
+  visibility: hidden;
 }

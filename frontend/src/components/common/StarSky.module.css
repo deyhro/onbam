@@ -2,8 +2,10 @@
  * [components/common/StarSky.module.css] 밤하늘 배경 스타일
  * - 색상은 tokens.css 의 --sky-... 변수 (테마와 무관하게 항상 어두움)
  * - 별은 투명도 30% (불투명도 70%): 별 전체 층(.stars)에 한 번에 적용 → 메인 홈·수면 만족도 시트 모두 같음
- * - 반짝임: '바안-짝' 느낌으로 별 주위 빛 번짐이 몇 초에 걸쳐 천천히 커지고, 잠깐 머문 뒤 다시 천천히 원래 별로 돌아옴
- *   (주기 9~15초 중 앞 30% 는 원래 밝기로 쉼 → 별마다 시작 시점이 달라 하나씩 따로 반짝임)
+ * - 반짝임: 별 자체가 조금 어둡게(55%) 있다가 잠깐 밝아지며(100%) 살짝 커진 뒤 돌아옴 — 별 모양 그대로
+ *   (주위 빛 번짐은 움직이지 않음: 번짐이 커졌다 작아지면 별이 아니라 얼룩처럼 보여서)
+ *   주기 6~12초, 별마다 시작 시점이 달라 하나씩 따로 반짝임 (아침 하늘 빛 입자 주기와 같음)
+ * - 별이 생기고 사라질 때 모두 0.8초 페이드 (.star / .on)
  */
 .sky {
   position: absolute;
@@ -53,47 +55,52 @@
   opacity: 0.7; /* 별 투명도 30% */
 }
 
-/* 점수가 올라 새로 생긴 별은 살짝 나타남 */
+/* 점수가 바뀌어 별이 생기거나 사라질 때 모두 서서히 */
 .star {
-  animation: starIn 0.5s ease both;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.star.on {
+  opacity: 1;
 }
 
 .core {
   fill: var(--sky-star);
 }
 
+/* 큰 별 주위의 옅은 빛 (움직이지 않음) */
 .halo {
-  opacity: var(--halo);
+  opacity: 0.18;
 }
 
-.twinkle .halo {
-  animation: twinkleHalo var(--dur) ease-in-out var(--delay) infinite;
+.twinkle .core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle var(--dur) ease-in-out var(--delay) infinite;
 }
 
-@keyframes starIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes twinkleHalo {
+@keyframes twinkle {
   0%,
   30%,
+  70%,
   100% {
-    opacity: var(--halo);
-  }
-  62%,
-  70% {
     opacity: 0.55;
+    transform: scale(1);
+  }
+  48%,
+  52% {
+    opacity: 1;
+    transform: scale(1.35);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .star,
-  .twinkle .halo {
+  .star {
+    transition: none;
+  }
+
+  .twinkle .core {
     animation: none;
   }
 }

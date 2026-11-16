@@ -1,0 +1,118 @@
+/**
+ * [components/common/MorningSky.module.css] 아침 하늘 배경 스타일
+ * - 하늘 색·해 위치는 MorningSky.tsx 가 점수로 계산 (constants/morningSky)
+ * - 해 떠오르기(intro): 1.8초 동안 해가 아래에서 제자리로 + 빛 번짐이 퍼짐 + 흐린 새벽빛(veil)이 걷힘
+ * - 빛 입자(mote): 6~12초 주기로 아래에서 위로 천천히 떠오르며 나타났다 사라지고, 2.6초마다 살짝 반짝
+ * - 움직임 줄이기 설정이면 움직임 없음
+ */
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--morning-veil-bottom);
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- 해 떠오르기 ---------- */
+.sunIntro {
+  animation: sunUp 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.glowIntro {
+  animation: glowIn 1.8s ease-out both;
+}
+
+.dawnVeil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--morning-veil-top) 0%, var(--morning-veil-bottom) 100%);
+  animation: veilOut 1.8s ease-out both;
+}
+
+@keyframes sunUp {
+  from {
+    transform: translateY(var(--rise));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes glowIn {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes veilOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- 빛 입자 ---------- */
+.mote {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--morning-mote-core) 0, var(--morning-mote) 45%, transparent 72%);
+  opacity: 0;
+  animation:
+    moteFloat var(--dur) linear var(--delay) infinite,
+    moteTwinkle 2.6s ease-in-out var(--delay) infinite;
+}
+
+@keyframes moteFloat {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: var(--o);
+  }
+  100% {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+}
+
+@keyframes moteTwinkle {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sunIntro,
+  .glowIntro,
+  .mote {
+    animation: none;
+  }
+
+  .dawnVeil {
+    display: none;
+  }
+
+  .mote {
+    opacity: var(--o);
+  }
+}
