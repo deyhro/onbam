@@ -14,17 +14,17 @@ import { useNickname } from '../../store/nickname'
 
 const FEATURES = [
   {
-    title: '취침 알림',
-    desc: '설정한 취침 시간 30분 전에 잠들 준비를 하라고 알림을 보내드려요.',
+    title: '취침 준비 알림',
+    desc: '설정한 취침 시간 30분 전, 편안한 밤을 준비하도록 알려드려요.',
     color: 'var(--color-accent)',
     Icon: BellIcon,
   },
-  { title: '기상 알람', desc: '설정한 기상 시간에 맞춰 알람이 울려요.', color: 'var(--color-line)', Icon: AlarmIcon },
+  { title: '기상 알람', desc: '설정한 기상 시간에 기본 알람음으로 깨워드려요.', color: 'var(--color-line)', Icon: AlarmIcon },
 ]
 
 const EXAMPLE = [
-  { time: '오후 11:00', label: '취침 알림', color: 'var(--color-accent)' },
-  { time: '오후 11:30', label: '취침', color: 'var(--color-dot-bedtime)' },
+  { time: '오후 11:00', label: '취침 준비 알림', color: 'var(--color-accent)' },
+  { time: '오후 11:30', label: '설정한 취침 시간', color: 'var(--color-dot-bedtime)' },
   { time: '오전 7:00', label: '기상 알람', color: 'var(--color-line)' },
 ]
 

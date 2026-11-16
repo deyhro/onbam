@@ -25,7 +25,10 @@ import BamtoriSheet from '../../features/onboarding/components/BamtoriSheet'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import NicknameSheet from '../../features/settings/components/NicknameSheet'
 import WhiteNoiseSheet from '../../features/settings/components/WhiteNoiseSheet'
-import type { WhiteNoise } from '../../features/settings/whiteNoise'
+import { getWhiteNoise, saveWhiteNoise } from '../../features/settings/whiteNoise'
+import { getSoundVolume, playSleepSound, setSoundVolume } from '../../features/settings/sleepSoundAudio'
+import SleepSoundTimerSheet from '../../features/settings/components/SleepSoundTimerSheet'
+import { getSoundTimer, saveSoundTimer, SOUND_TIMERS } from '../../features/settings/sleepSoundTimer'
 import { setBamtori, useBamtori } from '../../store/bamtori'
 import { getBedAlert, setBedAlert } from '../../store/bedAlert'
 import { setNickname as saveNickname, useNickname } from '../../store/nickname'
@@ -40,7 +43,7 @@ import styles from './My.module.css'
 const SHOW_TEST_MENU = true
 
 type ToggleKey = 'bedAlert' | 'wakeAlarm' | 'dark'
-type Popup = 'bamtori' | 'nickname' | 'noise' | 'time' | null
+type Popup = 'bamtori' | 'nickname' | 'noise' | 'time' | 'soundTimer' | null
 
 type Row =
   | { kind: 'toggle'; label: string; sub?: string; toggle: ToggleKey }
@@ -53,8 +56,9 @@ export default function SettingsPage() {
   // TODO: store/ 와 연결
   const nickname = useNickname()
   const plan = useSleepPlan() // 취침/기상 시간 (store/sleepPlan, 메인 홈·설문과 같은 값)
-  const [noise, setNoise] = useState<WhiteNoise>('빗소리')
-  const [volume, setVolume] = useState(40)
+  const [noise, setNoise] = useState(getWhiteNoise)
+  const [volume, setVolume] = useState(getSoundVolume)
+  const [soundTimer, setSoundTimer] = useState(getSoundTimer)
   const [popup, setPopup] = useState<Popup>(null)
   const [on, setOn] = useState<Record<ToggleKey, boolean>>({
     bedAlert: getBedAlert(), // store/bedAlert (켜면 매일 취침 30분 전 상태바 알림)
@@ -87,8 +91,9 @@ export default function SettingsPage() {
         { kind: 'link', label: '기상 시간', value: formatClockKo(plan.wake), onClick: () => setPopup('time') },
         { kind: 'toggle', label: '취침 알림', sub: '취침 30분 전에 알려드려요', toggle: 'bedAlert' },
         { kind: 'toggle', label: '기상 알람', toggle: 'wakeAlarm' },
-        { kind: 'link', label: '백색소음', sub: '수면모드에서 틀어 줄 소리', value: noise, onClick: () => setPopup('noise') },
+        { kind: 'link', label: '수면 사운드', sub: '수면모드에서 틀어 줄 소리', value: noise === '끄기' ? '사용 안 함' : noise, onClick: () => setPopup('noise') },
         { kind: 'volume', label: '음량' },
+        { kind: 'link', label: '자동 종료 타이머', sub: '설정한 시간이 지나면 소리가 꺼져요', value: SOUND_TIMERS.find((item) => item.minutes === soundTimer)?.summary, onClick: () => setPopup('soundTimer') },
       ],
     },
     {
@@ -182,7 +187,11 @@ export default function SettingsPage() {
                         value={volume}
                         disabled={disabled}
                         className={styles.volume}
-                        onChange={(e) => setVolume(Number(e.target.value))}
+                        onChange={(e) => {
+                          const next = Number(e.target.value)
+                          setVolume(next)
+                          setSoundVolume(next)
+                        }}
                       />
                       <span className={styles.rowValue} aria-hidden="true">
                         {volume}
@@ -237,11 +246,24 @@ export default function SettingsPage() {
           }}
         />
       )}
+      {popup === 'soundTimer' && (
+        <SleepSoundTimerSheet
+          value={soundTimer}
+          onClose={() => setPopup(null)}
+          onSave={(minutes) => {
+            saveSoundTimer(minutes)
+            setSoundTimer(minutes)
+            setPopup(null)
+          }}
+        />
+      )}
       {popup === 'noise' && (
         <WhiteNoiseSheet
           value={noise}
           onClose={() => setPopup(null)}
           onSave={(n) => {
+            saveWhiteNoise(n)
+            void playSleepSound(n)
             setNoise(n)
             setPopup(null)
           }}

@@ -8,6 +8,7 @@ import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 import com.onbam.app.alarm.AlarmService;
 import com.onbam.app.alarm.WakeAlarmPlugin;
+import com.onbam.app.sound.SleepSoundPlugin;
 
 /**
  * 앱 화면 (웹 화면을 담는 커패시터 기본 화면)
@@ -19,6 +20,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WakeAlarmPlugin.class);
+        registerPlugin(SleepSoundPlugin.class);
         super.onCreate(savedInstanceState);
         applyAlarmIntent(getIntent());
     }
