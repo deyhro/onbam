@@ -2,8 +2,7 @@
  * [app/App.tsx] 최상위 컴포넌트
  * - 앱 전체를 감싸는 루트 컴포넌트
  * - react-router 로 주소(경로)마다 화면을 연결 (경로 문자열은 constants/routes.ts)
- * - '/' 는 개발용 페이지 목록 (확인할 화면을 골라서 바로 이동)
- *   단, 휴대폰 앱(커패시터)으로 실행하면 '/' 에서 바로 스플래시로 이동 → 실제 앱처럼 시작
+ * - '/' 에서 기존 스플래시로 이동. 개발용 페이지 목록은 '/dev/pages' 에서 접근
  * - 안드로이드 뒤로가기 버튼: 팝업 닫기 → 이전 화면 (시작 화면에서는 앱 종료). native/backButton.ts
  * - 취침 30분 전이면 어느 화면에 있든 취침 전 루틴 화면을 띄움 (features/routine/BedtimeRoutineWatcher)
  * - 취침 30분 전 상태바 알림 예약·알림 누르면 이동 (features/routine/BedtimeNotification, 휴대폰 앱에서만)
@@ -18,7 +17,7 @@ import { ROUTES } from '../constants/routes'
 import BedtimeNotification from '../features/routine/BedtimeNotification'
 import BedtimeRoutineWatcher from '../features/routine/BedtimeRoutineWatcher'
 import WakeAlarmSync from '../features/sleep/WakeAlarmSync'
-import { isNativeApp, useAndroidBackButton } from '../native'
+import { useAndroidBackButton } from '../native'
 import LoginPage from '../pages/auth/LoginPage'
 import TextChatPage from '../pages/chat/TextChatPage'
 import VoiceChatPage from '../pages/chat/VoiceChatPage'
@@ -89,11 +88,8 @@ function App() {
       <BedtimeNotification />
       <WakeAlarmSync />
       <Routes>
-        {/* 휴대폰 앱(커패시터)은 스플래시부터 시작, 웹(개발)은 페이지 목록 */}
-        <Route
-          path={ROUTES.PAGE_LIST}
-          element={isNativeApp() ? <Navigate to={ROUTES.SPLASH} replace /> : <PageList />}
-        />
+        <Route path="/" element={<Navigate to={ROUTES.SPLASH} replace />} />
+        <Route path={ROUTES.PAGE_LIST} element={<PageList />} />
 
         <Route path={ROUTES.SPLASH} element={<SplashPage />} />
         <Route path={ROUTES.LOGIN} element={<LoginPage />} />
