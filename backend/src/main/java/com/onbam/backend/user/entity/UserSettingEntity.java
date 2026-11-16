@@ -66,9 +66,21 @@ public class UserSettingEntity {
     private Byte noiseVolume;
 
 
-    // 무응답 전환 시간 (분)
-    // MySQL SMALLINT와 Java Short 연결
-    @Column(name = "idle_timeout_min", nullable = false)
-    private Short idleTimeoutMin;
+    // 취침 알림 여부 (Y/N)
+    // MySQL CHAR(1), NOT NULL, 기본값 'N'
+    @Column(name = "bed_alarm_yn", nullable = false, length = 1)
+    private String bedAlarmYn;
+
+
+    // 기상 알림 여부 (Y/N)
+    // MySQL CHAR(1), NOT NULL, 기본값 'N'
+    @Column(name = "wakeup_alarm_yn", nullable = false, length = 1)
+    private String wakeupAlarmYn;
+
+
+    // 다크모드 여부 (Y/N)
+    // MySQL CHAR(1), NOT NULL, 기본값 'N'
+    @Column(name = "dark_mode_yn", nullable = false, length = 1)
+    private String darkModeYn;
 
 }

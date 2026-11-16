@@ -6,24 +6,42 @@ import jakarta.persistence.*;
 
 // MySQL DATETIME과 연결하기 위한 자료형
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 // 이 클래스가 DB 테이블과 연결되는 Entity임을 선언
 @Entity
 
 // 실제로 연결할 테이블 이름 지정
-// 복합 UNIQUE 제약조건도 함께 설정
+// 같은 소셜 계정(가입 유형 + 소셜 고유번호)은 한 번만 가입 가능하도록 UNIQUE 설정
+// ※ DB 테이블의 UNIQUE 제약도 이 기준으로 맞춰야 함 (docs/auth-db-migration.sql 참고)
 @Table(
     name = "users",
     uniqueConstraints = {
         @UniqueConstraint(
-            name = "UQ_users_1",
-            columnNames = {"email", "nick", "login_key"}
+            name = "UQ_users_social",
+            columnNames = {"user_type", "login_key"}
         )
     }
 )
-@Getter 
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserEntity {
+
+    // 소셜 로그인으로 신규 가입할 때 사용
+    // 역할/상태/동의 값은 임시 기본값 (테이블 명세서에 맞춰 조정 필요)
+    public static UserEntity createSocialUser(String email, String nick, String loginKey, String userType) {
+        UserEntity user = new UserEntity();
+        user.email = email;
+        user.nick = nick;
+        user.loginKey = loginKey;
+        user.userType = userType;
+        user.userRole = "USER";
+        user.userStatus = "ACTIVE";
+        user.privacyAgreeYn = "N";
+        return user;
+    }
 
     // 회원 번호
     // @Id : 기본키(PK) 지정

@@ -107,3 +107,11 @@
 .notice a:hover {
   color: var(--color-link-hover);
 }
+
+.error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: #ff8a8a;
+}

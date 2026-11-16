@@ -10,6 +10,10 @@ const config: CapacitorConfig = {
   appId: 'com.onbam.app',
   appName: 'ONBAM',
   webDir: 'dist',
+  android: {
+    // 개발 중 http 백엔드(10.0.2.2:8081) 호출 허용. 배포 전 https 서버로 바꾸고 제거할 것
+    allowMixedContent: true,
+  },
 }
 
 export default config
