@@ -2,10 +2,10 @@
  * [constants/routes.ts] 라우트 경로 상수
  * - 화면 경로 문자열을 한 곳에서 관리 (오타 방지, 경로 변경 시 한 곳만 수정)
  * - app/App.tsx 의 <Route> 와 페이지 이동(navigate) 시 이 상수를 사용
- * - 기존 페이지 목록(PR #25)에서 쓰던 주소는 그대로 유지
+ * - 개발용 페이지 목록은 /dev/pages, 앱 화면 주소는 기존 경로 유지
  */
 export const ROUTES = {
-  PAGE_LIST: '/', // 개발용 페이지 목록
+  PAGE_LIST: '/dev/pages', // 개발용 페이지 목록
   SPLASH: '/splash',
   LOGIN: '/login',
   BAMTORI_SELECT: '/bamtoriselect',
