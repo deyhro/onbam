@@ -43,6 +43,48 @@ JSON의 필드명은 **camelCase**를 사용<br/>
 
 ## 3. 사용자 및 인증 API
 
+### 3-1. 구글 소셜 로그인
+
+앱에서 구글 로그인으로 받은 **ID 토큰**을 백엔드로 보내면, 백엔드가 구글에 검증한 뒤 회원 조회(처음이면 자동 가입)와 서비스 토큰 발급을 한다.
+
+- **POST** `/api/auth/google`
+- 인증: 불필요
+
+**Request Body**
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| idToken | string | O | 구글 로그인 후 받은 ID 토큰 |
+
+```json
+{ "idToken": "eyJhbGciOiJSUzI1NiIs..." }
+```
+
+**Response 200**
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| accessToken | string | 서비스 JWT (유효기간 7일) |
+| isNewUser | boolean | true: 방금 가입한 회원 → 설문(바탐이 선택)으로 이동 / false: 기존 회원 → 홈으로 이동 |
+| userId | number | 회원 번호 |
+| nick | string | 닉네임. 신규 가입 시 구글 이름이 임시로 들어가며, 닉네임 화면에서 변경 |
+
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "isNewUser": true,
+  "userId": 1003,
+  "nick": "홍길동"
+}
+```
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 400 | `idToken`이 비어 있음 |
+| 401 | 구글 토큰이 유효하지 않음 / 이메일이 확인되지 않은 구글 계정 |
+
 ## 4. 챗봇 대화 API
 
 ## 5. 감정 분석 API

@@ -6,24 +6,43 @@ import jakarta.persistence.*;
 
 // MySQL DATETIME과 연결하기 위한 자료형
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 // 이 클래스가 DB 테이블과 연결되는 Entity임을 선언
 @Entity
 
 // 실제로 연결할 테이블 이름 지정
-// 복합 UNIQUE 제약조건도 함께 설정
+// 같은 소셜 계정(가입 유형 + 소셜 고유번호)은 한 번만 가입 가능하도록 UNIQUE 설정 (DB의 UQ_users_social 과 동일)
 @Table(
     name = "users",
     uniqueConstraints = {
         @UniqueConstraint(
-            name = "UQ_users_1",
-            columnNames = {"email", "nick", "login_key"}
+            name = "UQ_users_social",
+            columnNames = {"user_type", "login_key"}
         )
     }
 )
-@Getter 
+@Getter
+// JPA가 내부에서 쓰는 기본 생성자 (PROTECTED : 직접 new 로 만들지 못하게 막음)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserEntity {
+
+    // 소셜 로그인으로 신규 가입할 때 사용 (AuthService 에서 호출)
+    // 역할 USER, 상태 ACTIVE 는 확정된 기본값
+    // 개인정보 동의 여부는 기본값을 몰라서 임시로 "N" (확정되면 수정 필요)
+    public static UserEntity createSocialUser(String email, String nick, String loginKey, String userType) {
+        UserEntity user = new UserEntity();
+        user.email = email;
+        user.nick = nick;
+        user.loginKey = loginKey;
+        user.userType = userType;
+        user.userRole = "USER";
+        user.userStatus = "ACTIVE";
+        user.privacyAgreeYn = "N";
+        return user;
+    }
 
     // 회원 번호
     // @Id : 기본키(PK) 지정
@@ -65,7 +84,8 @@ public class UserEntity {
 
     // 개인정보 동의 여부
     // MySQL CHAR(1), NOT NULL
-    @Column(name = "privacy_agree_yn", nullable = false, length = 1)
+    // columnDefinition = "CHAR(1)" : DB가 char(1)이라 Hibernate 검증(validate) 오류가 나지 않도록 타입을 명시
+    @Column(name = "privacy_agree_yn", nullable = false, columnDefinition = "CHAR(1)")
     private String privacyAgreeYn;
 
     // 가입 날짜
