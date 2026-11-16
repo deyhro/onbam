@@ -106,6 +106,29 @@
   --splash-text-night: #ffffff;
   --splash-text-morning: #303b60;
 
+  /* 아침 하늘 (메인 홈·수면 만족도, 기상 시간 ~ 취침 3시간 전) - 테마와 무관하게 항상 밝음
+     하늘 그라데이션·해 색은 점수별로 constants/morningSky.ts 에 있음 */
+  --morning-text: #303b60;
+  --morning-text-sub: #4a5378;
+  --morning-accent-text: #9a6a2e;
+  --morning-card: rgba(255, 255, 255, 0.58);   /* 하늘이 비치는 반투명 카드 */
+  --morning-card-border: rgba(255, 255, 255, 0.7);
+  --morning-card-shadow: rgba(48, 59, 96, 0.08);
+  --morning-primary: #303b60;                  /* 수면모드 시작, 제출하기, 채팅 버튼 */
+  --morning-on-primary: #ffffff;
+  --morning-dot: #e59a4a;
+  --morning-score-glow: rgba(255, 244, 220, 0.95);
+  --morning-mote-core: #fffdf3;                /* 빛 입자 */
+  --morning-mote: #fff3cf;
+  --morning-veil-top: #d9c2c6;                 /* 해 떠오르기 전 흐린 새벽빛 */
+  --morning-veil-bottom: #c9cfdc;
+  --morning-slider: #ffb066;                   /* 수면 만족도 슬라이더 */
+  --morning-slider-end: #ff9f4a;
+  --morning-track: rgba(48, 59, 96, 0.14);
+  --morning-handle: rgba(48, 59, 96, 0.22);
+  --morning-fog: rgba(255, 255, 255, 0.5);     /* 수면 만족도: 아래쪽만 살짝 밝아지는 안개 */
+  --night-fog: rgba(14, 17, 38, 0.62);         /* 수면 만족도(밤): 아래쪽만 살짝 어두운 안개 */
+
   /* 취침 전 루틴 - 디자인 시트 "12-4 · 취침 루틴" 색 (별 하늘 + 달빛 번짐, 테마와 무관하게 항상 어두움) */
   --routine-bed-bg: #05060f;
   --routine-bed-glow-1: #e7b878;            /* 왼쪽 달빛 번짐 */
