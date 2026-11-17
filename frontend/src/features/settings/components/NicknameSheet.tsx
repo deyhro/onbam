@@ -25,7 +25,7 @@ export default function NicknameSheet({ value, onSave, onClose }: Props) {
     <BottomSheet label="닉네임 변경" onClose={onClose}>
       <div className={sheet.body}>
         <h2 className={sheet.title}>닉네임 변경</h2>
-        <p className={sheet.desc}>밤토리가 이 이름으로 불러드려요.</p>
+        <p className={sheet.desc}>밤토리가 어떤 이름으로 불러주면 좋을까요?</p>
         <div className={styles.inputWrap}>
           <label htmlFor="settingsNickname" className="sr-only">
             닉네임

@@ -70,3 +70,281 @@
   color: var(--color-on-primary);
   font-weight: 700;
 }
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dayButton {
+  min-width: 0;
+  padding: 0;
+  font-weight: 500;
+}
+
+.dayLabel {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dayHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dayGuide {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.timeWheel {
+  background: var(--color-sheet);
+}
+
+.timeBody {
+  max-height: calc(100dvh - 80px - var(--safe-bottom));
+  min-height: 0;
+  overflow: hidden;
+}
+
+.timeContent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.timeContent > * {
+  flex-shrink: 0;
+}
+
+.timeGroup {
+  --time-wheel-padding-block: 0px;
+  --time-wheel-label-weight: 600;
+  --time-wheel-selected-weight: 600;
+  --time-wheel-side-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.timeGroup > .timeWheel {
+  flex-shrink: 0;
+}
+
+/* Each 116px wheel centers 80px of text. Only its blank 18px edges overlap. */
+.timeGroup > .timeWheel + .timeWheel {
+  margin-top: -12px;
+}
+
+.timeContent > .dayHeading + .weekdays {
+  margin-top: 2px;
+}
+
+/* Include the first wheel's 18px blank top edge in the 22px visible gap. */
+.timeContent > .weekdays + .timeGroup {
+  margin-top: -6px;
+}
+
+/* The last helper row ends 18px before the group boundary. */
+.timeContent > .timeGroup + .timeSummary {
+  margin-top: -10px;
+}
+
+.timeSummary,
+.timeSummary strong {
+  font-size: 14px;
+}
+
+.timeContent > .timeSummary + .exceptions {
+  margin-top: 4px;
+}
+
+.timePassthrough {
+  display: contents;
+}
+
+.timeActions {
+  flex-shrink: 0;
+  background: var(--color-sheet);
+}
+
+.exceptions {
+  font-size: 13px;
+}
+
+.exceptionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding-bottom: 6px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.exceptionHeading > :first-child {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.exceptionItem + .exceptionItem {
+  border-top: 1px solid var(--color-divider);
+}
+
+.exceptionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.exceptionValue {
+  min-width: 0;
+  padding: 8px 0 8px 8px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-sub);
+  font: inherit;
+  text-align: right;
+}
+
+.exceptionOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 12px;
+  color: var(--color-text-sub);
+}
+
+.exceptionOptions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.exceptionOptions input {
+  accent-color: var(--color-primary);
+}
+
+.soundBody {
+  max-height: calc(100dvh - 80px - var(--safe-bottom));
+  min-height: 0;
+  overflow: hidden;
+}
+
+.soundContent {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.soundContent > * {
+  flex-shrink: 0;
+}
+
+.soundBody > :last-child {
+  flex-shrink: 0;
+}
+
+.previewCard {
+  position: relative;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--color-soft);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.previewRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.previewRow > svg {
+  flex-shrink: 0;
+}
+
+.previewText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.previewTitle {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.previewSubtitle {
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--color-text-sub);
+}
+
+.previewControl {
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.previewControl:disabled {
+  opacity: 0.4;
+}
+
+.previewProgress {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  appearance: none;
+  width: calc(100% - 24px);
+  height: 2px;
+  border: none;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--color-border-strong);
+  color: var(--color-primary);
+}
+
+.previewProgress::-webkit-progress-bar {
+  background: var(--color-border-strong);
+}
+
+.previewProgress::-webkit-progress-value {
+  background: var(--color-primary);
+}
+
+.previewProgress::-moz-progress-bar {
+  background: var(--color-primary);
+}

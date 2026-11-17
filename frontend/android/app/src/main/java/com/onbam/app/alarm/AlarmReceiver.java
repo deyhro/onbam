@@ -15,7 +15,12 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (AlarmScheduler.ACTION_DAILY.equals(intent.getAction())) {
-            AlarmScheduler.rescheduleDaily(context);
+            if (!AlarmScheduler.receive(context, false, intent.getLongExtra("occurrence", 0))) return;
+        } else if (AlarmScheduler.ACTION_BED.equals(intent.getAction())) {
+            if (AlarmScheduler.receive(context, true, intent.getLongExtra("occurrence", 0))) BedReminderNotification.show(context);
+            return;
+        } else if (!AlarmScheduler.ACTION_SNOOZE.equals(intent.getAction())) {
+            return;
         }
         Intent service = new Intent(context, AlarmService.class).setAction(AlarmService.ACTION_START);
         ContextCompat.startForegroundService(context, service);

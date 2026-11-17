@@ -30,10 +30,21 @@ import com.onbam.app.MainActivity;
  */
 @CapacitorPlugin(name = "WakeAlarm")
 public class WakeAlarmPlugin extends Plugin {
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener exceptionListener = (prefs, key) -> {
+        if ("consumedToken".equals(key)) notifyListeners("exceptionsChanged", new JSObject());
+    };
 
     @Override
     public void load() {
-        // 앱이 꺼져 있다가 알람으로 처음 열린 경우도 웹에서 isRinging() 으로 확인함
+        AlarmScheduler.preferences(getContext(), false).registerOnSharedPreferenceChangeListener(exceptionListener);
+        AlarmScheduler.preferences(getContext(), true).registerOnSharedPreferenceChangeListener(exceptionListener);
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        AlarmScheduler.preferences(getContext(), false).unregisterOnSharedPreferenceChangeListener(exceptionListener);
+        AlarmScheduler.preferences(getContext(), true).unregisterOnSharedPreferenceChangeListener(exceptionListener);
+        super.handleOnDestroy();
     }
 
     @Override
@@ -42,18 +53,70 @@ public class WakeAlarmPlugin extends Plugin {
         if (intent != null && intent.getBooleanExtra(AlarmService.EXTRA_WAKE_ALARM, false)) {
             notifyListeners("alarmRinging", new JSObject(), true);
         }
+        if (intent != null && intent.getBooleanExtra(BedReminderNotification.EXTRA_TAP, false)) {
+            notifyListeners("bedReminderTapped", new JSObject(), true);
+        }
     }
 
     @PluginMethod
     public void schedule(PluginCall call) {
+        schedule(call, false);
+    }
+
+    @PluginMethod
+    public void scheduleBedReminder(PluginCall call) {
+        schedule(call, true);
+    }
+
+    private void schedule(PluginCall call, boolean bed) {
         Integer hour = call.getInt("hour");
         Integer minute = call.getInt("minute");
         if (hour == null || minute == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
             call.reject("hour(0~23), minute(0~59) 가 필요해요");
             return;
         }
-        AlarmScheduler.scheduleDaily(getContext(), hour, minute);
+        com.getcapacitor.JSArray days = call.getArray("weekdays");
+        if (days != null) {
+            if (days.length() != 7) { call.reject("요일별 시간 7개가 필요해요"); return; }
+            for (int i = 0; i < 7; i++) {
+                if (!days.optString(i).matches("([01]\\d|2[0-3]):[0-5]\\d")) { call.reject("잘못된 기상 시간"); return; }
+            }
+        }
+        String weekdays = days == null ? null : days.toString();
+        boolean skipHolidays = call.getBoolean("skipHolidays", false);
+        String token = call.getString("skipNextToken", "");
+        if (bed) {
+            String wake = call.getString("wake");
+            com.getcapacitor.JSArray wakeDays = call.getArray("wakeWeekdays");
+            if (wake == null || !wake.matches("([01]\\d|2[0-3]):[0-5]\\d")) { call.reject("기상 시간이 필요해요"); return; }
+            if (wakeDays != null) {
+                if (wakeDays.length() != 7) { call.reject("요일별 기상 시간 7개가 필요해요"); return; }
+                for (int i = 0; i < 7; i++) {
+                    if (!wakeDays.optString(i).matches("([01]\\d|2[0-3]):[0-5]\\d")) { call.reject("잘못된 기상 시간"); return; }
+                }
+            }
+            AlarmScheduler.scheduleBed(getContext(), call.getBoolean("enabled", false), hour, minute, weekdays,
+                    skipHolidays, token, wake, wakeDays == null ? null : wakeDays.toString());
+        } else AlarmScheduler.scheduleDaily(getContext(), hour, minute, weekdays, skipHolidays, token);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void getExceptionState(PluginCall call) {
+        JSObject state = new JSObject();
+        state.put("bed", AlarmScheduler.preferences(getContext(), true).getString("consumedToken", ""));
+        state.put("wake", AlarmScheduler.preferences(getContext(), false).getString("consumedToken", ""));
+        call.resolve(state);
+    }
+
+    @PluginMethod
+    public void consumeBedReminderTap(PluginCall call) {
+        Intent intent = getActivity().getIntent();
+        boolean tapped = intent != null && intent.getBooleanExtra(BedReminderNotification.EXTRA_TAP, false);
+        if (intent != null) intent.removeExtra(BedReminderNotification.EXTRA_TAP);
+        JSObject result = new JSObject();
+        result.put("tapped", tapped);
+        call.resolve(result);
     }
 
     @PluginMethod

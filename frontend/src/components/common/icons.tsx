@@ -127,3 +127,15 @@ export const PauseIcon = ({ size = 13 }: { size?: number }) => (
     <rect x="14" y="5" width="4" height="14" rx="1" />
   </svg>
 )
+
+export const PlayIcon = ({ size = 20 }: { size?: number }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M7 4.5a1 1 0 0 1 1.5-.86l12 7.5a1 1 0 0 1 0 1.72l-12 7.5A1 1 0 0 1 7 19.5z" />
+  </svg>
+)
+
+export const StopIcon = ({ size = 18 }: { size?: number }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <rect x="5" y="5" width="14" height="14" rx="2" />
+  </svg>
+)

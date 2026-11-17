@@ -32,17 +32,17 @@ export default function BedtimeNotification() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const pathRef = useRef(pathname)
-  const { bed } = useSleepPlan()
+  const { bed, bedDays, wake, wakeDays, exceptions } = useSleepPlan()
   const enabled = useBedAlert()
   const pending = useRef<string | null>(null) // 시작·로그인 화면에서 누른 알림의 이동할 화면
 
   // 취침 시간·알림 설정이 바뀔 때마다 + 알림 허용을 받은 직후 다시 예약
   useEffect(() => {
-    void scheduleBedReminder(bed, enabled)
-    const again = () => void scheduleBedReminder(bed, enabled)
+    void scheduleBedReminder(bed, enabled, bedDays, exceptions?.bed, wake, wakeDays)
+    const again = () => void scheduleBedReminder(bed, enabled, bedDays, exceptions?.bed, wake, wakeDays)
     window.addEventListener(PERMISSIONS_CHANGED, again)
     return () => window.removeEventListener(PERMISSIONS_CHANGED, again)
-  }, [bed, enabled])
+  }, [bed, enabled, bedDays, wake, wakeDays, exceptions?.bed])
 
   // 알림을 누르면: 앱 안이면 바로, 시작·로그인 화면이면 지나간 뒤에 이동
   useEffect(() => {
