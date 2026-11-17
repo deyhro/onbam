@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes'
 import { isNativeApp } from '../../native'
-import { isWakeAlarmRinging, onWakeAlarmRinging, requestAlarmPermissions, scheduleWakeAlarm } from '../../native/wakeAlarm'
+import { isWakeAlarmRinging, onWakeAlarmRinging, requestAlarmPermissions, scheduleWakeAlarm, syncConsumedSkips, onExceptionsChanged } from '../../native/wakeAlarm'
 import { useSleepPlan } from '../../store/sleepPlan'
 import { useWakeAlarmOn } from '../../store/wakeAlarm'
 
@@ -21,13 +21,13 @@ export default function WakeAlarmSync() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const pathRef = useRef(pathname)
-  const { wake } = useSleepPlan()
+  const { wake, wakeDays, exceptions } = useSleepPlan()
   const enabled = useWakeAlarmOn()
 
   // 기상 시간·알람 설정이 바뀔 때마다 다시 예약
   useEffect(() => {
-    void scheduleWakeAlarm(wake, enabled)
-  }, [wake, enabled])
+    void scheduleWakeAlarm(wake, enabled, wakeDays, exceptions?.wake)
+  }, [wake, enabled, wakeDays, exceptions?.wake])
 
   useEffect(() => {
     pathRef.current = pathname
@@ -40,12 +40,14 @@ export default function WakeAlarmSync() {
   }, [navigate])
 
   const checkRinging = useCallback(async () => {
+    await syncConsumedSkips()
     if (await isWakeAlarmRinging()) openAlarm()
   }, [openAlarm])
 
   useEffect(() => {
     void checkRinging() // 알람으로 앱이 처음 켜진 경우
     const offEvent = onWakeAlarmRinging(openAlarm)
+    const offExceptions = onExceptionsChanged()
     const resume = isNativeApp()
       ? CapacitorApp.addListener('appStateChange', ({ isActive }) => {
           if (isActive) void checkRinging()
@@ -53,6 +55,7 @@ export default function WakeAlarmSync() {
       : null
     return () => {
       offEvent()
+      offExceptions()
       resume?.then((h) => h.remove())
     }
   }, [checkRinging, openAlarm])

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import type { WhiteNoise } from './whiteNoise'
 import { getSoundTimer } from './sleepSoundTimer'
 import { nativeSleepSound, usesNativeSleepSound } from '../../native/sleepSound'
@@ -11,65 +12,122 @@ export const SOUND_FILES: Record<Exclude<WhiteNoise, '끄기'>, string> = {
   '잔잔한 파도 소리': '잔잔한 파도 소리.mp3',
 }
 
+type Sound = Exclude<WhiteNoise, '끄기'>
+export type SleepSoundState = {
+  sound: Sound | null
+  status: 'stopped' | 'loading' | 'playing' | 'paused'
+  remainingMs: number | null
+  previewSound: Sound | null
+  previewStatus: 'stopped' | 'loading' | 'playing' | 'paused'
+  previewRemainingMs: number
+}
+
+type WebSession = {
+  sound: Sound
+  status: 'loading' | 'playing' | 'paused'
+  remainingMs: number | null
+  position: number
+  startedAt: number
+  endsAt: number
+  preview: boolean
+}
+
 const VOLUME_KEY = 'onbam.sleepSoundVolume'
 let volume = 40
 let context: AudioContext | undefined
 let gain: GainNode | undefined
 let source: AudioBufferSourceNode | undefined
+let session: WebSession | undefined
+let savedSession: WebSession | undefined
 let request = 0
 let endTimer: ReturnType<typeof setTimeout> | undefined
-let endsAt = 0
-let audioEndsAt = 0
+let expectedNativeCommand: string | undefined
+let nativeStopPending = false
 const buffers = new Map<string, AudioBuffer>()
+const listeners = new Set<() => void>()
+const STOPPED: SleepSoundState = { sound: null, status: 'stopped', remainingMs: null, previewSound: null, previewStatus: 'stopped', previewRemainingMs: 0 }
+let snapshot = STOPPED
+
+function publish(next: SleepSoundState) {
+  if (Object.keys(next).every(key => next[key as keyof SleepSoundState] === snapshot[key as keyof SleepSoundState])) return
+  snapshot = next
+  listeners.forEach(listener => listener())
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+export const getSleepSoundState = () => snapshot
+export const useSleepSoundState = () => useSyncExternalStore(subscribe, getSleepSoundState)
+
+function remaining(current: WebSession) {
+  if (current.preview && current.status === 'playing' && context) {
+    return Math.max(0, (current.remainingMs ?? 10_000) - (context.currentTime - current.startedAt) * 1000)
+  }
+  return current.status === 'playing' && current.endsAt
+    ? Math.max(0, current.endsAt - Date.now()) : current.remainingMs
+}
+
+function publishWeb() {
+  const main = session?.preview ? savedSession : session
+  publish({
+    sound: main?.sound ?? null,
+    status: main ? (session?.preview ? 'paused' : main.status) : 'stopped',
+    remainingMs: main ? remaining(main) : null,
+    previewSound: session?.preview ? session.sound : null,
+    previewStatus: session?.preview ? session.status : 'stopped',
+    previewRemainingMs: session?.preview ? remaining(session) ?? 0 : 0,
+  })
+}
 
 function applyVolume() {
   if (!gain || !context) return
   const now = context.currentTime
   gain.gain.cancelScheduledValues(now)
-  if (audioEndsAt && source) {
-    const remaining = Math.max(0, audioEndsAt - now)
-    gain.gain.setValueAtTime((volume / 100) * Math.min(1, remaining / 5), now)
-    // 페이드 중 음량을 바꿔도 종료 시각과 남은 페이드를 유지한다.
-    if (remaining > 5) gain.gain.setValueAtTime(volume / 100, audioEndsAt - 5)
-    gain.gain.linearRampToValueAtTime(0, audioEndsAt)
-  } else {
-    gain.gain.setValueAtTime(volume / 100, now)
+  const left = session ? remaining(session) : null
+  const fade = session && !session.preview && left !== null ? Math.min(1, left / 20_000) : 1
+  gain.gain.setValueAtTime(volume / 100 * fade, now)
+  if (session?.status === 'playing' && !session.preview && left !== null) {
+    if (left > 20_000) gain.gain.setValueAtTime(volume / 100, now + (left - 20_000) / 1000)
+    gain.gain.linearRampToValueAtTime(0, now + left / 1000)
   }
 }
 
-function checkDeadline() {
-  // Android 서비스가 동일한 종료 시각을 담당한다. WebView 복귀로 재시작하지 않는다.
-  if (usesNativeSleepSound()) return
-  if (endsAt && Date.now() >= endsAt) stopSleepSound()
-}
-
-function webPlaybackSession(title?: string) {
+function mediaSession() {
   try {
     const nav = navigator as Navigator & { audioSession?: { type: string } }
-    if (nav.audioSession) nav.audioSession.type = title ? 'playback' : 'auto'
-    if ('mediaSession' in nav) {
-      nav.mediaSession.metadata = title ? new MediaMetadata({ title, artist: 'ONBAM' }) : null
-      nav.mediaSession.playbackState = title ? 'playing' : 'none'
-      nav.mediaSession.setActionHandler('pause', title ? stopSleepSound : null)
-      nav.mediaSession.setActionHandler('stop', title ? stopSleepSound : null)
-    }
+    if (nav.audioSession) nav.audioSession.type = session ? 'playback' : 'auto'
+    if (!('mediaSession' in nav)) return
+    nav.mediaSession.metadata = session ? new MediaMetadata({ title: session.sound, artist: 'ONBAM' }) : null
+    nav.mediaSession.playbackState = session ? (session.status === 'paused' ? 'paused' : 'playing') : 'none'
+    nav.mediaSession.setActionHandler('pause', session ? () => { void (session?.preview ? pauseSleepSoundPreview() : pauseSleepSound()) } : null)
+    nav.mediaSession.setActionHandler('play', session ? () => { void (session?.preview ? resumeSleepSoundPreview() : resumeSleepSound()) } : null)
+    nav.mediaSession.setActionHandler('stop', session ? stopSleepSound : null)
   } catch {
-    // 미지원 브라우저에서도 기존 재생과 타이머를 유지한다.
+    // Media Session is optional. The existing audio engine still handles playback.
   }
 }
 
-// 백그라운드에서 JS 타이머가 지연되면 복귀 시 실제 경과 시간을 확인한다.
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', checkDeadline)
-if (typeof window !== 'undefined') window.addEventListener('pageshow', checkDeadline)
+function releaseWebSource() {
+  clearTimeout(endTimer)
+  endTimer = undefined
+  if (source) {
+    source.onended = null
+    source.stop()
+    source.disconnect()
+    source = undefined
+  }
+  if (gain && context) gain.gain.cancelScheduledValues(context.currentTime)
+}
 
 export function getSoundVolume() {
   try {
     const saved = localStorage.getItem(VOLUME_KEY)
     const parsed = saved === null ? volume : Number(saved)
     if (Number.isFinite(parsed)) volume = Math.max(0, Math.min(100, parsed))
-  } catch {
-    // 저장소가 차단되어도 이번 실행의 값을 유지한다.
-  }
+  } catch { /* Keep the current value if storage is blocked. */ }
   return volume
 }
 
@@ -77,90 +135,213 @@ export function setSoundVolume(next: number) {
   if (!Number.isFinite(next)) return
   volume = Math.max(0, Math.min(100, next))
   applyVolume()
-  if (usesNativeSleepSound()) {
-    void nativeSleepSound.setVolume({ volume }).catch((error) => console.warn('[sleepSound] 음량 변경 실패', error))
-  }
-  try {
-    localStorage.setItem(VOLUME_KEY, String(volume))
-  } catch {
-    // 저장소 오류는 재생과 슬라이더 조작을 막지 않는다.
-  }
+  if (usesNativeSleepSound()) void nativeSleepSound.setVolume({ volume }).catch(console.warn)
+  try { localStorage.setItem(VOLUME_KEY, String(volume)) } catch { /* Playback remains available. */ }
 }
 
 export function stopSleepSound() {
   request += 1
-  clearTimeout(endTimer)
-  endTimer = undefined
-  endsAt = 0
-  audioEndsAt = 0
-  if (source) {
-    source.stop()
-    source.disconnect()
-    source = undefined
-  }
-  if (gain && context) gain.gain.cancelScheduledValues(context.currentTime)
+  releaseWebSource()
+  session = undefined
+  savedSession = undefined
+  publish(STOPPED)
   if (usesNativeSleepSound()) {
-    void nativeSleepSound.stop().catch((error) => console.warn('[sleepSound] 재생 중지 실패', error))
-  } else {
-    webPlaybackSession()
-  }
+    expectedNativeCommand = undefined
+    nativeStopPending = true
+    void nativeSleepSound.stop().then(() => syncSleepSoundState()).catch(console.warn)
+  } else mediaSession()
 }
 
-// 반드시 저장 버튼 등 사용자 조작에서 호출한다. 화면 이동 시에도 재생은 유지한다.
-export async function playSleepSound(sound: WhiteNoise) {
-  stopSleepSound()
-  if (sound === '끄기') return
-  const ticket = request
+async function startWeb(next: WebSession, restoring = false) {
+  const ticket = ++request
+  releaseWebSource()
+  session = { ...next, status: restoring ? 'paused' : 'loading' }
+  publishWeb()
   try {
-    if (usesNativeSleepSound()) {
-      // 기존 설정과 종료 시각을 서비스에 전달한다. JS 타이머는 중복 실행하지 않는다.
-      const minutes = getSoundTimer()
-      endsAt = minutes > 0 ? Date.now() + minutes * 60_000 : 0
-      await nativeSleepSound.play({ file: SOUND_FILES[sound], title: sound, volume: getSoundVolume(), endsAt })
-      return
-    }
-    webPlaybackSession(sound)
     context ??= new AudioContext()
     if (!gain) {
       gain = context.createGain()
       gain.connect(context.destination)
     }
-    gain.gain.value = getSoundVolume() / 100
-    // fetch/decode 전에 resume을 호출해 모바일의 사용자 활성화를 사용한다.
+    getSoundVolume()
+    // Resume before fetching to retain mobile user activation.
     await context.resume()
     if (ticket !== request) return
-    const file = SOUND_FILES[sound]
+    const file = SOUND_FILES[next.sound]
     let buffer = buffers.get(file)
     if (!buffer) {
       const response = await fetch(`${import.meta.env.BASE_URL}sound/${encodeURIComponent(file)}`)
-      if (!response.ok) throw new Error(`음원 요청 실패: ${response.status}`)
+      if (!response.ok) throw new Error(`Sound request failed: ${response.status}`)
       buffer = await context.decodeAudioData(await response.arrayBuffer())
       buffers.set(file, buffer)
     }
     if (ticket !== request) return
-    const next = context.createBufferSource()
-    next.buffer = buffer
-    next.loop = true
-    next.connect(gain)
-    source = next
-    next.start()
-    const minutes = getSoundTimer()
-    if (minutes > 0) {
-      const seconds = minutes * 60
-      endsAt = Date.now() + seconds * 1000
-      audioEndsAt = context.currentTime + seconds
-      applyVolume()
-      // 오디오 시계에도 종료를 예약해 JS 타이머 지연에 대비한다.
-      next.stop(audioEndsAt)
-      endTimer = setTimeout(() => {
-        if (ticket === request) stopSleepSound()
-      }, seconds * 1000)
+    session = { ...next, position: next.position % buffer.duration, startedAt: context.currentTime, endsAt: 0 }
+    if (next.status !== 'paused') {
+      const node = context.createBufferSource()
+      node.buffer = buffer
+      node.loop = true
+      node.connect(gain)
+      source = node
+      node.start(0, session.position)
+      session.status = 'playing'
+      session.endsAt = next.remainingMs === null ? 0 : Date.now() + next.remainingMs
+      if (next.remainingMs !== null) {
+        node.stop(context.currentTime + next.remainingMs / 1000)
+        endTimer = setTimeout(() => expireWeb(ticket), next.remainingMs)
+      }
+      node.onended = () => { if (source === node && ticket === request) finishWeb() }
     }
-    next.onended = () => {
-      if (source === next) stopSleepSound()
-    }
+    applyVolume()
+    mediaSession()
+    publishWeb()
   } catch (error) {
-    if (ticket === request) stopSleepSound()
-    console.warn('[sleepSound] 수면 사운드를 재생하지 못했습니다.', error)
+    if (ticket === request) finishWeb()
+    console.warn('[sleepSound] Playback failed', error)
   }
 }
+
+function finishWeb() {
+  if (session?.preview) stopSleepSoundPreview()
+  else stopSleepSound()
+}
+
+function expireWeb(ticket: number) {
+  if (ticket !== request || !session) return
+  const left = remaining(session)
+  if (session.preview && left !== null && left > 0) {
+    endTimer = setTimeout(() => expireWeb(ticket), left)
+  } else finishWeb()
+}
+
+function pauseWeb() {
+  if (!session || session.status === 'paused') return
+  const left = remaining(session)
+  if (left === 0) { finishWeb(); return }
+  const position = session.position + (source && context ? context.currentTime - session.startedAt : 0)
+  request += 1
+  releaseWebSource()
+  session = { ...session, status: 'paused', remainingMs: left, position, endsAt: 0 }
+  mediaSession()
+  publishWeb()
+}
+
+function freshSession(sound: Sound, durationMs: number | null, preview = false): WebSession {
+  return { sound, remainingMs: durationMs, status: 'playing', position: 0, startedAt: 0, endsAt: 0, preview }
+}
+
+async function startNative(sound: Sound, preview: boolean) {
+  const ticket = ++request
+  const commandId = crypto.randomUUID()
+  expectedNativeCommand = commandId
+  nativeStopPending = false
+  const minutes = getSoundTimer()
+  publish(preview ? { ...snapshot, status: snapshot.sound ? 'paused' : 'stopped', previewSound: sound, previewStatus: 'loading', previewRemainingMs: 10_000 }
+    : { sound, status: 'loading', remainingMs: minutes ? minutes * 60_000 : null, previewSound: null, previewStatus: 'stopped', previewRemainingMs: 0 })
+  try {
+    const options = { file: SOUND_FILES[sound], title: sound, volume: getSoundVolume(),
+      durationMs: preview ? 10_000 : minutes ? minutes * 60_000 : null, commandId }
+    if (preview) await nativeSleepSound.preview(options)
+    else await nativeSleepSound.play(options)
+    if (ticket === request) await syncSleepSoundState()
+  } catch (error) {
+    if (ticket === request) stopSleepSound()
+    console.warn('[sleepSound] Native playback failed', error)
+  }
+}
+
+export async function playSleepSound(sound: WhiteNoise) {
+  if (sound === '끄기') { stopSleepSound(); return }
+  if (usesNativeSleepSound()) { await startNative(sound, false); return }
+  savedSession = undefined
+  const minutes = getSoundTimer()
+  await startWeb(freshSession(sound, minutes ? minutes * 60_000 : null))
+}
+
+export async function pauseSleepSound() {
+  if (snapshot.previewSound) return
+  if (usesNativeSleepSound()) {
+    await nativeSleepSound.pause().catch(console.warn)
+    await syncSleepSoundState()
+  } else pauseWeb()
+}
+
+export async function resumeSleepSound() {
+  if (snapshot.previewSound) return
+  if (usesNativeSleepSound()) {
+    await nativeSleepSound.resume().catch(console.warn)
+    await syncSleepSoundState()
+  } else if (session?.status === 'paused') await startWeb({ ...session, status: 'playing' }, true)
+}
+
+export async function previewSleepSound(sound: Sound) {
+  if (usesNativeSleepSound()) { await startNative(sound, true); return }
+  if (!session?.preview) {
+    const status = session?.status
+    pauseWeb()
+    savedSession = session ? { ...session, status: status === 'paused' ? 'paused' : 'playing' } : undefined
+  }
+  await startWeb(freshSession(sound, 10_000, true))
+}
+
+export async function pauseSleepSoundPreview() {
+  if (!snapshot.previewSound) return
+  if (usesNativeSleepSound()) {
+    await nativeSleepSound.pausePreview().catch(console.warn)
+    await syncSleepSoundState()
+  } else pauseWeb()
+}
+
+export async function resumeSleepSoundPreview() {
+  if (!snapshot.previewSound) return
+  if (usesNativeSleepSound()) {
+    await nativeSleepSound.resumePreview().catch(console.warn)
+    await syncSleepSoundState()
+  } else if (session?.preview && session.status === 'paused') {
+    await startWeb({ ...session, status: 'playing' })
+  }
+}
+
+export function stopSleepSoundPreview() {
+  if (usesNativeSleepSound()) {
+    if (!snapshot.previewSound) return
+    request += 1
+    expectedNativeCommand = undefined
+    void nativeSleepSound.stopPreview().then(() => syncSleepSoundState()).catch(console.warn)
+    return
+  }
+  if (!session?.preview) return
+  request += 1
+  releaseWebSource()
+  const restore = savedSession
+  savedSession = undefined
+  session = undefined
+  if (restore) void startWeb(restore, true)
+  else { mediaSession(); publish(STOPPED) }
+}
+
+export async function syncSleepSoundState() {
+  if (!usesNativeSleepSound()) {
+    if (session?.status === 'playing' && remaining(session) === 0) finishWeb()
+    else publishWeb()
+    return
+  }
+  const ticket = request
+  try {
+    const state = await nativeSleepSound.getState()
+    if (ticket !== request || (expectedNativeCommand && state.commandId !== expectedNativeCommand)) return
+    if (nativeStopPending && (state.status !== 'stopped' || state.previewSound)) return
+    expectedNativeCommand = undefined
+    nativeStopPending = false
+    const sound = state.sound && state.sound in SOUND_FILES ? state.sound as Sound : null
+    const previewSound = state.previewSound && state.previewSound in SOUND_FILES ? state.previewSound as Sound : null
+    publish({ sound, status: sound ? state.status : 'stopped', remainingMs: state.remainingMs, previewSound,
+      previewStatus: previewSound ? state.previewStatus : 'stopped',
+      previewRemainingMs: previewSound ? state.previewRemainingMs : 0 })
+  } catch (error) {
+    console.warn('[sleepSound] State sync failed', error)
+  }
+}
+
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { void syncSleepSoundState() })
+if (typeof window !== 'undefined') window.addEventListener('pageshow', () => { void syncSleepSoundState() })
