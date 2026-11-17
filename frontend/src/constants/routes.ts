@@ -8,6 +8,7 @@ export const ROUTES = {
   PAGE_LIST: '/dev/pages', // 개발용 페이지 목록
   SPLASH: '/splash',
   LOGIN: '/login',
+  CONSENT: '/consent',
   BAMTORI_SELECT: '/bamtoriselect',
   SLEEP_TIME: '/sleeptime',
   NICKNAME: '/nickname',

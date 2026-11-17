@@ -19,6 +19,7 @@ import BedtimeRoutineWatcher from '../features/routine/BedtimeRoutineWatcher'
 import WakeAlarmSync from '../features/sleep/WakeAlarmSync'
 import { useAndroidBackButton } from '../native'
 import LoginPage from '../pages/auth/LoginPage'
+import ConsentPage from '../pages/auth/ConsentPage'
 import TextChatPage from '../pages/chat/TextChatPage'
 import VoiceChatPage from '../pages/chat/VoiceChatPage'
 import HomePage from '../pages/home/HomePage'
@@ -40,6 +41,7 @@ import SplashPage from '../pages/splash/SplashPage'
 const pages = [
   { name: '스플래쉬 페이지', path: ROUTES.SPLASH },
   { name: '로그인 페이지', path: ROUTES.LOGIN },
+  { name: '사용자 동의 페이지', path: ROUTES.CONSENT },
   { name: '밤토리 선택 페이지', path: ROUTES.BAMTORI_SELECT },
   { name: '취침/기상 시간 설정 페이지', path: ROUTES.SLEEP_TIME },
   { name: '닉네임 페이지', path: ROUTES.NICKNAME },
@@ -93,6 +95,7 @@ function App() {
 
         <Route path={ROUTES.SPLASH} element={<SplashPage />} />
         <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+        <Route path={ROUTES.CONSENT} element={<ConsentPage />} />
         <Route path={ROUTES.BAMTORI_SELECT} element={<BamtoriSelectPage />} />
         <Route path={ROUTES.SLEEP_TIME} element={<SleepTimePage />} />
         <Route path={ROUTES.NICKNAME} element={<NicknamePage />} />

@@ -116,6 +116,10 @@
   stroke: var(--color-report-fill);
 }
 
+.ringArrow {
+  fill: var(--color-report-fill);
+}
+
 .dayCell {
   width: 26px;
   height: 26px;
