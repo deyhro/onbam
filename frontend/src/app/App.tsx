@@ -19,6 +19,7 @@ import BedtimeRoutineWatcher from '../features/routine/BedtimeRoutineWatcher'
 import WakeAlarmSync from '../features/sleep/WakeAlarmSync'
 import { useAndroidBackButton } from '../native'
 import LoginPage from '../pages/auth/LoginPage'
+import ConsentPage from '../pages/auth/ConsentPage'
 import TextChatPage from '../pages/chat/TextChatPage'
 import VoiceChatPage from '../pages/chat/VoiceChatPage'
 import HomePage from '../pages/home/HomePage'
@@ -35,11 +36,13 @@ import WakeAlarmPage from '../pages/sleep/WakeAlarmPage'
 import BedRoutinePage from '../pages/routine/BedRoutinePage'
 import WakeRoutinePage from '../pages/routine/WakeRoutinePage'
 import SplashPage from '../pages/splash/SplashPage'
+import SleepSoundPlayer from '../features/settings/components/SleepSoundPlayer'
 
 // 개발용 페이지 목록에 보이는 화면들 (위에서부터 실제 앱 흐름 순서)
 const pages = [
   { name: '스플래쉬 페이지', path: ROUTES.SPLASH },
   { name: '로그인 페이지', path: ROUTES.LOGIN },
+  { name: '사용자 동의 페이지', path: ROUTES.CONSENT },
   { name: '밤토리 선택 페이지', path: ROUTES.BAMTORI_SELECT },
   { name: '취침/기상 시간 설정 페이지', path: ROUTES.SLEEP_TIME },
   { name: '닉네임 페이지', path: ROUTES.NICKNAME },
@@ -87,12 +90,14 @@ function App() {
       <BedtimeRoutineWatcher />
       <BedtimeNotification />
       <WakeAlarmSync />
+      <SleepSoundPlayer>
       <Routes>
         <Route path="/" element={<Navigate to={ROUTES.SPLASH} replace />} />
         <Route path={ROUTES.PAGE_LIST} element={<PageList />} />
 
         <Route path={ROUTES.SPLASH} element={<SplashPage />} />
         <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+        <Route path={ROUTES.CONSENT} element={<ConsentPage />} />
         <Route path={ROUTES.BAMTORI_SELECT} element={<BamtoriSelectPage />} />
         <Route path={ROUTES.SLEEP_TIME} element={<SleepTimePage />} />
         <Route path={ROUTES.NICKNAME} element={<NicknamePage />} />
@@ -111,6 +116,7 @@ function App() {
         <Route path={ROUTES.ROUTINE_WAKE} element={<WakeRoutinePage />} />
 
       </Routes>
+      </SleepSoundPlayer>
     </BrowserRouter>
   )
 }

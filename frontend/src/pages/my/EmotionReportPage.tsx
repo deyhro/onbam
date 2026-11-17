@@ -119,6 +119,9 @@ export default function EmotionReportPage({ showChatButton = true }: Props) {
               const emotion = data.emotions[i]
               const e = emotion ? EMOTION_BY_ID[emotion] : null
               const score = data.scores[i]
+              // 반시계 방향으로 채워지는 테두리의 끝에 진행 방향 화살표를 배치합니다.
+              const endAngle = score !== null ? -90 - score * 3.6 : -90
+              const endRadians = endAngle * Math.PI / 180
               const label = `${i + 1}일 ${e ? e.label : '감정 기록 없음'}${score !== null ? ` · 수면 만족도 ${score}점` : ''}`
               return (
                 <span
@@ -147,6 +150,13 @@ export default function EmotionReportPage({ showChatButton = true }: Props) {
                         transform="translate(28 0) scale(-1 1) rotate(-90 14 14)"
                         className={styles.ringFill}
                       />
+                      {score > 0 && (
+                        <path
+                          d="M 0 0 L -3.5 -2 L -3.5 2 Z"
+                          transform={`translate(${14 + 13.5 * Math.cos(endRadians)} ${14 + 13.5 * Math.sin(endRadians)}) rotate(${endAngle - 90})`}
+                          className={styles.ringArrow}
+                        />
+                      )}
                     </svg>
                   )}
                 </span>

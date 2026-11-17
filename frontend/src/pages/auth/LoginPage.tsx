@@ -17,7 +17,7 @@ export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState('')
 
   // TODO: 카카오 로그인 연결
-  const handleKakao = () => navigate(ROUTES.BAMTORI_SELECT)
+  const handleKakao = () => navigate(ROUTES.CONSENT)
 
   const handleGoogle = async () => {
     if (isLoading) return
@@ -25,8 +25,8 @@ export default function LoginPage() {
     setErrorMessage('')
     try {
       const auth = await loginWithGoogle()
-      // 처음 가입이면 설문(밤토리 선택), 기존 회원이면 메인 홈으로
-      navigate(auth.isNewUser ? ROUTES.BAMTORI_SELECT : ROUTES.HOME)
+      // 처음 가입이면 동의 후 설문, 기존 회원이면 메인 홈으로
+      navigate(auth.isNewUser ? ROUTES.CONSENT : ROUTES.HOME)
     } catch (error) {
       console.error('구글 로그인 실패', error)
       setErrorMessage('구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.')
@@ -78,7 +78,7 @@ export default function LoginPage() {
         <p className={styles.notice}>
           처음이라면 선택한 계정으로 바로 가입돼요.
           <br />
-          시작하면 <a href="#">이용약관</a> 및 <a href="#">개인정보 처리방침</a>에 동의하게 됩니다.
+          다음 화면에서 서비스 이용을 위한 동의를 진행해 주세요.
         </p>
       </section>
     </main>

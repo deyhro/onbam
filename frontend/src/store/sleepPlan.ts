@@ -7,11 +7,32 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type SleepPlan = { bed: string; wake: string }
+export type AlarmException = { skipHolidays: boolean; skipNextToken?: string }
+export type AlarmExceptions = { bed: AlarmException; wake: AlarmException }
+export const DEFAULT_EXCEPTIONS: AlarmExceptions = {
+  bed: { skipHolidays: false },
+  wake: { skipHolidays: false },
+}
+export type SleepPlan = { bed: string; wake: string; bedDays?: string[]; wakeDays?: string[]; selectedDays?: number[]; exceptions?: AlarmExceptions }
+
+function readException(value?: AlarmException): AlarmException {
+  return {
+    skipHolidays: value?.skipHolidays === true,
+    skipNextToken: typeof value?.skipNextToken === 'string' && value.skipNextToken.length > 0 ? value.skipNextToken : undefined,
+  }
+}
 
 const STORAGE_KEY = 'onbam.sleepPlan'
 const DEFAULT_PLAN: SleepPlan = { bed: '23:30', wake: '07:00' }
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+function validDays(days: unknown): days is string[] {
+  return Array.isArray(days) && days.length === 7 && days.every(day => typeof day === 'string' && CLOCK.test(day))
+}
+function validSelection(days: unknown): days is number[] {
+  return Array.isArray(days) && days.length > 0 && days.length <= 7
+    && days.every(day => Number.isInteger(day) && day >= 0 && day < 7)
+    && new Set(days).size === days.length
+}
 const listeners = new Set<() => void>()
 let cached: { raw: string | null; plan: SleepPlan } | null = null
 
@@ -29,7 +50,20 @@ export function getSleepPlan(): SleepPlan {
   let plan = DEFAULT_PLAN
   try {
     const saved = raw ? (JSON.parse(raw) as Partial<SleepPlan>) : null
-    if (saved && CLOCK.test(saved.bed ?? '') && CLOCK.test(saved.wake ?? '')) plan = { bed: saved.bed!, wake: saved.wake! }
+    if (saved && CLOCK.test(saved.bed ?? '') && CLOCK.test(saved.wake ?? '')) {
+      plan = {
+        ...saved,
+        bed: saved.bed!,
+        wake: saved.wake!,
+        bedDays: validDays(saved.bedDays) ? saved.bedDays : undefined,
+        wakeDays: validDays(saved.wakeDays) ? saved.wakeDays : undefined,
+        selectedDays: validSelection(saved.selectedDays) ? saved.selectedDays : undefined,
+        exceptions: saved.exceptions ? {
+          bed: readException(saved.exceptions.bed),
+          wake: readException(saved.exceptions.wake),
+        } : undefined,
+      }
+    }
   } catch {
     // 잘못 저장된 값이면 기본값
   }
@@ -38,12 +72,39 @@ export function getSleepPlan(): SleepPlan {
 }
 
 export function setSleepPlan(plan: SleepPlan) {
+  const previous = getSleepPlan()
+  if (!CLOCK.test(plan.bed) || !CLOCK.test(plan.wake)) return
+  if (plan.bedDays !== undefined && !validDays(plan.bedDays)) return
+  if (plan.wakeDays !== undefined && !validDays(plan.wakeDays)) return
+  if (plan.selectedDays !== undefined && !validSelection(plan.selectedDays)) return
+  plan = {
+    ...previous,
+    ...plan,
+    bedDays: plan.bedDays ?? (plan.bed === previous.bed ? previous.bedDays : undefined),
+    wakeDays: plan.wakeDays ?? (plan.wake === previous.wake ? previous.wakeDays : undefined),
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(plan))
   } catch {
     cached = { raw: null, plan } // 저장이 막혀 있어도 이번 실행 동안은 바뀐 값 사용
   }
   listeners.forEach((l) => l())
+}
+
+// A consumed native token cannot clear a newer skip request saved in the meantime.
+export function clearConsumedSkips(consumed: { bed?: string; wake?: string }) {
+  const plan = getSleepPlan()
+  const exceptions = plan.exceptions
+  if (!exceptions) return
+  const next = { ...exceptions }
+  let changed = false
+  for (const kind of ['bed', 'wake'] as const) {
+    if (consumed[kind] && consumed[kind] === exceptions[kind].skipNextToken) {
+      next[kind] = { ...exceptions[kind], skipNextToken: undefined }
+      changed = true
+    }
+  }
+  if (changed) setSleepPlan({ ...plan, exceptions: next })
 }
 
 function subscribe(listener: () => void) {

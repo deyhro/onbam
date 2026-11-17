@@ -6,101 +6,142 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
-
 import com.onbam.app.MainActivity;
+import java.util.Arrays;
+import java.util.Locale;
+import org.json.JSONArray;
 
-import java.util.Calendar;
-
-/**
- * 기상 알람 예약 (AlarmManager.setAlarmClock)
- * - setAlarmClock: 시계 앱 알람과 같은 방식. 절전(Doze) 중에도 정확한 시각에 울리고 상태바에 알람 아이콘이 표시됨
- * - 매일 알람: 사용자가 정한 기상 시각 (SharedPreferences 에 저장 → 재부팅·앱 업데이트 후 BootReceiver 가 다시 예약)
- * - 다시 알림(스누즈): 지금부터 N분 뒤 한 번
- * - 정확한 알람 권한은 USE_EXACT_ALARM(안드로이드 13+, 사용자에게 묻지 않음)과
- *   SCHEDULE_EXACT_ALARM(안드로이드 12, 설치 시 기본 허용)으로 받음
- */
+/** One pending occurrence per channel. Receivers evaluate exceptions before delivery. */
 public final class AlarmScheduler {
     static final String PREFS = "onbam_wake_alarm";
-    private static final String KEY_ENABLED = "enabled";
-    private static final String KEY_HOUR = "hour";
-    private static final String KEY_MINUTE = "minute";
-
+    static final String BED_PREFS = "onbam_bed_reminder";
     static final String ACTION_DAILY = "com.onbam.app.alarm.DAILY";
+    static final String ACTION_BED = "com.onbam.app.alarm.BED";
     static final String ACTION_SNOOZE = "com.onbam.app.alarm.SNOOZE";
     private static final int REQUEST_DAILY = 7001;
     private static final int REQUEST_SNOOZE = 7002;
     private static final int REQUEST_SHOW = 7003;
+    private static final int REQUEST_BED = 7004;
 
     private AlarmScheduler() {}
 
-    /** 매일 hour:minute 에 울리도록 저장하고 다음 알람 예약 */
-    public static void scheduleDaily(Context context, int hour, int minute) {
-        prefs(context).edit().putBoolean(KEY_ENABLED, true).putInt(KEY_HOUR, hour).putInt(KEY_MINUTE, minute).apply();
-        setAlarm(context, nextTrigger(hour, minute), ACTION_DAILY, REQUEST_DAILY);
+    public static synchronized void scheduleDaily(Context context, int hour, int minute, String weekdays,
+            boolean skipHolidays, String skipToken) {
+        save(context, false, true, hour, minute, weekdays, skipHolidays, skipToken, null, null);
     }
 
-    /** 매일 알람 끄기 (다시 알림 예약도 함께 취소) */
-    public static void cancelDaily(Context context) {
-        prefs(context).edit().putBoolean(KEY_ENABLED, false).apply();
-        alarmManager(context).cancel(operation(context, ACTION_DAILY, REQUEST_DAILY));
+    public static synchronized void scheduleBed(Context context, boolean enabled, int hour, int minute,
+            String weekdays, boolean skipHolidays, String skipToken, String wake, String wakeWeekdays) {
+        save(context, true, enabled, hour, minute, weekdays, skipHolidays, skipToken, wake, wakeWeekdays);
+    }
+
+    private static void save(Context context, boolean bed, boolean enabled, int hour, int minute,
+            String weekdays, boolean skipHolidays, String skipToken, String wake, String wakeWeekdays) {
+        SharedPreferences.Editor editor = preferences(context, bed).edit().putBoolean("enabled", enabled)
+                .putInt("hour", hour).putInt("minute", minute).putString("weekdays", weekdays);
+        AlarmExceptions.save(editor, skipHolidays, skipToken);
+        if (bed) {
+            String[] clock = wake.split(":");
+            editor.putInt("wakeHour", Integer.parseInt(clock[0])).putInt("wakeMinute", Integer.parseInt(clock[1]))
+                    .putString("wakeWeekdays", wakeWeekdays);
+        }
+        editor.commit();
+        reschedule(context, bed);
+    }
+
+    public static synchronized void cancelDaily(Context context) {
+        prefs(context).edit().putBoolean("enabled", false).commit();
+        reschedule(context, false);
         cancelSnooze(context);
     }
 
-    /** 저장된 매일 알람을 다시 예약 (재부팅·앱 업데이트·알람이 울린 직후) */
-    public static void rescheduleDaily(Context context) {
-        SharedPreferences p = prefs(context);
-        if (!p.getBoolean(KEY_ENABLED, false)) return;
-        setAlarm(context, nextTrigger(p.getInt(KEY_HOUR, 7), p.getInt(KEY_MINUTE, 0)), ACTION_DAILY, REQUEST_DAILY);
+    public static synchronized void rescheduleDaily(Context context) { reschedule(context, false); }
+    public static synchronized void rescheduleBed(Context context) { reschedule(context, true); }
+
+    private static void reschedule(Context context, boolean bed) {
+        SharedPreferences p = preferences(context, bed);
+        String action = bed ? ACTION_BED : ACTION_DAILY;
+        int request = bed ? REQUEST_BED : REQUEST_DAILY;
+        if (!p.getBoolean("enabled", false)) {
+            p.edit().remove("nextTrigger").commit();
+            alarmManager(context).cancel(operation(context, action, request, 0));
+            return;
+        }
+        String[] times = readTimes(p, "weekdays", p.getInt("hour", bed ? 23 : 7), p.getInt("minute", 0));
+        String[] wakeTimes = times;
+        if (bed) {
+            // Existing native schedules may predate the companion wake-time fields.
+            SharedPreferences wakePrefs = prefs(context);
+            wakeTimes = p.contains("wakeHour")
+                    ? readTimes(p, "wakeWeekdays", p.getInt("wakeHour", 7), p.getInt("wakeMinute", 0))
+                    : readTimes(wakePrefs, "weekdays", wakePrefs.getInt("hour", 7), wakePrefs.getInt("minute", 0));
+        }
+        long now = Math.max(System.currentTimeMillis(), p.getLong("lastOccurrence", 0));
+        long trigger = AlarmScheduleTime.next(bed ? times : null, wakeTimes, bed, now);
+        p.edit().putLong("nextTrigger", trigger).commit();
+        setAlarm(context, trigger, action, request, bed);
     }
 
-    /** 지금부터 minutes 분 뒤 한 번 울리기 */
+    private static String[] readTimes(SharedPreferences p, String key, int hour, int minute) {
+        String fallback = String.format(Locale.ROOT, "%02d:%02d", hour, minute);
+        String[] times = new String[7];
+        Arrays.fill(times, fallback);
+        String saved = p.getString(key, null);
+        try {
+            if (saved != null) {
+                JSONArray days = new JSONArray(saved);
+                for (int i = 0; i < 7; i++) times[i] = days.getString(i);
+            }
+        } catch (Exception error) {
+            Arrays.fill(times, fallback);
+        }
+        return times;
+    }
+
+    /** Ignore canceled/stale broadcasts and consume a skip exactly once at its occurrence. */
+    static synchronized boolean receive(Context context, boolean bed, long occurrence) {
+        SharedPreferences p = preferences(context, bed);
+        if (!p.getBoolean("enabled", false) || occurrence == 0 || occurrence != p.getLong("nextTrigger", 0)) return false;
+        boolean suppressed = AlarmExceptions.suppress(context, p, System.currentTimeMillis());
+        p.edit().putLong("lastOccurrence", occurrence).commit();
+        reschedule(context, bed);
+        return !suppressed;
+    }
+
     public static void scheduleSnooze(Context context, int minutes) {
-        setAlarm(context, System.currentTimeMillis() + minutes * 60_000L, ACTION_SNOOZE, REQUEST_SNOOZE);
+        setAlarm(context, System.currentTimeMillis() + minutes * 60_000L, ACTION_SNOOZE, REQUEST_SNOOZE, false);
     }
 
     public static void cancelSnooze(Context context) {
-        alarmManager(context).cancel(operation(context, ACTION_SNOOZE, REQUEST_SNOOZE));
+        alarmManager(context).cancel(operation(context, ACTION_SNOOZE, REQUEST_SNOOZE, 0));
     }
 
     public static boolean canScheduleExact(Context context) {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager(context).canScheduleExactAlarms();
     }
 
-    private static void setAlarm(Context context, long triggerAt, String action, int requestCode) {
-        AlarmManager am = alarmManager(context);
-        PendingIntent op = operation(context, action, requestCode);
-        if (canScheduleExact(context)) {
-            // 상태바 알람 아이콘을 눌렀을 때 열 화면
+    private static void setAlarm(Context context, long trigger, String action, int requestCode, boolean bed) {
+        AlarmManager manager = alarmManager(context);
+        PendingIntent op = operation(context, action, requestCode, trigger);
+        if (!canScheduleExact(context)) {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, op);
+        } else if (bed) {
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, op);
+        } else {
             Intent show = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent showPi = PendingIntent.getActivity(context, REQUEST_SHOW, show, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            am.setAlarmClock(new AlarmManager.AlarmClockInfo(triggerAt, showPi), op);
-        } else {
-            // 정확한 알람 권한이 꺼져 있으면 조금 늦을 수 있는 방식으로라도 예약
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, op);
+            manager.setAlarmClock(new AlarmManager.AlarmClockInfo(trigger, showPi), op);
         }
     }
 
-    private static PendingIntent operation(Context context, String action, int requestCode) {
-        Intent intent = new Intent(context, AlarmReceiver.class).setAction(action);
+    private static PendingIntent operation(Context context, String action, int requestCode, long occurrence) {
+        Intent intent = new Intent(context, AlarmReceiver.class).setAction(action).putExtra("occurrence", occurrence);
         return PendingIntent.getBroadcast(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** 다음 hour:minute (이미 지났으면 내일) */
-    private static long nextTrigger(int hour, int minute) {
-        Calendar c = Calendar.getInstance();
-        c.set(Calendar.HOUR_OF_DAY, hour);
-        c.set(Calendar.MINUTE, minute);
-        c.set(Calendar.SECOND, 0);
-        c.set(Calendar.MILLISECOND, 0);
-        if (c.getTimeInMillis() <= System.currentTimeMillis() + 1000) c.add(Calendar.DAY_OF_YEAR, 1);
-        return c.getTimeInMillis();
-    }
-
-    private static AlarmManager alarmManager(Context context) {
-        return (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-    }
-
-    static SharedPreferences prefs(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    private static AlarmManager alarmManager(Context context) { return (AlarmManager) context.getSystemService(Context.ALARM_SERVICE); }
+    static SharedPreferences prefs(Context context) { return preferences(context, false); }
+    static SharedPreferences preferences(Context context, boolean bed) {
+        return context.getSharedPreferences(bed ? BED_PREFS : PREFS, Context.MODE_PRIVATE);
     }
 }

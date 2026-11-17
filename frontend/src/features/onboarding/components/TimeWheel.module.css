@@ -3,7 +3,7 @@
  * - 수치는 디자인 시트 "설문 – 취침/기상 시간" 기준
  */
 .card {
-  padding: 14px 16px 14px 0;
+  padding: var(--time-wheel-padding-block, 14px) 16px var(--time-wheel-padding-block, 14px) 0;
   border-radius: 18px;
   background: var(--color-surface);
   display: flex;
@@ -18,7 +18,7 @@
   align-items: center;
   gap: 4px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--time-wheel-label-weight, 700);
 }
 
 .dot {
@@ -68,14 +68,15 @@
 
 .side {
   min-height: 18px;
-  font-size: 13px;
+  font-size: var(--time-wheel-side-size, 13px);
+  font-weight: 400;
   line-height: 18px;
   color: var(--color-text-faint);
 }
 
 .current {
   font-size: 20px;
-  font-weight: 700;
+  font-weight: var(--time-wheel-selected-weight, 700);
   letter-spacing: -0.02em;
   line-height: 28px;
 }
@@ -83,7 +84,7 @@
 /* 세로가 짧은 기종: 카드 위아래 여백만 줄임 (휠 높이는 그대로 → 스크롤 위치 계산이 바뀌지 않음) */
 @media (max-height: 700px) {
   .card {
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: var(--time-wheel-padding-block, 8px);
+    padding-bottom: var(--time-wheel-padding-block, 8px);
   }
 }
