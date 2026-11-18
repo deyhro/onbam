@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+// [release 서명] frontend/android/keystore.properties 파일에서 서명 정보를 읽어옴
+// 비밀번호를 이 파일에 직접 쓰지 않기 위해 별도 파일로 분리함
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace = "com.onbam.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +24,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // [release 서명] 어떤 keystore(도장)로 서명할지 정하는 설정
+    // storeFile 경로는 app 폴더 기준 → app/onbam-release.jks
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            // [release 서명] release 빌드할 때 위의 서명 설정을 사용
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
