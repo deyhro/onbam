@@ -41,11 +41,11 @@ public class SleepRecordEntity {
     private String alarmResponse;
 
     // 실제 잠든 시각
-    @Column(name = "sleep_started_at", nullable = false)
+    @Column(name = "sleep_started_at")
     private LocalDateTime sleepStartedAt;
 
     // 기상 확인 시각
-    @Column(name = "woke_at", nullable = false)
+    @Column(name = "woke_at")
     private LocalDateTime wokeAt;
 
     // 기본 생성자
