@@ -3,6 +3,8 @@ package com.onbam.backend.sleep.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import lombok.Getter;  
+
 
 @Entity
 @Table(
@@ -14,6 +16,7 @@ import java.time.LocalDateTime;
         )
     }
 )
+@Getter
 public class MorningCheckinEntity {
 
     // 체크 번호 (PK)
