@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:android": "tsc -b && vite build --mode android",
+    "build:device": "tsc -b && vite build --mode device",
     "lint": "eslint .",
     "preview": "vite preview"
   },
