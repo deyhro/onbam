@@ -58,7 +58,7 @@ public class ChatSessionEntity {
      * 주의: 실제 DB에서 NOT NULL 이라서, 저장할 때 반드시 값이 있어야 합니다.
      *       (DB가 NULL 허용으로 바뀌면 nullable = false 를 지우세요.)
      */
-    @Column(name = "ended_at", nullable = false)
+    @Column(name = "ended_at")
     private LocalDateTime endedAt;
 
     /**
@@ -68,7 +68,7 @@ public class ChatSessionEntity {
      *  - IDLE     : 오래 말이 없어서 끝남
      * 주의: 이것도 실제 DB에서 NOT NULL 이라서 반드시 값이 있어야 합니다.
      */
-    @Column(name = "end_reason", nullable = false, length = 20)
+    @Column(name = "end_reason", length = 20)
     private String endReason;
 
     /**

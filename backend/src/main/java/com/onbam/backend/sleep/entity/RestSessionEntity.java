@@ -42,11 +42,11 @@ public class RestSessionEntity {
     private LocalDateTime startedAt;
 
     // 휴식 종료 시각
-    @Column(name = "ended_at", nullable = false)
+    @Column(name = "ended_at")
     private LocalDateTime endedAt;
 
     // 휴식 종료 사유
-    @Column(name = "end_reason", length = 20, nullable = false)
+    @Column(name = "end_reason", length = 20)
     private String endReason;
 
     // 기본 생성자
