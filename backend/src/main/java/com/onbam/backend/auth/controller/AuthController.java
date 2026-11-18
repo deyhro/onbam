@@ -2,6 +2,7 @@ package com.onbam.backend.auth.controller;
 
 import com.onbam.backend.auth.dto.AuthResponse;
 import com.onbam.backend.auth.dto.GoogleLoginRequest;
+import com.onbam.backend.auth.dto.KakaoLoginRequest;
 import com.onbam.backend.auth.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,5 +27,12 @@ public class AuthController {
     @PostMapping("/google")
     public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request) {
         return authService.loginWithGoogle(request.idToken());
+    }
+
+    // POST /api/auth/kakao  { "accessToken": "..." }
+    // 카카오 액세스 토큰을 받아 로그인(없으면 가입) 처리
+    @PostMapping("/kakao")
+    public AuthResponse kakao(@Valid @RequestBody KakaoLoginRequest request) {
+        return authService.loginWithKakao(request.accessToken());
     }
 }
