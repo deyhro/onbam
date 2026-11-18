@@ -5,14 +5,14 @@
  * - 선 위의 점 색 = 그 주에 가장 많았던 감정
  * - SVG 로 그림. 색은 CSS 변수라 다크 모드 자동 대응
  */
-import { EMOTION_BY_ID, type EmotionId } from '../../../constants/emotions'
+import { EMOTION_BY_ID, type ReportEmotionId } from '../reportEmotions'
 import styles from './EmotionSleepChart.module.css'
 
 export type WeekPoint = {
   label: string
-  sleep: number // 평균 수면 만족도 (0~100)
-  positive: number // 긍정 감정(행복·놀람) 비율 (0~100)
-  top: EmotionId // 가장 많았던 감정
+  sleep: number | null // 평균 수면 만족도 (0~100)
+  positive: number | null // 긍정 감정(기쁨·당황) 비율 (0~100)
+  top: ReportEmotionId | null // 가장 많았던 표시 대상 감정
 }
 
 const W = 300
@@ -26,7 +26,11 @@ export default function EmotionSleepChart({ weeks }: { weeks: WeekPoint[] }) {
   const step = innerW / weeks.length
   const x = (i: number) => PAD.left + step * i + step / 2
   const y = (v: number) => PAD.top + innerH * (1 - v / 100)
-  const line = weeks.map((w, i) => `${x(i)},${y(w.positive)}`).join(' ')
+  const line = weeks.map((w, i) => {
+    if (w.positive === null) return ''
+    const command = i > 0 && weeks[i - 1].positive !== null ? 'L' : 'M'
+    return `${command}${x(i)},${y(w.positive)}`
+  }).join(' ')
 
   return (
     <div className={styles.wrap}>
@@ -35,7 +39,13 @@ export default function EmotionSleepChart({ weeks }: { weeks: WeekPoint[] }) {
         className={styles.chart}
         role="img"
         aria-label={`주별 평균 수면 만족도와 긍정 감정 비율: ${weeks
-          .map((w) => `${w.label} 수면 ${w.sleep}점, 긍정 감정 ${w.positive}%, ${EMOTION_BY_ID[w.top].label}`)
+          .map((w) => {
+            const sleep = w.sleep === null ? '수면 기록 없음' : `수면 ${w.sleep}점`
+            const emotion = w.positive === null || w.top === null
+              ? ''
+              : `, 긍정 감정 ${w.positive}%, ${EMOTION_BY_ID[w.top].label}`
+            return `${w.label} ${sleep}${emotion}`
+          })
           .join(' / ')}`}
       >
         {[0, 50, 100].map((v) => (
@@ -49,18 +59,22 @@ export default function EmotionSleepChart({ weeks }: { weeks: WeekPoint[] }) {
 
         {weeks.map((w, i) => (
           <g key={w.label}>
-            <rect x={x(i) - BAR / 2} y={y(w.sleep)} width={BAR} height={y(0) - y(w.sleep)} rx={5} className={styles.bar} />
-            <text x={x(i)} y={y(w.sleep) - 4} textAnchor="middle" className={styles.value}>
-              {w.sleep}
-            </text>
+            {w.sleep !== null && (
+              <>
+                <rect x={x(i) - BAR / 2} y={y(w.sleep)} width={BAR} height={y(0) - y(w.sleep)} rx={5} className={styles.bar} />
+                <text x={x(i)} y={y(w.sleep) - 4} textAnchor="middle" className={styles.value}>
+                  {w.sleep}
+                </text>
+              </>
+            )}
             <text x={x(i)} y={H - 6} textAnchor="middle" className={styles.axis}>
               {w.label}
             </text>
           </g>
         ))}
 
-        <polyline points={line} className={styles.line} />
-        {weeks.map((w, i) => (
+        <path d={line} className={styles.line} />
+        {weeks.map((w, i) => w.positive !== null && w.top !== null && (
           <circle key={w.label} cx={x(i)} cy={y(w.positive)} r={4.5} fill={EMOTION_BY_ID[w.top].color} />
         ))}
       </svg>

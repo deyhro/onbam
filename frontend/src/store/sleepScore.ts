@@ -6,6 +6,7 @@
  * - TODO: 서버의 수면 기록 연결 후 교체
  */
 import { useMemo, useSyncExternalStore } from 'react'
+import { getAccessToken } from '../features/auth/tokenStorage'
 
 const STORAGE_KEY = 'onbam.sleepScore.v2'
 const DEFAULT_SCORE = 78 // 예시 점수
@@ -16,10 +17,57 @@ export type SleepScore = {
   date: string // 검사한 날짜 'YYYY-MM-DD'
 }
 
-function toDateKey(d: Date) {
+export function toDateKey(d: Date) {
   const mm = String(d.getMonth() + 1).padStart(2, '0')
   const dd = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${mm}-${dd}`
+}
+
+function accountDailyPrefix(): string | null {
+  // JWT의 회원 번호로 기기 내 기록을 구분한다. 인증 검증은 서버가 담당한다.
+  try {
+    const payload = getAccessToken()?.split('.')[1]
+    if (!payload) return null
+    const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof sub === 'string' && /^\d+$/.test(sub) ? `${STORAGE_KEY}.daily.${sub}.` : null
+  } catch {
+    return null
+  }
+}
+
+function parseDailyScore(raw: string | null): number | null {
+  if (!raw?.trim()) return null
+  const score = Number(raw)
+  return Number.isInteger(score) && score >= 0 && score <= 100 ? score : null
+}
+
+export function readDailySleepHistory(): SleepScore[] {
+  const prefix = accountDailyPrefix()
+  if (!prefix) return []
+  try {
+    const history: SleepScore[] = []
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index)
+      if (!key?.startsWith(prefix)) continue
+      const score = parseDailyScore(localStorage.getItem(key))
+      if (score !== null) history.push({ date: key.slice(prefix.length), score })
+    }
+    return history
+  } catch {
+    return []
+  }
+}
+
+export function readDailySleepScore(date: string): { score: number | null; error: boolean } {
+  const prefix = accountDailyPrefix()
+  if (!prefix) return { score: null, error: false }
+  try {
+    const raw = localStorage.getItem(prefix + date)
+    const score = parseDailyScore(raw)
+    return { score, error: raw !== null && score === null }
+  } catch {
+    return { score: null, error: true }
+  }
 }
 
 /** useSyncExternalStore 는 같은 값이면 같은 결과를 돌려줘야 해서 저장된 문자열 그대로 읽음 */
@@ -42,8 +90,11 @@ function parse(raw: string | null): SleepScore {
 }
 
 export function setSleepScore(score: number, date = new Date()) {
+  const dateKey = toDateKey(date)
+  const dailyPrefix = accountDailyPrefix()
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, date: toDateKey(date) }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, date: dateKey }))
+    if (dailyPrefix) localStorage.setItem(dailyPrefix + dateKey, String(score))
   } catch {
     // 저장이 막혀 있어도 앱은 그대로 동작
   }
