@@ -4,7 +4,9 @@
  * - MonthSwitcher: '2026년 10월' 과 이전/다음 달 버튼
  * - WeekdayLabels: 달력 요일 줄 (일~토)
  */
+import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, SettingsIcon } from '../../../components/common/icons'
+import type { YearMonth } from '../reportMonth'
 import styles from './ReportHeader.module.css'
 
 type TitleProps = {
@@ -29,26 +31,140 @@ export function ReportTitleBar({ nickname, onBack, onSettings }: TitleProps) {
 }
 
 type MonthProps = {
-  label: string
-  onPrev?: () => void
-  onNext?: () => void
-  prevDisabled?: boolean
-  /** 다음 달로 갈 수 없을 때 (이번 달을 보고 있을 때) */
-  nextDisabled?: boolean
+  value: YearMonth
+  onPrev: () => void
+  onNext: () => void
+  onSelect: (month: YearMonth) => void
 }
 
-export function MonthSwitcher({ label, onPrev, onNext, prevDisabled = false, nextDisabled = false }: MonthProps) {
+export function MonthSwitcher({ value, onPrev, onNext, onSelect }: MonthProps) {
+  const [draft, setDraft] = useState<{ year: string; manual: boolean } | null>(null)
+  const region = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const yearSelect = useRef<HTMLSelectElement>(null)
+  const pickerId = useId()
+  const isOpen = draft !== null
+  const year = Number(draft?.year)
+
+  useEffect(() => {
+    if (!isOpen) return
+    yearSelect.current?.focus({ preventScroll: true })
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target
+      if (target instanceof Node && !region.current?.contains(target) && !trigger.current?.contains(target)) {
+        setDraft(null)
+      }
+    }
+    document.addEventListener('pointerdown', dismissOutside)
+    return () => document.removeEventListener('pointerdown', dismissOutside)
+  }, [isOpen])
+
+  function closePicker() {
+    setDraft(null)
+    trigger.current?.focus({ preventScroll: true })
+  }
+
   return (
     <div className={styles.month}>
-      <button type="button" aria-label="이전 달" className={styles.arrow} onClick={onPrev} disabled={prevDisabled}>
+      <button
+        type="button"
+        aria-label="이전 달"
+        className={styles.arrow}
+        onClick={() => {
+          setDraft(null)
+          onPrev()
+        }}
+      >
         <ChevronLeftIcon size={18} />
       </button>
       <span className={styles.monthLabel} aria-live="polite">
-        {label}
+        <button
+          ref={trigger}
+          type="button"
+          className={styles.monthTrigger}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? pickerId : undefined}
+          onClick={() => setDraft(isOpen ? null : { year: String(value.year), manual: false })}
+        >
+          {value.year}년 {value.month}월
+          <span className={styles.monthCaret} aria-hidden="true" />
+        </button>
       </span>
-      <button type="button" aria-label="다음 달" className={styles.arrow} onClick={onNext} disabled={nextDisabled}>
+      <button
+        type="button"
+        aria-label="다음 달"
+        className={styles.arrow}
+        onClick={() => {
+          setDraft(null)
+          onNext()
+        }}
+      >
         <ChevronRightIcon size={18} />
       </button>
+      {draft && (
+        <div
+          ref={region}
+          id={pickerId}
+          role="dialog"
+          aria-label="연도 및 월 선택"
+          className={styles.monthPicker}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              closePicker()
+            }
+          }}
+        >
+          <select
+            ref={yearSelect}
+            aria-label="연도"
+            className={styles.yearField}
+            value={draft.manual ? 'manual' : draft.year}
+            onChange={(event) => {
+              const selected = event.target.value
+              setDraft(selected === 'manual' ? { ...draft, manual: true } : { year: selected, manual: false })
+            }}
+          >
+            {Array.from({ length: 51 }, (_, index) => value.year + 25 - index).map((option) => (
+              <option key={option} value={option}>{option}년</option>
+            ))}
+            <option value="manual">연도 직접 입력</option>
+          </select>
+          {draft.manual && (
+            <input
+              aria-label="이동할 연도"
+              className={styles.yearField}
+              type="number"
+              step={1}
+              value={draft.year}
+              onChange={(event) => setDraft({ ...draft, year: event.target.value })}
+            />
+          )}
+          <div className={styles.monthGrid}>
+            {Array.from({ length: 12 }, (_, index) => {
+              const month = index + 1
+              const selected = year === value.year && month === value.month
+              const date = new Date(0)
+              date.setFullYear(year, month - 1, 1)
+              return (
+                <button
+                  key={month}
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={!draft.year || !Number.isInteger(year) || Number.isNaN(date.getTime())}
+                  onClick={() => {
+                    onSelect({ year, month })
+                    closePicker()
+                  }}
+                >
+                  {month}월
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

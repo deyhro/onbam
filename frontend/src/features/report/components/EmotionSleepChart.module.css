@@ -43,11 +43,16 @@
 }
 
 .legend {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.legendRow {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 11px;
-  color: var(--color-text-muted);
 }
 
 .legendItem {
@@ -68,4 +73,10 @@
   height: 2px;
   border-radius: 1px;
   background: var(--color-report-fill);
+}
+
+.dotSwatch {
+  flex: 0 0 9px;
+  height: 9px;
+  border-radius: 50%;
 }

@@ -48,6 +48,7 @@
 }
 
 .month {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -56,6 +57,84 @@
 .monthLabel {
   font-size: 15px;
   font-weight: 700;
+}
+
+.monthTrigger {
+  position: relative;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.monthCaret {
+  position: absolute;
+  top: calc(50% - 4px);
+  left: calc(100% + 6px);
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.monthPicker {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(100%, 246px);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 6px 20px rgb(48 59 96 / 14%);
+}
+
+.yearField,
+.monthGrid button {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.yearField {
+  width: 100%;
+  padding: 0 10px;
+  border-color: var(--color-accent);
+  font-weight: 700;
+}
+
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.monthGrid button {
+  cursor: pointer;
+}
+
+.monthGrid button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  font-weight: 700;
+}
+
+.monthGrid button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .arrow {
@@ -69,11 +148,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.arrow:disabled {
-  opacity: 0.25;
-  cursor: default;
 }
 
 .week {
