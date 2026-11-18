@@ -38,6 +38,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.recordCount {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--color-text-muted);
 }
 
 .more {
@@ -48,14 +56,31 @@
   color: var(--color-text-muted);
 }
 
-/* 달력 아래 설명: 항상 한 줄 (좁은 기종에서는 글자가 조금 작아지고, 그래도 넘치면 … 처리) */
-.caption {
+.calendarLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   font-size: clamp(9.5px, 2.85vw, 11px);
   letter-spacing: -0.02em;
   color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.calendarLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.emotionSwatch {
+  flex: 0 0 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.ringSwatch {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
 }
 
 /* ---------- 달력 ----------
@@ -130,24 +155,6 @@
   border-radius: 50%;
 }
 
-.ringTrack,
-.ringFill {
-  fill: none;
-  stroke-width: 1;
-}
-
-.ringTrack {
-  stroke: var(--color-report-track);
-}
-
-.ringFill {
-  stroke: var(--color-report-fill);
-}
-
-.ringArrow {
-  fill: var(--color-report-fill);
-}
-
 .dayCell {
   width: 26px;
   height: 26px;
@@ -166,17 +173,23 @@
 
 /* ---------- 감정 비율 ---------- */
 .ratioCard {
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
+  border: 1px solid var(--color-border);
 }
 
 .ratioBar {
   display: flex;
-  height: 12px;
-  border-radius: 6px;
+  gap: 7px;
+  height: 14px;
+  border-radius: 7px;
   overflow: hidden;
+}
+
+.ratioBar > div {
+  flex-basis: 0;
 }
 
 /* 기록이 없는 달: 빈 막대 */
@@ -194,7 +207,7 @@
 
 .legend {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   row-gap: 8px;
   column-gap: 4px;
 }

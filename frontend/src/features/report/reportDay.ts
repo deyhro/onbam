@@ -18,6 +18,7 @@ export type ReportDay = {
   source: 'actual' | 'example' | 'empty'
   emotion: EmotionId | null
   score: number | null
+  isExampleScore: boolean
   conversation?: ConversationDetails
 }
 
@@ -57,15 +58,18 @@ function exampleConversation(date: Date, emotion: ReportEmotionId): Conversation
 }
 
 export function resolveReportDay(date: Date, actual?: ReportRecord, example?: ReportRecord): ReportDay {
-  if (actual) return {
-    date, source: 'actual', emotion: actual.emotion ?? null,
-    score: actual.score ?? null, conversation: actual.conversation,
+  const hasActualConversation = actual?.emotion != null || actual?.conversation !== undefined
+  const emotion = (hasActualConversation ? actual?.emotion : example?.emotion) ?? null
+  const conversation = hasActualConversation
+    ? actual?.conversation
+    : example?.conversation ?? (isReportEmotion(emotion) ? exampleConversation(date, emotion) : undefined)
+  const score = actual?.score ?? example?.score ?? null
+  return {
+    date,
+    source: hasActualConversation ? 'actual' : emotion !== null || conversation ? 'example' : 'empty',
+    emotion,
+    conversation,
+    score,
+    isExampleScore: actual?.score == null && score !== null,
   }
-  if (import.meta.env.DEV && example) {
-    const emotion = example.emotion ?? null
-    const conversation = example.conversation
-      ?? (isReportEmotion(emotion) ? exampleConversation(date, emotion) : undefined)
-    return { date, source: 'example', emotion, score: example.score ?? null, conversation }
-  }
-  return { date, source: 'empty', emotion: null, score: null }
 }

@@ -10,8 +10,8 @@ const days: ReadonlyArray<readonly [ReportEmotionId, number] | null> = [
   ['happy', 88], ['disgust', 65], ['surprise', 78], ['happy', 91], ['sad', 67],
 ]
 
-export function novemberReportExample(date: Date, today: Date) {
-  if (date.getFullYear() !== 2026 || date.getMonth() !== 10 || date > today) return undefined
+export function novemberReportExample(date: Date) {
+  if (date.getFullYear() !== 2026 || date.getMonth() !== 10) return undefined
   const example = days[date.getDate() - 1]
   if (!example) return undefined
   const [emotion, score] = example

@@ -31,7 +31,7 @@ function EmotionCard({ id, caption }: { id: ReportEmotionId | null; caption: str
 }
 
 export default function DailyReportSheet({ day, isToday, onClose }: Props) {
-  const { date, emotion, score, source, conversation } = day
+  const { date, emotion, score, source, isExampleScore, conversation } = day
   const title = isToday ? '오늘의 마음 기록' : '이날의 마음 기록'
   const dateKey = toDateKey(date)
   const { error } = readDailySleepScore(dateKey)
@@ -56,11 +56,21 @@ export default function DailyReportSheet({ day, isToday, onClose }: Props) {
             <time dateTime={dateKey}>{dateFormat.format(date)}</time>
             <div className={styles.titleRow}>
               <h2 ref={heading} tabIndex={-1}>{title}</h2>
-              {source === 'example' && <span className={styles.exampleLabel}>예시</span>}
+              {(source === 'example' || isExampleScore) && <span className={styles.exampleLabel}>예시</span>}
             </div>
           </header>
 
-          {emotion === null && !conversation && <p className={styles.note}>이날은 밤토리와 대화 기록이 없어요.</p>}
+          {emotion === null && !conversation && (
+            <p className={styles.note}>
+              {isToday ? (
+                <>
+                  아직 오늘의 마음 기록이 없어요.
+                  <br />
+                  오늘 밤, 밤토리와 이야기를 나눈 후 이곳에 기록이 채워질 거예요.
+                </>
+              ) : score === null ? '이날은 아직 기록이 없어요.' : '이날은 밤토리와 대화 기록이 없어요.'}
+            </p>
+          )}
           {(emotion !== null || conversation) && (
             <>
               <section>
@@ -89,11 +99,11 @@ export default function DailyReportSheet({ day, isToday, onClose }: Props) {
           )}
           <section>
             <h3>수면 만족도</h3>
-            {error ? <p role="alert">수면 기록을 불러오지 못했어요.</p> : score === null ? (
-              <p>수면 기록 없음</p>
+            {score === null ? (
+              error ? <p role="alert">수면 기록을 불러오지 못했어요.</p> : <p>수면 기록 없음</p>
             ) : (
               <p className={styles.score}>
-                <span aria-hidden="true">★</span> {score}점{source === 'example' && ' (예시 데이터)'}
+                <span aria-hidden="true">★</span> {score}점{isExampleScore && ' (예시 데이터)'}
               </p>
             )}
           </section>
