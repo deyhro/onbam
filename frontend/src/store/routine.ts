@@ -13,6 +13,7 @@ import { CUSTOM_ROUTINE_MAX, type Routine, type RoutineKind } from '../constants
 export type RoutineState = {
   custom: Routine[]
   done: { date: string; ids: string[] }
+  previousDone?: Record<string, string[]>
 }
 
 const listeners = new Set<() => void>()
@@ -37,6 +38,7 @@ function read(kind: RoutineKind): RoutineState {
     return {
       custom: Array.isArray(saved.custom) ? saved.custom : [],
       done: saved.done && typeof saved.done.date === 'string' ? saved.done : { date: todayKey(), ids: [] },
+      ...(saved.previousDone ? { previousDone: saved.previousDone } : {}),
     }
   } catch {
     return load()
@@ -45,8 +47,14 @@ function read(kind: RoutineKind): RoutineState {
 
 export function getRoutine(kind: RoutineKind): RoutineState {
   let state = cache[kind] ?? read(kind)
-  // 날짜가 바뀌었으면 완료 표시를 비움
-  if (state.done.date !== todayKey()) state = { ...state, done: { date: todayKey(), ids: [] } }
+  const today = todayKey()
+  if (state.done.date !== today) {
+    // Keep past completions when the next day's state is eventually saved.
+    if (state.done.ids.length) {
+      state = { ...state, previousDone: { ...state.previousDone, [state.done.date]: state.done.ids } }
+    }
+    state = { ...state, done: { date: today, ids: [] } }
+  }
   cache[kind] = state
   return state
 }

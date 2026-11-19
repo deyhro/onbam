@@ -150,8 +150,8 @@ export const CUSTOM_EMOJI: Record<RoutineKind, string> = { bed: '🌙', wake: '�
 
 /** 직접 추가한 루틴을 눌렀을 때 토리가 하는 말 */
 export const CUSTOM_GUIDE: Record<RoutineKind, string> = {
-  bed: '네가 직접 정한 루틴이구나… 좋다. 서두르지 말고 편안하게 해 봐. 다 하고 나면 오늘 밤은 더 포근할 거야.',
-  wake: '네가 직접 정한 루틴이구나! 멋지다. 너만의 속도로 해 보자. 다 하면 오늘 하루가 더 반짝일 거야!',
+  bed: '오늘도 너만의 속도로 마무리해 보자! 작은 실천 하나로 오늘 밤이 더 포근해질 거야!',
+  wake: '오늘도 너만의 속도로 시작해 보자! 작은 실천 하나로 오늘 하루가 더 반짝일 거야!',
 }
 
 /** 직접 추가하는 루틴 문구의 최대 길이 */

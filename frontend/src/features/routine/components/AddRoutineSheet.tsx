@@ -9,23 +9,26 @@ import { useState, type FormEvent } from 'react'
 import BottomSheet from '../../../components/common/BottomSheet'
 import sheet from '../../../components/common/SheetForm.module.css'
 import { CUSTOM_ROUTINE_MAX, type Routine, type RoutineKind } from '../../../constants/routines'
-import { addCustom } from '../../../store/routine'
 import styles from './RoutineBoard.module.css'
 
 type Props = {
   kind: RoutineKind
   custom: Routine[]
+  onAdd: (text: string) => void
   onRemove: (routine: Routine) => void // 삭제 (되돌리기 안내는 루틴 화면이 띄움)
   onClose: () => void
 }
 
-export default function AddRoutineSheet({ kind, custom, onRemove, onClose }: Props) {
+export default function AddRoutineSheet({ kind, custom, onAdd, onRemove, onClose }: Props) {
   const [text, setText] = useState('')
   const placeholder = kind === 'bed' ? '예) 따뜻한 차 한 잔 마시기' : '예) 창가 화분에 물 주기'
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (addCustom(kind, text)) setText('')
+    const label = text.trim().slice(0, CUSTOM_ROUTINE_MAX)
+    if (!label) return
+    onAdd(label)
+    setText('')
   }
 
   return (
