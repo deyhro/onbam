@@ -53,8 +53,8 @@ public class UserEntity {
     private Long userId;
 
     // 이메일
-    // VARCHAR(50), NOT NULL
-    @Column(name = "email", nullable = false, length = 50)
+    // VARCHAR(50), NULL 허용 (카카오는 이메일 권한이 없으면 이메일을 받을 수 없음)
+    @Column(name = "email", nullable = true, length = 50)
     private String email;
 
     // 닉네임
