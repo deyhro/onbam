@@ -6,6 +6,9 @@ import com.onbam.backend.user.entity.UserEntity;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import lombok.Getter;          // ★ 이 줄 추가
+
+
 
 @Entity
 @Table(
@@ -17,6 +20,7 @@ import java.time.LocalDateTime;
         )
     }
 )
+@Getter                        // ★ 이 줄 추가 (public class 바로 위)
 public class SleepRecordEntity {
 
     // 하룻밤 기록 번호 (PK)
