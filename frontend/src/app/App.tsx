@@ -26,6 +26,7 @@ import HomePage from '../pages/home/HomePage'
 import MorningActivityPage from '../pages/morning/MorningActivityPage'
 import EmotionReportPage from '../pages/my/EmotionReportPage'
 import SettingsPage from '../pages/my/SettingsPage'
+import AccountWithdrawalPage from '../pages/my/AccountWithdrawalPage'
 import BamtoriSelectPage from '../pages/onboarding/BamtoriSelectPage'
 import GuidePage from '../pages/onboarding/GuidePage'
 import NicknamePage from '../pages/onboarding/NicknamePage'
@@ -109,6 +110,8 @@ function App() {
         <Route path={ROUTES.EMOTION_REPORT} element={<EmotionReportPage />} />
         <Route path={ROUTES.SLEEP_SATISFACTION} element={<EmotionReportPage />} />
         <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+        <Route path={ROUTES.ACCOUNT_WITHDRAWAL} element={<AccountWithdrawalPage key="guide" />} />
+        <Route path={ROUTES.ACCOUNT_WITHDRAWAL_CONFIRM} element={<AccountWithdrawalPage key="confirm" confirm />} />
         <Route path={ROUTES.WAKE_ALARM} element={<WakeAlarmPage />} />
         <Route path={ROUTES.SLEEP_RATING} element={<SleepRatingSheetPage />} />
         <Route path={ROUTES.MORNING} element={<MorningActivityPage />} />

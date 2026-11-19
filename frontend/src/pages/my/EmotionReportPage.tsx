@@ -121,10 +121,11 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
               <span key={`blank-${i}`} className={styles.dayRing} />
             ))}
             {records.map((record) => {
-              const { date, emotion, score } = record
+              const { date, emotion } = record
               const day = date.getDate()
               const dateKey = toDateKey(date)
               const isToday = dateKey === todayKey
+              const score = isToday ? null : record.score
               const isFuture = date > today
               const isSelected = dateKey === selectedKey
               const e = isReportEmotion(emotion) ? EMOTION_BY_ID[emotion] : null
