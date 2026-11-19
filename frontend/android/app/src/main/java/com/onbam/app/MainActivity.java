@@ -6,21 +6,27 @@ import android.os.Bundle;
 import android.view.WindowManager;
 
 import com.getcapacitor.BridgeActivity;
+import com.kakao.sdk.common.KakaoSdk;
 import com.onbam.app.alarm.AlarmService;
 import com.onbam.app.alarm.WakeAlarmPlugin;
+import com.onbam.app.kakao.KakaoLoginPlugin;
 import com.onbam.app.sound.SleepSoundPlugin;
 
 /**
  * 앱 화면 (웹 화면을 담는 커패시터 기본 화면)
  * - 기상 알람 플러그인(WakeAlarmPlugin) 등록
+ * - 카카오 로그인 플러그인(KakaoLoginPlugin) 등록 + 카카오 SDK 시작
  * - 기상 알람으로 열리면 잠금 화면 위에 화면을 켜서 띄움 (알람을 끄거나 다시 알림을 누르면 원래대로)
  */
 public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // 카카오 SDK 시작 (네이티브 앱 키는 app/build.gradle 의 kakaoNativeAppKey 값)
+        KakaoSdk.init(getApplicationContext(), getString(R.string.kakao_native_app_key));
         registerPlugin(WakeAlarmPlugin.class);
         registerPlugin(SleepSoundPlugin.class);
+        registerPlugin(KakaoLoginPlugin.class);
         super.onCreate(savedInstanceState);
         applyAlarmIntent(getIntent());
     }

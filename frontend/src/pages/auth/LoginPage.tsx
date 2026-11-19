@@ -3,12 +3,13 @@
  * - 디자인 시트 "app 1 · 로그인/회원가입" 기준
  * - 카카오 / Google 소셜 로그인 버튼 (처음이면 바로 가입)
  * - Google: features/auth 의 loginWithGoogle 연결됨 (처음이면 설문, 기존 회원이면 메인 홈)
- * - 카카오: 아직 연결 전 (지금은 누르면 바로 설문 1단계로 이동)
+ * - 카카오: features/auth 의 loginWithKakao 연결됨 (처음이면 동의 화면, 기존 회원이면 메인 홈 / 취소하면 문구 없이 그대로)
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes'
-import { loginWithGoogle } from '../../features/auth/api'
+import { loginWithGoogle, loginWithKakao } from '../../features/auth/api'
+import { isKakaoLoginCancelled } from '../../native/kakaoLogin'
 import styles from './LoginPage.module.css'
 
 export default function LoginPage() {
@@ -16,8 +17,23 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false) // 로그인 진행 중이면 버튼을 막음
   const [errorMessage, setErrorMessage] = useState('')
 
-  // TODO: 카카오 로그인 연결
-  const handleKakao = () => navigate(ROUTES.CONSENT)
+  const handleKakao = async () => {
+    if (isLoading) return
+    setIsLoading(true)
+    setErrorMessage('')
+    try {
+      const auth = await loginWithKakao()
+      // 처음 가입이면 동의 후 설문, 기존 회원이면 메인 홈으로
+      navigate(auth.isNewUser ? ROUTES.CONSENT : ROUTES.HOME)
+    } catch (error) {
+      // 사용자가 직접 취소한 경우는 오류가 아니므로 문구를 띄우지 않음
+      if (isKakaoLoginCancelled(error)) return
+      console.error('카카오 로그인 실패', error)
+      setErrorMessage('카카오 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   const handleGoogle = async () => {
     if (isLoading) return
@@ -52,7 +68,7 @@ export default function LoginPage() {
       </section>
 
       <section className={styles.actions}>
-        <button type="button" className={`${styles.button} ${styles.kakao}`} onClick={handleKakao}>
+        <button type="button" className={`${styles.button} ${styles.kakao}`} onClick={handleKakao} disabled={isLoading}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
             <path
               d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"

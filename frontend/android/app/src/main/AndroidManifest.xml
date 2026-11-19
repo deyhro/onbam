@@ -27,6 +27,20 @@
 
         </activity>
 
+        <!-- 카카오 로그인: 로그인을 마치면 카카오가 kakao{네이티브앱키}://oauth 로 앱에 돌아옴
+             ${kakaoNativeAppKey} 는 app/build.gradle 의 kakaoNativeAppKey 값으로 자동으로 바뀜
+             (카카오톡 앱 찾기 설정 <queries> 는 카카오 SDK 안에 이미 들어 있어서 따로 안 넣음) -->
+        <activity
+            android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kakao${kakaoNativeAppKey}" android:host="oauth" />
+            </intent-filter>
+        </activity>
+
         <!-- 기상 알람 (com.onbam.app.alarm) -->
         <receiver
             android:name=".alarm.AlarmReceiver"

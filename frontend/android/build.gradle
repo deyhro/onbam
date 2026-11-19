@@ -21,6 +21,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // [카카오 로그인] 카카오 SDK 는 Maven Central 에 없어서 카카오 전용 저장소에서 내려받음
+        maven { url 'https://devrepo.kakao.com/nexus/content/groups/public/' }
     }
 }
 
