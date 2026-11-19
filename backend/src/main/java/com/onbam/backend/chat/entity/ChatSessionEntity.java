@@ -1,4 +1,4 @@
-package com.onbam.backend.conversation.entity;
+package com.onbam.backend.chat.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
