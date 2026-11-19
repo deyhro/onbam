@@ -5,9 +5,12 @@ import com.onbam.backend.user.entity.UserEntity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import lombok.Getter;          // ★ 이 줄 추가 (import 줄 바로 아래)
+
 
 @Entity
 @Table(name = "rest_sessions")
+@Getter                        // ★ 이 줄 추가 (public class 바로 위)
 public class RestSessionEntity {
 
     // 휴식 기록 번호 (PK)
