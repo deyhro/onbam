@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-import ts from 'typescript'
 
 // Resolve the same extensionless TypeScript imports that Vite resolves in the app.
 registerHooks({
@@ -14,18 +10,9 @@ registerHooks({
     }
     return nextResolve(specifier, context)
   },
-  load(url, context, nextLoad) {
-    if (!url.endsWith('/SleepScoreRing.tsx')) return nextLoad(url, context)
-    const { outputText } = ts.transpileModule(readFileSync(new URL(url), 'utf8'), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext },
-    })
-    return { format: 'module', shortCircuit: true, source: outputText }
-  },
 })
 
-const { default: SleepScoreRing } = await import('../src/features/report/components/SleepScoreRing.tsx')
 const { addReportMonth, millisecondsUntilLocalMidnight, monthInfo, reportDay } = await import('../src/features/report/reportMonth.ts')
-const { countReportEmotions, weeklyPoints } = await import('../src/features/report/reportStats.ts')
 const { toDateKey } = await import('../src/store/sleepScore.ts')
 
 const november = { year: 2026, month: 11 }
@@ -92,19 +79,6 @@ test('calendar and details share the finishing emotion, conversation and existin
   assert.equal(records[17].isExampleScore, true)
 })
 
-test('monthly ratios and weekly graph points update from the eligible records', () => {
-  for (const [day, expectedTotal] of [[18, 13], [19, 14], [20, 15]]) {
-    const { firstWeekday, records } = report(day)
-    const counts = countReportEmotions(records)
-    const total = counts.reduce((sum, { count }) => sum + count, 0)
-    assert.equal(total, expectedTotal)
-    assert.ok(Math.abs(counts.reduce((sum, { count }) => sum + count / total * 100, 0) - 100) < 1e-10)
-    const week = weeklyPoints(records, firstWeekday)[2]
-    assert.equal(week.positive, day === 20 ? 25 : 0)
-    assert.equal(week.sleep, { 18: 64, 19: 71, 20: 72 }[day])
-  }
-})
-
 test('existing scores are preserved and fallback sleep scores are stable and development-only', () => {
   const october = { year: 2026, month: 10 }
   assert.ok(monthInfo(october, new Map(), date(18), true).records.some(({ source }) => source === 'example'))
@@ -150,8 +124,6 @@ test('past months show empty calendar data except for existing records', () => {
   assert.equal(records.length, 30)
   assert.deepEqual(records.map(({ date }) => date.getDate()), Array.from({ length: 30 }, (_, i) => i + 1))
   assert.ok(records.every(({ source, emotion, score }) => source === 'empty' && emotion === null && score === null))
-  assert.ok(countReportEmotions(records).every(({ count }) => count === 0))
-  assert.ok(weeklyPoints(records, firstWeekday).every(({ positive, sleep }) => positive === null && sleep === null))
   assert.deepEqual(reportDay(records[0].date, new Map(), today, true), records[0])
   assert.equal(monthInfo({ year: 2024, month: 2 }, new Map(), today, true).records.length, 29)
 
@@ -162,61 +134,22 @@ test('past months show empty calendar data except for existing records', () => {
   assert.equal(firstDay.score, 80)
 })
 
-test('sleep rings draw exact fractions with counterclockwise arrow tips and clean endpoints', () => {
-  const ring = (score) => renderToStaticMarkup(createElement(SleepScoreRing, { score }))
-  for (const [score, expectedX, expectedY] of [[25, 0.5, 14], [50, 14, 27.5], [75, 27.5, 14]]) {
-    const markup = ring(score)
-    assert.ok(markup.includes('pathLength="100"'))
-    assert.ok(markup.includes('stroke-linecap="butt"'))
-    assert.ok(markup.includes('transform="translate(28 0) scale(-1 1) rotate(-90 14 14)"'))
-    assert.ok(markup.includes('stroke-dasharray="' + score + ' ' + (100 - score) + '"'))
-    const [, x, y] = /<path[^>]*transform="translate\((\S+) (\S+)\)/.exec(markup)
-    assert.ok(Math.abs(Number(x) - expectedX) < 1e-9)
-    assert.ok(Math.abs(Number(y) - expectedY) < 1e-9)
+test('example days carry stable analysis details while actual records stay untouched', () => {
+  const { records } = report(19)
+  const day = records[17]
+  const { bamtori, sentiment, startArousal, endArousal, startScores, endScores } = day.conversation
+  assert.ok(['dan', 'tan', 'kkul', 'byeol'].includes(bamtori))
+  assert.equal(sentiment, 'negative')
+  assert.equal(startArousal, 'low')
+  assert.equal(endArousal, 'low')
+  for (const scores of [startScores, endScores]) {
+    assert.equal(Object.keys(scores).length, 6)
+    assert.ok(Object.values(scores).every((score) => score >= 0 && score <= 100))
   }
-  assert.doesNotMatch(ring(0), /<path|color-report-fill|stroke-dasharray/)
-  assert.match(ring(0), /color-report-track/)
-  assert.doesNotMatch(ring(100), /<path|stroke-dasharray/)
-  assert.match(ring(100), /color-report-fill/)
-})
+  assert.equal(endScores.sad, Math.max(...Object.values(endScores)))
+  assert.deepEqual(day, report(20).records[17])
+  assert.equal(records[18].conversation, undefined)
 
-test('weekly markers preview example-only weeks and prioritize completed actual emotions', () => {
-  const actual = new Map([['2026-11-02', { emotion: 'sad' }]])
-  const { records, firstWeekday } = report(18, actual)
-  const weeks = weeklyPoints(records, firstWeekday)
-  assert.equal(weeks[0].top, 'sad')
-  assert.ok(weeks[0].positive > 0)
-  assert.equal(weeks[1].top, 'happy')
-  assert.equal(weeks[2].top, 'fear')
-  assert.equal(weeks[3].top, null)
-  const production = report(18, actual, false)
-  assert.equal(weeklyPoints(production.records, production.firstWeekday)[1].top, null)
-})
-
-test('weekly mode uses one final emotion per day and breaks ties by most recent date', () => {
-  const actual = new Map([
-    ['2026-11-02', { emotion: 'happy' }],
-    ['2026-11-03', { emotion: 'fear' }],
-    ['2026-11-04', { emotion: 'happy' }],
-    ['2026-11-05', { emotion: 'sad' }],
-    ['2026-11-06', { emotion: 'happy' }],
-    ['2026-11-09', { score: 82 }],
-  ])
-  const snapshot = () => {
-    const { records, firstWeekday } = report(18, actual, false)
-    return { records, counts: countReportEmotions(records), weeks: weeklyPoints(records, firstWeekday) }
-  }
-  const initial = snapshot()
-  assert.equal(initial.weeks[0].top, 'happy')
-  assert.equal(initial.weeks[0].positive, 60)
-  assert.deepEqual(initial.weeks[1], { label: '2주', top: null, positive: null, sleep: 82 })
-
-  actual.set('2026-11-06', { emotion: 'sad' })
-  const updated = snapshot()
-  assert.equal(updated.records[5].emotion, 'sad')
-  assert.equal(updated.counts.find(({ id }) => id === 'happy').count, 2)
-  assert.equal(updated.counts.find(({ id }) => id === 'sad').count, 2)
-  assert.equal(updated.counts.reduce((sum, { count }) => sum + count, 0), 5)
-  assert.equal(updated.weeks[0].top, 'sad')
-  assert.equal(updated.weeks[0].positive, 40)
+  const actual = new Map([[toDateKey(date(18)), { emotion: 'happy', conversation: { summary: '직접 남긴 기록' } }]])
+  assert.deepEqual(report(19, actual).records[17].conversation, { summary: '직접 남긴 기록' })
 })

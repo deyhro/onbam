@@ -1,0 +1,209 @@
+/**
+ * [features/report/components/DailyReportPanel.module.css] '이날의 마음 기록' 영역 스타일
+ * - 글자 크기를 크게 키운 폰에서도 글자·박스가 겹치지 않도록 줄바꿈(wrap)을 허용
+ */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 4px 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.exampleLabel {
+  color: var(--color-text-faint);
+  font-size: 11px;
+}
+
+.card {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.cardTitle {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  word-break: keep-all; /* '수면 만족도'가 '수면 만족 / 도'처럼 끊기지 않고 낱말 단위로 줄바꿈 */
+}
+
+.note,
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.caption {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* ---------- 1) 대화한 밤토리 ---------- */
+.bamtori {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bamtoriImage {
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--color-soft);
+  object-fit: contain;
+}
+
+.bamtoriText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bamtoriName {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bamtoriStyle {
+  color: var(--color-text-sub);
+  font-size: 12px;
+}
+
+/* ---------- 2) 감정 변화(넓게) + 수면 만족도(좁게) ---------- */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(92px, 30%);
+  gap: 8px;
+}
+
+/* 시작 | → | 마무리 세 칸. 글자가 커져도 칸 안에서 줄바꿈되어 화살표가 따로 떨어지지 않음 */
+.change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  word-break: keep-all;
+}
+
+.step {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.stepCaption {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+/* 감정 이름 알약 (기본: 연한 회청색) */
+.pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-report-track);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* 마지막 감정: 모델이 판단한 긍정/부정 색 (캘린더 점과 같은 색 계열) */
+.positive {
+  background: #fbf0df;
+  color: var(--color-accent-text);
+}
+
+.negative {
+  background: #e7eaf7;
+  color: #4a5490;
+}
+
+.arousal {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.arrow {
+  color: var(--color-text-faint);
+  font-size: 14px;
+}
+
+/* 수면 만족도: 제목과 점수를 박스 가운데에 */
+.scoreCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.score {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.scoreUnit {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- 3) 대화 요약 ---------- */
+.summary {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keywords li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-bg);
+  color: var(--color-text-sub);
+  font-size: 12px;
+}
+
+/* ---------- 4) AI 감정 분석 ---------- */
+.chartNote {
+  margin: 4px 0 0;
+  color: var(--color-text-faint);
+  font-size: 11px;
+  text-align: center;
+}

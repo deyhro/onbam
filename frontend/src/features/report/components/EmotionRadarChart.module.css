@@ -1,0 +1,74 @@
+/**
+ * [features/report/components/EmotionRadarChart.module.css] AI 감정 분석 방사형 차트 스타일
+ */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 차트 위 범례: '- - 첫 감정' / '— 마지막 감정' */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lineStart,
+.lineEnd {
+  width: 16px;
+  border-top: 2px solid var(--color-primary);
+}
+
+.lineStart {
+  border-top: 2px dashed var(--color-line);
+}
+
+/* 가로폭에 맞춰 늘어나되 너무 커지지 않게 */
+.chart {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  overflow: visible;
+}
+
+.grid {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.start {
+  fill: rgb(174 184 232 / 18%);
+  stroke: var(--color-line);
+  stroke-width: 1.8;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+}
+
+.end {
+  fill: rgb(48 59 96 / 14%);
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.endDot {
+  fill: var(--color-primary);
+}
+
+.axisLabel {
+  fill: var(--color-text-sub);
+  font-size: 12px;
+  font-weight: 500;
+}
