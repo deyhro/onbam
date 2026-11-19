@@ -1,10 +1,32 @@
+import type { BamtoriId } from '../../constants/bamtori'
 import type { EmotionId } from '../../constants/emotions'
-import { isReportEmotion, type ReportEmotionId } from './reportEmotions'
+import { isReportEmotion, REPORT_EMOTIONS, type ReportEmotionId } from './reportEmotions'
+
+/** 대화가 끝난 뒤 감정 분석 모델이 매긴 긍정/부정 (캘린더 점 색) */
+export type Sentiment = 'positive' | 'negative'
+
+/** 감정의 각성도 (높음/낮음 2단계) */
+export type Arousal = 'high' | 'low'
+
+/** 방사형 차트에 쓰는 감정 6개의 점수 (0~100) */
+export type EmotionScores = Record<ReportEmotionId, number>
 
 export type ConversationDetails = {
   start?: EmotionId
   keywords?: readonly string[]
   summary?: string
+  /** 그날 대화한 밤토리 */
+  bamtori?: BamtoriId
+  /** 대화가 끝난 뒤 모델이 판단한 긍정/부정 */
+  sentiment?: Sentiment
+  /** 첫 감정의 각성도 */
+  startArousal?: Arousal
+  /** 마지막 감정의 각성도 */
+  endArousal?: Arousal
+  /** 첫 감정 분석 점수 (방사형 차트의 연한 점선) */
+  startScores?: EmotionScores
+  /** 마지막 감정 분석 점수 (방사형 차트의 진한 실선) */
+  endScores?: EmotionScores
 }
 
 export type ReportRecord = {
@@ -57,12 +79,51 @@ function exampleConversation(date: Date, emotion: ReportEmotionId): Conversation
   return { start, keywords: [scene, topic, angle], summary: `${opening} ${action} ${reflection}` }
 }
 
+// ===== 예시 감정 분석 값 (API 연결 전까지 개발용) =====
+// 날짜로 값을 정해서 새로고침해도 같은 값이 나옴
+const EXAMPLE_BAMTORIS: readonly BamtoriId[] = ['dan', 'tan', 'kkul', 'byeol']
+const POSITIVE_EXAMPLES: readonly ReportEmotionId[] = ['happy', 'surprise']
+const HIGH_AROUSAL_EXAMPLES: readonly ReportEmotionId[] = ['anger', 'fear', 'surprise']
+
+/** 날짜 + 순번으로 0 이상 max 미만의 고정된 숫자를 만듦 */
+function seeded(date: Date, salt: number, max: number) {
+  const seed = date.getFullYear() * 400 + date.getMonth() * 32 + date.getDate() + salt * 97
+  return (seed * 2654435761 >>> 0) % max
+}
+
+/** 가장 강한 감정(main)은 55~84점, 나머지는 5~34점인 예시 점수 */
+function exampleScores(date: Date, main: ReportEmotionId, salt: number): EmotionScores {
+  return Object.fromEntries(REPORT_EMOTIONS.map(({ id }, index) => [
+    id,
+    id === main ? 55 + seeded(date, salt + index, 30) : 5 + seeded(date, salt + index, 30),
+  ])) as EmotionScores
+}
+
+const arousalOf = (emotion: ReportEmotionId): Arousal =>
+  HIGH_AROUSAL_EXAMPLES.includes(emotion) ? 'high' : 'low'
+
+/** 예시 대화에 밤토리·긍부정·각성도·감정 점수를 채움 (이미 값이 있으면 그대로 둠) */
+function withExampleAnalysis(date: Date, emotion: ReportEmotionId, conversation: ConversationDetails): ConversationDetails {
+  const first = conversation.start ?? null
+  const start = isReportEmotion(first) ? first : emotion
+  return {
+    bamtori: EXAMPLE_BAMTORIS[seeded(date, 0, EXAMPLE_BAMTORIS.length)],
+    sentiment: POSITIVE_EXAMPLES.includes(emotion) ? 'positive' : 'negative',
+    startArousal: arousalOf(start),
+    endArousal: arousalOf(emotion),
+    startScores: exampleScores(date, start, 1),
+    endScores: exampleScores(date, emotion, 2),
+    ...conversation,
+  }
+}
+
 export function resolveReportDay(date: Date, actual?: ReportRecord, example?: ReportRecord): ReportDay {
   const hasActualConversation = actual?.emotion != null || actual?.conversation !== undefined
   const emotion = (hasActualConversation ? actual?.emotion : example?.emotion) ?? null
+  const exampleDetails = example?.conversation ?? (isReportEmotion(emotion) ? exampleConversation(date, emotion) : undefined)
   const conversation = hasActualConversation
     ? actual?.conversation
-    : example?.conversation ?? (isReportEmotion(emotion) ? exampleConversation(date, emotion) : undefined)
+    : exampleDetails && isReportEmotion(emotion) ? withExampleAnalysis(date, emotion, exampleDetails) : exampleDetails
   const score = actual?.score ?? example?.score ?? null
   return {
     date,
