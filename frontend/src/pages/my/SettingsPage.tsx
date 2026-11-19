@@ -144,6 +144,7 @@ export default function SettingsPage() {
       title: '앱·계정',
       rows: [
         { kind: 'link', label: '로그아웃', onClick: logout },
+        { kind: 'link', label: '회원탈퇴', onClick: () => navigate(ROUTES.ACCOUNT_WITHDRAWAL, { state: { fromSettings: true } }) },
       ],
     },
   ]

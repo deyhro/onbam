@@ -1,0 +1,79 @@
+.content {
+  gap: 16px;
+}
+
+.intro {
+  padding: 10px 4px 0;
+}
+
+.intro h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.content p {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.content p + p {
+  margin-top: 8px;
+}
+
+.card {
+  padding: 14px;
+}
+
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.card ul {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.notes {
+  padding-inline: 4px;
+}
+
+.actions {
+  margin-top: auto;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.checkbox input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.danger {
+  background: var(--color-danger);
+}
+
+.status {
+  color: var(--color-text-sub);
+  text-align: center;
+  font-size: 14px;
+}
+
+.status:not(:empty) {
+  margin-top: 10px;
+}
