@@ -234,8 +234,8 @@
   padding: 0 16px 0 14px;
   border: 1px solid var(--r-row-border);
   border-radius: 16px;
-  background: var(--r-row);
-  color: var(--r-text);
+  background: var(--color-surface);
+  color: var(--color-text);
   text-align: left;
   display: flex;
   align-items: center;
@@ -259,6 +259,12 @@
   line-height: 1;
 }
 
+.customIcon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .rowLabel {
   flex: 1;
   min-width: 0;
@@ -275,15 +281,19 @@
   padding-right: 48px;
 }
 
-/* 완료한 루틴: 어둡게 칠하고 노란 체크 */
-.done {
-  border-color: var(--r-done-border);
-  background: var(--r-done);
-  color: var(--r-done-text);
+.reorderable {
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.done .emoji {
-  opacity: 0.55;
+.item[data-dragging] {
+  transform: translateY(-2px);
+  z-index: 1;
+}
+
+/* 완료한 루틴: 기존 테두리 공간에 골드 표시 */
+.done {
+  border-color: #e8be79;
 }
 
 .check {
@@ -308,8 +318,95 @@
   transform: translateY(-50%);
 }
 
-.done + .remove {
-  color: var(--r-done-text);
+.rowStatus {
+  flex-shrink: 0;
+  color: var(--r-text-sub);
+  font-size: 12px;
+}
+
+.editingList .row.chosen {
+  border-color: #e8be79;
+}
+
+.editingList .rowStatus {
+  color: inherit;
+}
+
+.progress {
+  display: grid;
+  gap: 4px;
+  margin-block-start: 2px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid;
+  font-size: 12px;
+  color: var(--r-text-sub);
+}
+
+.wake .progress {
+  border-block-start-color: rgba(48, 60, 101, 0.15);
+}
+
+.bed .progress {
+  border-block-start-color: rgba(255, 255, 255, 0.18);
+}
+
+.progressHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+
+.routineTitle {
+  margin: 0;
+  color: var(--r-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.progressCount {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  color: var(--r-text);
+}
+
+.wakeExecutionItem .done .emoji {
+  opacity: 1;
+}
+
+.completionButton {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 16px 16px 0;
+  background: transparent;
+  color: var(--color-text-sub);
+  display: grid;
+  place-items: center;
+}
+
+
+.emptyCheck {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.bed .row {
+  background: #303c65;
+  color: var(--color-on-primary);
+}
+
+.bed .editingList .remove {
+  color: var(--color-on-primary);
+}
+
+.bed .completionButton {
+  color: var(--color-on-primary);
 }
 
 /* ---------- 아래 고정 '오늘은 건너뛰기' ---------- */
@@ -329,6 +426,17 @@
   color: var(--r-text-sub);
   font-size: 15px;
   font-weight: 500;
+}
+
+.selectionAction {
+  width: 100%;
+}
+
+.selectionNote {
+  margin: 0 0 8px;
+  color: var(--r-text-sub);
+  font-size: 13px;
+  text-align: center;
 }
 
 /* ---------- 삭제 후 되돌리기 안내 ---------- */
@@ -405,6 +513,11 @@
 .submit:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.selectionSave {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 /* ---------- 루틴 안내 팝업: 토리가 말풍선으로 설명 ---------- */
@@ -556,6 +669,10 @@
 @media (max-height: 700px) {
   .page {
     gap: 10px;
+  }
+
+  .progress {
+    margin-block-start: 6px;
   }
 
   .heading .tori {

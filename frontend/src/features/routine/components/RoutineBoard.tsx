@@ -6,61 +6,281 @@
  * - 위에서부터: 뒤로 가기 / 왼쪽 인사(닉네임 연동) · 오른쪽 토리와 그 아래 '+ 직접 추가' / 루틴 목록 / 아래 고정 '오늘은 건너뛰기'
  *   인사 문구는 아래로 붙여서 제목 마지막 줄이 '+ 직접 추가'와 같은 높이
  * - 목록만 스크롤 (인사 문구와 아래 버튼은 고정)
- * - 직접 추가한 루틴은 목록 맨 위, 그 아래 추천 루틴
- * - 루틴을 누르면 토리가 방법을 알려 주는 팝업(RoutineGuideSheet) → 팝업을 닫으면 그 루틴은 완료 (어둡게 칠하고 노란 체크)
+ * - 기본 목록은 직접 추가한 루틴부터 표시하며, 선택한 루틴은 저장한 순서를 따름
+ * - 실행 화면에서는 오른쪽 버튼으로 완료를 전환하고 카드 본문에서 안내를 표시
  * - 직접 추가한 루틴은 오른쪽 ×로 삭제. 지우면 4초 동안 '되돌리기' 안내
  * - '오늘은 건너뛰기' → 메인 홈
  * - 값은 store/routine 에 저장 (취침/기상 따로, 완료 표시는 날짜가 바뀌면 초기화)
  */
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import StarSky from '../../../components/common/StarSky'
 import { ChevronLeftIcon } from '../../../components/common/icons'
-import { CUSTOM_EMOJI, RECOMMENDED_ROUTINES, ROUTINE_TORI, type Routine, type RoutineKind } from '../../../constants/routines'
+import { RECOMMENDED_ROUTINES, ROUTINE_TORI, type Routine, type RoutineKind } from '../../../constants/routines'
 import { ROUTES } from '../../../constants/routes'
-import { removeCustom, restoreRoutine, setDone, useRoutine, type RoutineState } from '../../../store/routine'
-import { useNickname } from '../../../store/nickname'
+import { getRoutine, setDone, useRoutine } from '../../../store/routine'
+import { saveRoutineOrder, saveRoutineSelection, useRoutineSelection, useRoutineSelectionKey, type RoutineSelection } from '../../../store/routineSelection'
+import { DEFAULT_NICKNAME, useStoredNickname } from '../../../store/nickname'
 import AddRoutineSheet from './AddRoutineSheet'
 import RoutineGuideSheet from './RoutineGuideSheet'
 import styles from './RoutineBoard.module.css'
 
 const UNDO_MS = 4000 // 삭제 후 '되돌리기'를 보여주는 시간
+const DRAG_HOLD_MS = 300
+const DRAG_SLOP = 6
+
+type CardGesture = {
+  id: string
+  input: 'pointer' | 'touch'
+  contactId: number
+  startX: number
+  startY: number
+  y: number
+  frame: number
+  timer: number
+  active: boolean
+}
+
+const completionCheck = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+)
 
 const COPY: Record<RoutineKind, { greeting: string; title: string }> = {
   bed: { greeting: '오늘 하루도 수고했어요', title: '포근한 밤을 준비해요' },
   wake: { greeting: '좋은 아침이에요', title: '상쾌한 아침을 열어요' },
 }
 
+function routineList(kind: RoutineKind, custom: Routine[]) {
+  return [...[...custom].reverse(), ...RECOMMENDED_ROUTINES[kind]]
+}
+
+function selectedRoutines(catalog: Routine[], selection: RoutineSelection) {
+  if (!selection.manualOrder) return catalog.filter(item => selection.selectedIds.includes(item.id))
+  const items = new Map(catalog.map(item => [item.id, item]))
+  return selection.selectedIds.flatMap(id => items.get(id) ?? [])
+}
+
 export default function RoutineBoard({ kind }: { kind: RoutineKind }) {
+  const location = useLocation()
+  const storageKey = useRoutineSelectionKey(kind)
+  return (
+    <RoutineSession
+      key={`${storageKey}:${location.key}`}
+      kind={kind}
+      storageKey={storageKey}
+      managing={location.state?.manageRoutines === true}
+    />
+  )
+}
+
+function RoutineSession({ kind, storageKey, managing }: {
+  kind: RoutineKind
+  storageKey: string
+  managing: boolean
+}) {
   const navigate = useNavigate()
-  const nickname = useNickname()
+  const nickname = useStoredNickname()
+  const displayName = nickname?.trim().replace(/님+$/, '') || DEFAULT_NICKNAME
   const routine = useRoutine(kind)
+  const selection = useRoutineSelection(storageKey, kind)
+  const selected = selectedRoutines(routineList(kind, selection.custom), selection)
+  // A running session keeps its list even if settings are saved in another tab.
+  const [running, setRunning] = useState(selected)
+  const [draft, setDraft] = useState<RoutineSelection | null>(() =>
+    selected.length ? null : { custom: selection.custom, selectedIds: [] })
+  const [saveError, setSaveError] = useState(false)
   const tori = ROUTINE_TORI[kind]
   const copy = COPY[kind]
   const [open, setOpen] = useState<Routine | null>(null)
   const [adding, setAdding] = useState(false)
 
-  // 직접 추가한 루틴(최근 것부터)을 맨 위에
-  const list = [...[...routine.custom].reverse(), ...RECOMMENDED_ROUTINES[kind]]
-  const customIds = new Set(routine.custom.map((r) => r.id))
+  const draftCatalog = draft ? routineList(kind, draft.custom) : []
+  const draftSelected = draft ? selectedRoutines(draftCatalog, draft) : []
+  let selectedIndex = 0
+  const list = draft
+    ? draftCatalog.map(item => draft.selectedIds.includes(item.id) ? draftSelected[selectedIndex++] : item)
+    : managing ? selected : running
+  const canReorder = !draft && list.length > 1
+  const listRef = useRef<HTMLUListElement>(null)
+  const drag = useRef<CardGesture | null>(null)
+  const suppressClick = useRef(false)
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  useEffect(() => {
+    const container = listRef.current
+    function trackTouch(event: TouchEvent) {
+      const current = drag.current
+      if (current?.input !== 'touch') return
+      const touch = Array.from(event.changedTouches).find(item => item.identifier === current.contactId)
+      if (!touch) return
+      if (current.active) {
+        // A non-passive listener lets active drags take over without blocking ordinary scrolling.
+        if (event.cancelable) event.preventDefault()
+        current.y = touch.clientY
+      } else if (Math.hypot(touch.clientX - current.startX, touch.clientY - current.startY) > DRAG_SLOP) {
+        window.clearTimeout(current.timer)
+        drag.current = null
+        suppressClick.current = true
+      }
+    }
+
+    container?.addEventListener('touchmove', trackTouch, { passive: false })
+    return () => {
+      container?.removeEventListener('touchmove', trackTouch)
+      if (drag.current) {
+        window.clearTimeout(drag.current.timer)
+        window.cancelAnimationFrame(drag.current.frame)
+        drag.current = null
+      }
+    }
+  }, [])
 
   // 직접 추가한 루틴 삭제 → 잠깐 '되돌리기' 안내
-  const [undo, setUndo] = useState<{ label: string; before: RoutineState } | null>(null)
+  const [undo, setUndo] = useState<{ item: Routine; index: number; selectedIndex: number } | null>(null)
   const undoTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(undoTimer.current), [])
 
-  const remove = (r: Routine) => {
-    const before = removeCustom(kind, r.id)
-    setUndo({ label: r.label, before })
+  function clearUndo() {
+    window.clearTimeout(undoTimer.current)
+    setUndo(null)
+  }
+
+  function remove(item: Routine) {
+    if (!draft) return
+    setUndo({ item, index: draft.custom.indexOf(item), selectedIndex: draft.selectedIds.indexOf(item.id) })
+    setDraft({
+      ...draft,
+      custom: draft.custom.filter(entry => entry.id !== item.id),
+      selectedIds: draft.selectedIds.filter(id => id !== item.id),
+    })
     window.clearTimeout(undoTimer.current)
     undoTimer.current = window.setTimeout(() => setUndo(null), UNDO_MS)
   }
 
-  const undoRemove = () => {
-    if (!undo) return
-    restoreRoutine(kind, undo.before)
-    window.clearTimeout(undoTimer.current)
-    setUndo(null)
+  function undoRemove() {
+    if (!undo || !draft) return
+    const custom = [...draft.custom]
+    custom.splice(undo.index, 0, undo.item)
+    const selectedIds = [...draft.selectedIds]
+    if (undo.selectedIndex !== -1) selectedIds.splice(undo.selectedIndex, 0, undo.item.id)
+    setDraft({ ...draft, custom, selectedIds })
+    clearUndo()
+  }
+
+  function add(label: string) {
+    if (!draft) return
+    const suffix = crypto.getRandomValues(new Uint32Array(4)).join('-')
+    const item = { id: `${kind}-custom-${suffix}`, label }
+    setDraft({ ...draft, custom: [...draft.custom, item] })
+  }
+
+  function closeDraft() {
+    setDraft(null)
+    setAdding(false)
+    setSaveError(false)
+    clearUndo()
+  }
+
+  function saveDraft() {
+    if (!draft?.selectedIds.length) return
+    const next = { ...draft, manualOrder: true as const }
+    if (!saveRoutineSelection(storageKey, kind, next)) {
+      setSaveError(true)
+      return
+    }
+    if (!managing) setRunning(selectedRoutines(draftCatalog, next))
+    closeDraft()
+  }
+
+  function selectItem(item: Routine) {
+    if (!draft) return
+    const ids = draft.selectedIds
+    setDraft({ ...draft, selectedIds: ids.includes(item.id) ? ids.filter(id => id !== item.id) : [...ids, item.id] })
+  }
+
+  function reorder(from: string, to: string) {
+    if (!canReorder || from === to) return
+    const next = [...list]
+    const fromIndex = next.findIndex(item => item.id === from)
+    const toIndex = next.findIndex(item => item.id === to)
+    if (fromIndex < 0 || toIndex < 0) return
+    const [item] = next.splice(fromIndex, 1)
+    next.splice(toIndex, 0, item)
+    if (!saveRoutineOrder(storageKey, kind, next.map(entry => entry.id))) {
+      setSaveError(true)
+      return
+    }
+    if (!managing) setRunning(next)
+    setSaveError(false)
+  }
+
+  function targetAt(y: number) {
+    const container = listRef.current
+    if (!container) return null
+    const bounds = container.getBoundingClientRect()
+    const position = Math.max(bounds.top, Math.min(y, bounds.bottom))
+    let target: string | null = null
+    let nearest = Infinity
+    for (const item of container.querySelectorAll<HTMLElement>('[data-reorder-id]')) {
+      const rect = item.getBoundingClientRect()
+      if (rect.bottom <= bounds.top || rect.top >= bounds.bottom) continue
+      const distance = Math.abs(rect.top + rect.height / 2 - position)
+      if (distance >= nearest) continue
+      nearest = distance
+      target = item.dataset.reorderId ?? null
+    }
+    return target
+  }
+
+  function activateDrag(current: CardGesture) {
+    if (drag.current !== current || current.active) return
+    current.active = true
+    suppressClick.current = true
+    setDraggingId(current.id)
+    function track() {
+      const container = listRef.current
+      if (!container || drag.current !== current) return
+      if (Math.abs(current.y - current.startY) > DRAG_SLOP) {
+        const { top, bottom } = container.getBoundingClientRect()
+        if (current.y < top + 28) container.scrollTop -= 8
+        else if (current.y > bottom - 28) container.scrollTop += 8
+      }
+      current.frame = window.requestAnimationFrame(track)
+    }
+
+    current.frame = window.requestAnimationFrame(track)
+  }
+
+  function beginGesture(id: string, input: CardGesture['input'], contactId: number, x: number, y: number) {
+    suppressClick.current = false
+    const current = { id, input, contactId, startX: x, startY: y, y, frame: 0, timer: 0, active: false }
+    drag.current = current
+    if (input === 'touch') current.timer = window.setTimeout(() => activateDrag(current), DRAG_HOLD_MS)
+  }
+
+  function startPointer(event: PointerEvent<HTMLButtonElement>, id: string) {
+    if (event.pointerType === 'touch' || event.button !== 0 || drag.current) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    beginGesture(id, 'pointer', event.pointerId, event.clientX, event.clientY)
+  }
+
+  function stopDrag() {
+    if (!drag.current) return
+    window.clearTimeout(drag.current.timer)
+    window.cancelAnimationFrame(drag.current.frame)
+    drag.current = null
+    setDraggingId(null)
+  }
+
+  function finishDrag(current: CardGesture, y: number) {
+    const target = current.active && Math.abs(y - current.startY) > DRAG_SLOP ? targetAt(y) : null
+    stopDrag()
+    if (target) reorder(current.id, target)
+  }
+
+  function toggleCompletion(id: string) {
+    setDone(kind, id, !getRoutine(kind).done.ids.includes(id))
   }
 
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.HOME))
@@ -86,7 +306,7 @@ export default function RoutineBoard({ kind }: { kind: RoutineKind }) {
       <header className={styles.heading}>
         <div className={styles.headingText}>
           <span className={styles.greeting}>
-            {copy.greeting}, {nickname}님
+            {copy.greeting}, {displayName}님
           </span>
           <h1 className={styles.title}>
             {tori.name}와 함께
@@ -96,39 +316,111 @@ export default function RoutineBoard({ kind }: { kind: RoutineKind }) {
         </div>
         <div className={styles.toriColumn}>
           <img src={tori.image} alt="" className={styles.tori} />
-          <button type="button" className={styles.addButton} onClick={() => setAdding(true)}>
-            + 직접 추가
-          </button>
+          {draft && (
+            <button type="button" className={styles.addButton} onClick={() => setAdding(true)}>
+              + 직접 추가
+            </button>
+          )}
         </div>
       </header>
 
-      <section className={styles.listArea} aria-label="오늘의 루틴">
-
-        <ul className={styles.list}>
+      <section className={styles.listArea} aria-label={draft ? '선택 가능한 루틴' : managing ? '선택한 루틴' : '오늘의 루틴'}>
+        {!draft && (
+          <div className={styles.progress}>
+            <div className={styles.progressHeading}>
+              <h2 className={styles.routineTitle}>{displayName}님의 {kind === 'bed' ? '취침' : '기상'} 루틴</h2>
+              <span className={styles.progressCount} role="status">
+                {list.filter(item => routine.done.ids.includes(item.id)).length}/{list.length} 완료
+              </span>
+            </div>
+            <span>루틴을 마쳤다면 오른쪽 ○를 눌러주세요.</span>
+          </div>
+        )}
+        <ul ref={listRef} className={`${styles.list} ${draft ? styles.editingList : ''}`}>
           {list.map((r) => {
-            const done = routine.done.ids.includes(r.id)
-            const isCustom = customIds.has(r.id)
+            const done = !draft && routine.done.ids.includes(r.id)
+            const chosen = draft?.selectedIds.includes(r.id) ?? false
+            const isCustom = !RECOMMENDED_ROUTINES[kind].some(item => item.id === r.id)
             return (
-              <li key={r.id} className={styles.item}>
+              <li
+                key={r.id}
+                className={styles.item}
+                data-reorder-id={canReorder ? r.id : undefined}
+                data-dragging={draggingId === r.id ? true : undefined}
+              >
                 <button
                   type="button"
-                  className={`${styles.row} ${done ? styles.done : ''} ${isCustom ? styles.withRemove : ''}`}
-                  onClick={() => setOpen(r)}
+                  aria-pressed={draft ? chosen : undefined}
+                  onClick={event => {
+                    if (canReorder && suppressClick.current && event.detail !== 0) {
+                      suppressClick.current = false
+                      return
+                    }
+                    if (draft) selectItem(r)
+                    else setOpen(r)
+                  }}
+                  {...(canReorder ? {
+                    onPointerDown: event => startPointer(event, r.id),
+                    onPointerMove: event => {
+                      const current = drag.current
+                      if (current?.input !== 'pointer' || current.contactId !== event.pointerId) return
+                      current.y = event.clientY
+                      if (Math.hypot(event.clientX - current.startX, event.clientY - current.startY) > DRAG_SLOP) activateDrag(current)
+                    },
+                    onPointerUp: event => {
+                      const current = drag.current
+                      if (current?.input === 'pointer' && current.contactId === event.pointerId) finishDrag(current, event.clientY)
+                    },
+                    onLostPointerCapture: event => {
+                      if (drag.current?.input === 'pointer' && drag.current.contactId === event.pointerId) stopDrag()
+                    },
+                    onTouchStart: event => {
+                      const touch = event.changedTouches[0]
+                      if (touch && !drag.current) beginGesture(r.id, 'touch', touch.identifier, touch.clientX, touch.clientY)
+                    },
+                    onTouchEnd: event => {
+                      const current = drag.current
+                      if (current?.input !== 'touch') return
+                      const touch = Array.from(event.changedTouches).find(item => item.identifier === current.contactId)
+                      if (!touch) return
+                      if (current.active && event.cancelable) event.preventDefault()
+                      finishDrag(current, touch.clientY)
+                    },
+                    onTouchCancel: () => {
+                      if (drag.current?.input === 'touch') stopDrag()
+                    },
+                    onContextMenu: event => event.preventDefault(),
+                    onDragStart: event => event.preventDefault(),
+                    onKeyDown: event => {
+                      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                      event.preventDefault()
+                      const index = list.findIndex(item => item.id === r.id)
+                      const target = list[index + (event.key === 'ArrowUp' ? -1 : 1)]
+                      if (target) reorder(r.id, target.id)
+                    },
+                  } satisfies ButtonHTMLAttributes<HTMLButtonElement> : {})}
+                  className={`${styles.row} ${done ? styles.done : ''} ${chosen ? styles.chosen : ''} ${isCustom || !draft ? styles.withRemove : ''} ${canReorder ? styles.reorderable : ''}`}
                 >
                   <span className={styles.emoji} aria-hidden="true">
-                    {r.emoji ?? CUSTOM_EMOJI[kind]}
+                    {isCustom ? <img className={styles.customIcon} src={tori.image} alt="" /> : r.emoji}
                   </span>
                   <span className={styles.rowLabel}>{r.label}</span>
-                  {done && (
-                    <span className={styles.check}>
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M5 12.5l4.5 4.5L19 7.5" />
-                      </svg>
-                      <span className="sr-only">완료</span>
-                    </span>
-                  )}
+                  {chosen && <span className={styles.rowStatus}>선택됨</span>}
                 </button>
-                {isCustom && (
+                {!draft && (
+                  <button
+                    type="button"
+                    className={styles.completionButton}
+                    aria-label={`${r.label} 실천 완료`}
+                    aria-pressed={done}
+                    onClick={() => {
+                      if (!drag.current?.active) toggleCompletion(r.id)
+                    }}
+                  >
+                    {done ? <span className={styles.check}>{completionCheck}</span> : <span className={styles.emptyCheck} aria-hidden="true" />}
+                  </button>
+                )}
+                {draft && isCustom && (
                   <button type="button" aria-label={`${r.label} 삭제`} className={styles.remove} onClick={() => remove(r)}>
                     <span aria-hidden="true">×</span>
                   </button>
@@ -140,14 +432,34 @@ export default function RoutineBoard({ kind }: { kind: RoutineKind }) {
       </section>
 
       <div className={styles.footer}>
-        <button type="button" className={styles.skip} onClick={() => navigate(ROUTES.HOME)}>
-          오늘은 건너뛰기
-        </button>
+        {saveError && <p className={styles.selectionNote} role="alert">루틴을 저장하지 못했어요. 다시 시도해 주세요.</p>}
+        {draft && (
+          <>
+            <p className={styles.selectionNote}>실천할 루틴을 1개 이상 선택해 주세요. 3개를 권장해요.</p>
+            <button type="button" className={`${styles.submit} ${styles.selectionAction} ${styles.selectionSave}`} disabled={!draft.selectedIds.length} onClick={saveDraft}>
+              선택한 루틴 저장
+            </button>
+            {managing && <button type="button" className={styles.skip} onClick={closeDraft}>변경 취소</button>}
+          </>
+        )}
+        {managing && !draft && (
+          <button type="button" className={`${styles.submit} ${styles.selectionAction}`} onClick={() => {
+            stopDrag()
+            setDraft({ ...selection, selectedIds: selected.map(item => item.id) })
+          }}>
+            루틴 변경
+          </button>
+        )}
+        {!managing && (
+          <button type="button" className={styles.skip} onClick={() => navigate(ROUTES.HOME)}>
+            오늘은 건너뛰기
+          </button>
+        )}
       </div>
 
       {undo && (
         <div className={styles.toast} role="status">
-          <span className={styles.toastText}>‘{undo.label}’ 삭제했어요</span>
+          <span className={styles.toastText}>‘{undo.item.label}’ 삭제했어요</span>
           <button type="button" className={styles.toastUndo} onClick={undoRemove}>
             되돌리기
           </button>
@@ -158,13 +470,11 @@ export default function RoutineBoard({ kind }: { kind: RoutineKind }) {
         <RoutineGuideSheet
           kind={kind}
           routine={open}
-          onClose={() => {
-            setDone(kind, open.id, true)
-            setOpen(null)
-          }}
+          nickname={nickname?.trim() ? nickname : `${displayName}님`}
+          onClose={() => setOpen(null)}
         />
       )}
-      {adding && <AddRoutineSheet kind={kind} custom={routine.custom} onRemove={remove} onClose={() => setAdding(false)} />}
+      {adding && draft && <AddRoutineSheet kind={kind} custom={draft.custom} onAdd={add} onRemove={remove} onClose={() => setAdding(false)} />}
     </main>
   )
 }

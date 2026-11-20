@@ -102,8 +102,8 @@ export default function SettingsPage() {
     {
       title: '루틴',
       rows: [
-        { kind: 'link', label: '취침 전 루틴', onClick: () => navigate(ROUTES.ROUTINE_BED) },
-        { kind: 'link', label: '기상 루틴', onClick: () => navigate(ROUTES.ROUTINE_WAKE) },
+        { kind: 'link', label: '취침 전 루틴', onClick: () => navigate(ROUTES.ROUTINE_BED, { state: { manageRoutines: true } }) },
+        { kind: 'link', label: '기상 루틴', onClick: () => navigate(ROUTES.ROUTINE_WAKE, { state: { manageRoutines: true } }) },
       ],
     },
     ...(SHOW_TEST_MENU

@@ -6,33 +6,78 @@
  * - TODO: 상태관리 라이브러리·서버 사용자 정보 연결 후 교체
  */
 import { useSyncExternalStore } from 'react'
+import { getAccessToken } from '../features/auth/tokenStorage'
 
 const STORAGE_KEY = 'onbam.nickname'
-const DEFAULT_NICKNAME = '몽글이'
+export const DEFAULT_NICKNAME = '몽글이'
 const listeners = new Set<() => void>()
 
-export function getNickname(): string {
+function nicknameProfileId(token = getAccessToken()): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY) || DEFAULT_NICKNAME
+    const payload = token?.split('.')[1]
+    if (!payload) return null
+    const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof sub === 'string' && /^\d+$/.test(sub) ? sub : null
   } catch {
-    return DEFAULT_NICKNAME
+    return null
   }
+}
+
+function nicknameKey() {
+  const token = getAccessToken()
+  if (!token) return STORAGE_KEY
+  const id = nicknameProfileId(token)
+  return id ? `${STORAGE_KEY}.${id}` : null
+}
+
+function getStoredNickname(): string | null {
+  try {
+    const key = nicknameKey()
+    return key && localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+export function getNickname(): string {
+  return getStoredNickname() || DEFAULT_NICKNAME
 }
 
 export function setNickname(nickname: string) {
   try {
-    localStorage.setItem(STORAGE_KEY, nickname)
+    const key = nicknameKey()
+    if (key) localStorage.setItem(key, nickname)
   } catch {
     // 저장이 막혀 있어도 앱은 그대로 동작
   }
   listeners.forEach((l) => l())
 }
 
+export function initializeNickname(nickname: string) {
+  try {
+    const key = nicknameKey()
+    if (key && key !== STORAGE_KEY && !localStorage.getItem(key) && nickname?.trim()) {
+      localStorage.setItem(key, nickname.trim())
+    }
+  } catch {
+    // The default name remains available when storage is blocked.
+  }
+  listeners.forEach(listener => listener())
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener)
-  return () => listeners.delete(listener)
+  window.addEventListener('storage', listener)
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('storage', listener)
+  }
 }
 
 export function useNickname() {
   return useSyncExternalStore(subscribe, getNickname)
+}
+
+export function useStoredNickname() {
+  return useSyncExternalStore(subscribe, getStoredNickname)
 }

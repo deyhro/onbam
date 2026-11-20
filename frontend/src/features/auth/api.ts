@@ -5,6 +5,7 @@
  */
 import { apiRequest } from '../../api/client'
 import { KakaoLogin } from '../../native/kakaoLogin'
+import { initializeNickname } from '../../store/nickname'
 import { getGoogleIdToken } from './googleLogin'
 import { saveAccessToken } from './tokenStorage'
 
@@ -24,6 +25,7 @@ export async function loginWithGoogle(): Promise<AuthResponse> {
     body: JSON.stringify({ idToken }),
   })
   saveAccessToken(auth.accessToken)
+  initializeNickname(auth.nick)
   return auth
 }
 
