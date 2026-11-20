@@ -31,10 +31,7 @@ public class RestSessionEntity {
     @JoinColumn(name = "sleep_id", nullable = false)
     private SleepRecordEntity sleepRecord;
 
-    // 휴식 시작 계기
-    @Column(name = "start_trigger", length = 20, nullable = false)
-    private String startTrigger;
-
+    
     // 재생 소리 종류
     @Column(name = "noise_type", length = 20, nullable = false)
     private String noiseType;
@@ -47,10 +44,6 @@ public class RestSessionEntity {
     // 휴식 종료 시각
     @Column(name = "ended_at")
     private LocalDateTime endedAt;
-
-    // 휴식 종료 사유
-    @Column(name = "end_reason", length = 20)
-    private String endReason;
 
     // 기본 생성자
     protected RestSessionEntity() {
