@@ -1,11 +1,11 @@
 /**
  * [pages/my] 11. 마이페이지 – 설정 화면
  * - 디자인 시트 "app 9 · 마이페이지 – 설정" 기준
- * - 대화 / 수면 / 루틴 / 앱·계정 4개 묶음. 토글 항목, 이동 항목(›), 음량 슬라이더로 구성
+ * - 대화 / 수면 / 루틴 / 앱·계정 4개 묶음. 토글 항목, 이동 항목(›)으로 구성
  * - '내 밤토리' → 밤토리 4종 선택 팝업(BamtoriSheet), '닉네임' → 닉네임 변경 팝업(NicknameSheet)
  * - '수면 시간 설정' → 통합 시간 설정 팝업(SleepTimeSheet). 저장하면 store/sleepPlan
  *   (취침 30분 전이 되면 취침 전 루틴 화면이 자동으로 뜸)
- * - '백색소음' → 백색소음 선택 팝업(WhiteNoiseSheet), '음량' → 백색소음 음량 (0~100)
+ * - '수면 사운드' → 사운드 및 자동 종료 타이머 선택 팝업(WhiteNoiseSheet)
  * - '취침 전 루틴' / '기상 루틴' → 각 루틴 화면
  * - '화면 테스트 (임시)' → 1분 뒤 실제 알람 / 1분 뒤 취침 알림 / 기상 알람 화면만 보기 (앱에서 흐름 확인용, SHOW_TEST_MENU)
  * - '기상 알람' 토글 → 켜면 매일 기상 시간에 잠금 화면 위로 알람 (휴대폰 앱에서만, store/wakeAlarm)
@@ -15,7 +15,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from '../../components/common/icons'
+import { ChevronLeftIcon, ChevronRightIcon } from '../../components/common/icons'
 import Toggle from '../../components/common/Toggle'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
@@ -26,8 +26,6 @@ import { logout as logoutAccount } from '../../features/auth/api'
 import { loadSettingsFromServer, syncNickname, syncSettings } from '../../features/settings/api'
 import WhiteNoiseSheet from '../../features/settings/components/WhiteNoiseSheet'
 import { getWhiteNoise, saveWhiteNoise } from '../../features/settings/whiteNoise'
-import { getSoundVolume, setSoundVolume, playSleepSound, pauseSleepSound, resumeSleepSound, useSleepSoundState } from '../../features/settings/sleepSoundAudio'
-import SleepSoundTimerSheet from '../../features/settings/components/SleepSoundTimerSheet'
 import { getSoundTimer, saveSoundTimer, SOUND_TIMERS } from '../../features/settings/sleepSoundTimer'
 import { setBamtori, useBamtori } from '../../store/bamtori'
 import { getBedAlert, setBedAlert } from '../../store/bedAlert'
@@ -43,13 +41,11 @@ import styles from './My.module.css'
 const SHOW_TEST_MENU = true
 
 type ToggleKey = 'bedAlert' | 'wakeAlarm'
-type Popup = 'bamtori' | 'nickname' | 'noise' | 'time' | 'soundTimer' | null
+type Popup = 'bamtori' | 'nickname' | 'noise' | 'time' | null
 
 type Row =
   | { kind: 'toggle'; label: string; sub?: string; toggle: ToggleKey }
   | { kind: 'link'; label: string; sub?: string; value?: string; onClick?: () => void }
-  | { kind: 'volume'; label: string }
-  | { kind: 'sound'; label: string; sub: string }
 
 export default function SettingsPage() {
   const navigate = useNavigate()
@@ -64,9 +60,8 @@ export default function SettingsPage() {
     ? '요일별 수면 시간 설정됨'
     : `취침 ${formatClockKo(bed)} · 기상 ${formatClockKo(wake)}`
   const [noise, setNoise] = useState(getWhiteNoise)
-  const [volume, setVolume] = useState(getSoundVolume)
   const [soundTimer, setSoundTimer] = useState(getSoundTimer)
-  const playback = useSleepSoundState()
+  const timerLabel = SOUND_TIMERS.find((item) => item.minutes === soundTimer)?.label
   const [popup, setPopup] = useState<Popup>(null)
   const [on, setOn] = useState<Record<ToggleKey, boolean>>({
     bedAlert: getBedAlert(), // store/bedAlert (켜면 매일 취침 30분 전 상태바 알림)
@@ -85,7 +80,6 @@ export default function SettingsPage() {
     let cancelled = false
     void loadSettingsFromServer().then((settings) => {
       if (cancelled || !settings) return
-      setVolume(getSoundVolume())
       setOn({ bedAlert: getBedAlert(), wakeAlarm: getWakeAlarmOn() })
     })
     return () => {
@@ -113,9 +107,7 @@ export default function SettingsPage() {
         { kind: 'link', label: '수면 시간 설정', sub: sleepTimeSummary, onClick: () => setPopup('time') },
         { kind: 'toggle', label: '취침 준비 알림', sub: '취침 30분 전에 알려드려요', toggle: 'bedAlert' },
         { kind: 'toggle', label: '기상 알람', toggle: 'wakeAlarm' },
-        { kind: 'sound', label: '수면 사운드', sub: '수면모드에서 틀어 줄 소리' },
-        { kind: 'volume', label: '음량' },
-        { kind: 'link', label: '자동 종료 타이머', sub: '설정한 시간이 지나면 소리가 꺼져요', value: SOUND_TIMERS.find((item) => item.minutes === soundTimer)?.summary, onClick: () => setPopup('soundTimer') },
+        { kind: 'link', label: '수면 사운드', sub: `${noise === '끄기' ? '사용 안 함' : noise} · ${timerLabel}`, onClick: () => setPopup('noise') },
       ],
     },
     {
@@ -183,30 +175,6 @@ export default function SettingsPage() {
             <span className={styles.sectionTitle}>{sec.title}</span>
             <div className={styles.sectionBox}>
               {sec.rows.map((row) => {
-                if (row.kind === 'sound') {
-                  const active = playback.sound === noise
-                  const playing = active && playback.status === 'playing'
-                  return <div key={row.label} className={styles.row}>
-                    <button type="button" className={styles.soundChoice} onClick={() => setPopup('noise')}>
-                      <div className={styles.rowText}>
-                        <span className={styles.rowLabel}>{row.label}</span>
-                        <span className={styles.rowSub}>{row.sub}</span>
-                      </div>
-                      <span className={`${styles.rowValue} ${styles.soundName}`} title={noise}>{noise === '끄기' ? '사용 안 함' : noise}</span>
-                      <ChevronRightIcon size={16} className={styles.rowArrow} />
-                    </button>
-                    <button type="button" className={styles.soundPlay}
-                      disabled={noise === '끄기' || Boolean(playback.previewSound) || playback.status === 'loading'}
-                      aria-label={playing ? '수면 사운드 일시정지' : '선택한 수면 사운드 재생'}
-                      onClick={() => {
-                        if (playing) void pauseSleepSound()
-                        else if (active && playback.status === 'paused') void resumeSleepSound()
-                        else void playSleepSound(noise)
-                      }}>
-                      {playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
-                    </button>
-                  </div>
-                }
                 if (row.kind === 'toggle') {
                   return (
                     <div key={row.label} className={styles.row}>
@@ -215,34 +183,6 @@ export default function SettingsPage() {
                         {row.sub && <span className={styles.rowSub}>{row.sub}</span>}
                       </div>
                       <Toggle label={row.label} checked={on[row.toggle]} onChange={(v) => change(row.toggle, v)} />
-                    </div>
-                  )
-                }
-                if (row.kind === 'volume') {
-                  const disabled = noise === '끄기'
-                  return (
-                    <div key={row.label} className={styles.row}>
-                      <label htmlFor="noiseVolume" className={styles.rowLabel}>
-                        {row.label}
-                      </label>
-                      <input
-                        id="noiseVolume"
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={volume}
-                        disabled={disabled}
-                        className={styles.volume}
-                        onChange={(e) => {
-                          const next = Number(e.target.value)
-                          setVolume(next)
-                          setSoundVolume(next)
-                          syncSettings() // 움직임이 멈추면 한 번만 서버에 저장
-                        }}
-                      />
-                      <span className={styles.rowValue} aria-hidden="true">
-                        {volume}
-                      </span>
                     </div>
                   )
                 }
@@ -300,24 +240,16 @@ export default function SettingsPage() {
           }}
         />
       )}
-      {popup === 'soundTimer' && (
-        <SleepSoundTimerSheet
-          value={soundTimer}
-          onClose={() => setPopup(null)}
-          onSave={(minutes) => {
-            saveSoundTimer(minutes)
-            setSoundTimer(minutes)
-            setPopup(null)
-          }}
-        />
-      )}
       {popup === 'noise' && (
         <WhiteNoiseSheet
           value={noise}
+          timer={soundTimer}
           onClose={() => setPopup(null)}
-          onSave={(n) => {
+          onSave={(n, minutes) => {
             saveWhiteNoise(n)
+            saveSoundTimer(minutes)
             setNoise(n)
+            setSoundTimer(minutes)
             setPopup(null)
           }}
         />

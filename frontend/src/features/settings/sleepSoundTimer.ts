@@ -1,9 +1,9 @@
 export const SOUND_TIMERS = [
-  { minutes: 15, label: '15분 후 종료', summary: '15분 후' },
-  { minutes: 30, label: '30분 후 종료', summary: '30분 후' },
-  { minutes: 60, label: '1시간 후 종료', summary: '1시간 후' },
-  { minutes: 120, label: '2시간 후 종료', summary: '2시간 후' },
-  { minutes: 0, label: '자동 종료 안 함', summary: '자동 종료 안 함' },
+  { minutes: 15, label: '15분 후 종료', summary: '15분' },
+  { minutes: 30, label: '30분 후 종료', summary: '30분' },
+  { minutes: 60, label: '1시간 후 종료', summary: '1시간' },
+  { minutes: 120, label: '2시간 후 종료', summary: '2시간' },
+  { minutes: 0, label: '자동 종료 안 함', summary: '자동 종료하지 않기' },
 ] as const
 
 export type SoundTimer = (typeof SOUND_TIMERS)[number]['minutes']

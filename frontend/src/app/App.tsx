@@ -36,7 +36,6 @@ import WakeAlarmPage from '../pages/sleep/WakeAlarmPage'
 import BedRoutinePage from '../pages/routine/BedRoutinePage'
 import WakeRoutinePage from '../pages/routine/WakeRoutinePage'
 import SplashPage from '../pages/splash/SplashPage'
-import SleepSoundPlayer from '../features/settings/components/SleepSoundPlayer'
 
 // 개발용 페이지 목록에 보이는 화면들 (위에서부터 실제 앱 흐름 순서)
 const pages = [
@@ -89,7 +88,6 @@ function App() {
       <BedtimeRoutineWatcher />
       <BedtimeNotification />
       <WakeAlarmSync />
-      <SleepSoundPlayer>
       <Routes>
         <Route path="/" element={<Navigate to={ROUTES.SPLASH} replace />} />
         <Route path={ROUTES.PAGE_LIST} element={<PageList />} />
@@ -116,7 +114,6 @@ function App() {
         <Route path={ROUTES.ROUTINE_WAKE} element={<WakeRoutinePage />} />
 
       </Routes>
-      </SleepSoundPlayer>
     </BrowserRouter>
   )
 }

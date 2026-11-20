@@ -260,91 +260,67 @@
 }
 
 .previewCard {
-  position: relative;
-  height: 44px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 4px 0 10px;
   border-radius: 14px;
   background: var(--color-soft);
-  color: var(--color-text);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.previewRow {
+  color: var(--color-text-sub);
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
 }
 
-.previewRow > svg {
+.previewCard > svg {
   flex-shrink: 0;
 }
 
-.previewText {
+.previewTitle {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-}
-
-.previewTitle {
-  display: block;
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
-}
-
-.previewSubtitle {
-  font-size: 11px;
-  font-weight: 400;
-  white-space: nowrap;
-  color: var(--color-text-sub);
 }
 
 .previewControl {
   flex-shrink: 0;
   min-width: 44px;
-  height: 44px;
-  padding: 0;
+  height: 100%;
+  padding: 0 6px;
   border: none;
   background: transparent;
-  color: var(--color-primary);
+  color: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
 }
 
 .previewControl:disabled {
   opacity: 0.4;
 }
 
-.previewProgress {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 0;
-  appearance: none;
-  width: calc(100% - 24px);
-  height: 2px;
-  border: none;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--color-border-strong);
-  color: var(--color-primary);
+.soundTimer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text);
 }
 
-.previewProgress::-webkit-progress-bar {
-  background: var(--color-border-strong);
-}
-
-.previewProgress::-webkit-progress-value {
-  background: var(--color-primary);
-}
-
-.previewProgress::-moz-progress-bar {
-  background: var(--color-primary);
+.soundTimer select {
+  max-width: 58%;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-soft);
+  color: inherit;
+  font: inherit;
 }

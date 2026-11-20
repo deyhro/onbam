@@ -293,56 +293,6 @@
   color: var(--color-text-faint);
 }
 
-.soundChoice {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-}
-
-.soundName {
-  min-width: 0;
-  max-width: 40%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.soundPlay {
-  flex-shrink: 0;
-  width: 32px;
-  height: 40px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.soundPlay:disabled {
-  opacity: 0.4;
-}
-
-/* 백색소음 음량 슬라이더 */
-.volume {
-  flex: 1;
-  min-width: 0;
-  margin: 0 4px 0 12px;
-  accent-color: var(--color-primary);
-}
-
-.volume:disabled {
-  opacity: 0.4;
-}
-
 /* ---------- 세로가 짧은 기종 (예: 360×640): 설정 항목이 스크롤 없이 한 화면에 들어오도록 ---------- */
 @media (max-height: 700px) {
   .settingsPage {

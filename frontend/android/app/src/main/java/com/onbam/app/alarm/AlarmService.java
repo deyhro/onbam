@@ -1,5 +1,7 @@
 package com.onbam.app.alarm;
 
+import com.onbam.app.sound.SleepSoundService;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -83,6 +85,7 @@ public class AlarmService extends Service {
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "onbam:wakeAlarm");
         wakeLock.acquire(AUTO_STOP_MS + 5_000L);
 
+        SleepSoundService.stopCurrent();
         playSound();
         vibrate();
 

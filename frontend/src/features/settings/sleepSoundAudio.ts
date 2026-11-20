@@ -88,9 +88,9 @@ function applyVolume() {
   gain.gain.cancelScheduledValues(now)
   const left = session ? remaining(session) : null
   const fade = session && !session.preview && left !== null ? Math.min(1, left / 20_000) : 1
-  gain.gain.setValueAtTime(volume / 100 * fade, now)
+  gain.gain.setValueAtTime((volume || 40) / 100 * fade, now)
   if (session?.status === 'playing' && !session.preview && left !== null) {
-    if (left > 20_000) gain.gain.setValueAtTime(volume / 100, now + (left - 20_000) / 1000)
+    if (left > 20_000) gain.gain.setValueAtTime((volume || 40) / 100, now + (left - 20_000) / 1000)
     gain.gain.linearRampToValueAtTime(0, now + left / 1000)
   }
 }
@@ -135,7 +135,7 @@ export function setSoundVolume(next: number) {
   if (!Number.isFinite(next)) return
   volume = Math.max(0, Math.min(100, next))
   applyVolume()
-  if (usesNativeSleepSound()) void nativeSleepSound.setVolume({ volume }).catch(console.warn)
+  if (usesNativeSleepSound()) void nativeSleepSound.setVolume({ volume: volume || 40 }).catch(console.warn)
   try { localStorage.setItem(VOLUME_KEY, String(volume)) } catch { /* Playback remains available. */ }
 }
 
@@ -152,10 +152,12 @@ export function stopSleepSound() {
   } else mediaSession()
 }
 
-async function startWeb(next: WebSession, restoring = false) {
+const getContextState = () => context?.state
+
+async function startWeb(next: WebSession, autoplay = false) {
   const ticket = ++request
   releaseWebSource()
-  session = { ...next, status: restoring ? 'paused' : 'loading' }
+  session = { ...next, status: 'loading' }
   publishWeb()
   try {
     context ??= new AudioContext()
@@ -165,7 +167,20 @@ async function startWeb(next: WebSession, restoring = false) {
     }
     getSoundVolume()
     // Resume before fetching to retain mobile user activation.
-    await context.resume()
+    const activation = context.resume()
+    if (autoplay && getContextState() !== 'running') {
+      // Browsers may leave resume() pending until the next user gesture.
+      let deadline: ReturnType<typeof setTimeout> | undefined
+      try {
+        await Promise.race([activation, new Promise<void>(resolve => { deadline = setTimeout(resolve, 500) })])
+      } finally {
+        clearTimeout(deadline)
+      }
+      if (getContextState() !== 'running') {
+        if (ticket === request) finishWeb()
+        return
+      }
+    } else await activation
     if (ticket !== request) return
     const file = SOUND_FILES[next.sound]
     let buffer = buffers.get(file)
@@ -239,7 +254,7 @@ async function startNative(sound: Sound, preview: boolean) {
   publish(preview ? { ...snapshot, status: snapshot.sound ? 'paused' : 'stopped', previewSound: sound, previewStatus: 'loading', previewRemainingMs: 10_000 }
     : { sound, status: 'loading', remainingMs: minutes ? minutes * 60_000 : null, previewSound: null, previewStatus: 'stopped', previewRemainingMs: 0 })
   try {
-    const options = { file: SOUND_FILES[sound], title: sound, volume: getSoundVolume(),
+    const options = { file: SOUND_FILES[sound], title: sound, volume: getSoundVolume() || 40,
       durationMs: preview ? 10_000 : minutes ? minutes * 60_000 : null, commandId }
     if (preview) await nativeSleepSound.preview(options)
     else await nativeSleepSound.play(options)
@@ -250,12 +265,12 @@ async function startNative(sound: Sound, preview: boolean) {
   }
 }
 
-export async function playSleepSound(sound: WhiteNoise) {
+export async function playSleepSound(sound: WhiteNoise, autoplay = false) {
   if (sound === '끄기') { stopSleepSound(); return }
   if (usesNativeSleepSound()) { await startNative(sound, false); return }
   savedSession = undefined
   const minutes = getSoundTimer()
-  await startWeb(freshSession(sound, minutes ? minutes * 60_000 : null))
+  await startWeb(freshSession(sound, minutes ? minutes * 60_000 : null), autoplay)
 }
 
 export async function pauseSleepSound() {
@@ -271,15 +286,14 @@ export async function resumeSleepSound() {
   if (usesNativeSleepSound()) {
     await nativeSleepSound.resume().catch(console.warn)
     await syncSleepSoundState()
-  } else if (session?.status === 'paused') await startWeb({ ...session, status: 'playing' }, true)
+  } else if (session?.status === 'paused') await startWeb({ ...session, status: 'playing' })
 }
 
 export async function previewSleepSound(sound: Sound) {
   if (usesNativeSleepSound()) { await startNative(sound, true); return }
   if (!session?.preview) {
-    const status = session?.status
     pauseWeb()
-    savedSession = session ? { ...session, status: status === 'paused' ? 'paused' : 'playing' } : undefined
+    savedSession = session
   }
   await startWeb(freshSession(sound, 10_000, true))
 }
@@ -307,6 +321,7 @@ export function stopSleepSoundPreview() {
     if (!snapshot.previewSound) return
     request += 1
     expectedNativeCommand = undefined
+    publish({ ...snapshot, previewSound: null, previewStatus: 'stopped', previewRemainingMs: 0 })
     void nativeSleepSound.stopPreview().then(() => syncSleepSoundState()).catch(console.warn)
     return
   }
@@ -315,9 +330,9 @@ export function stopSleepSoundPreview() {
   releaseWebSource()
   const restore = savedSession
   savedSession = undefined
-  session = undefined
-  if (restore) void startWeb(restore, true)
-  else { mediaSession(); publish(STOPPED) }
+  session = restore
+  mediaSession()
+  publishWeb()
 }
 
 export async function syncSleepSoundState() {
