@@ -19,7 +19,6 @@ import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from '../../co
 import Toggle from '../../components/common/Toggle'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
-import { clearAccessToken } from '../../features/auth/tokenStorage'
 import BamtoriSheet from '../../features/onboarding/components/BamtoriSheet'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import NicknameSheet from '../../features/settings/components/NicknameSheet'
@@ -81,9 +80,6 @@ export default function SettingsPage() {
     syncSettings() // 서버에도 저장 (PATCH /settings)
   }
 
-  // 로그아웃 : 토큰 삭제 → 기상 알람·취침 알림은 WakeAlarmSync / BedtimeNotification 이 자동 취소
-  const logout = () => {
-    clearAccessToken()
   // 화면에 들어오면 서버 설정을 받아 기기 값에 반영 (다른 폰에서 바꾼 설정도 보이도록)
   useEffect(() => {
     let cancelled = false
