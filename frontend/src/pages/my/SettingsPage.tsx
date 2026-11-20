@@ -19,6 +19,7 @@ import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from '../../co
 import Toggle from '../../components/common/Toggle'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
+import { clearAccessToken } from '../../features/auth/tokenStorage'
 import BamtoriSheet from '../../features/onboarding/components/BamtoriSheet'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import NicknameSheet from '../../features/settings/components/NicknameSheet'
@@ -77,8 +78,11 @@ export default function SettingsPage() {
     if (key === 'bedAlert') setBedAlert(next) // 알림 예약/취소는 features/routine/BedtimeNotification 이 처리
   }
 
-  // TODO: features/auth 의 로그아웃(토큰 삭제) 연결
-  const logout = () => navigate(ROUTES.LOGIN, { replace: true })
+  // 로그아웃 : 토큰 삭제 → 기상 알람·취침 알림은 WakeAlarmSync / BedtimeNotification 이 자동 취소
+  const logout = () => {
+    clearAccessToken()
+    navigate(ROUTES.LOGIN, { replace: true })
+  }
 
   const sections: { title: string; rows: Row[] }[] = [
     {
