@@ -27,6 +27,7 @@ type Props = {
   dim?: 'normal' | 'strong'
   showHandle?: boolean
   onClose?: () => void
+  onCloseStart?: () => void
   className?: string
   style?: CSSProperties
   children: ReactNode
@@ -38,6 +39,7 @@ export default function BottomSheet({
   dim = 'normal',
   showHandle = true,
   onClose,
+  onCloseStart,
   className = '',
   style,
   children,
@@ -53,6 +55,7 @@ export default function BottomSheet({
 
   const close = () => {
     if (!onClose || closing) return
+    onCloseStart?.()
     setSheetHeight(sheetRef.current?.offsetHeight ?? 400)
     setTouched(true)
     setClosing(true)

@@ -1,5 +1,7 @@
 package com.onbam.app.sound;
 
+import com.onbam.app.alarm.AlarmService;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -80,7 +82,10 @@ public class SleepSoundService extends Service {
             return START_NOT_STICKY;
         }
         boolean nextPreview = "preview".equals(intent.getAction());
-        if (nextPreview && !preview) saved = capture();
+        if (nextPreview && !preview) {
+            saved = capture();
+            if (saved != null) saved.paused = true;
+        }
         if (!nextPreview) saved = null;
         preview = nextPreview;
         lastCommand = intent.getStringExtra("commandId");
@@ -115,6 +120,7 @@ public class SleepSoundService extends Service {
         status = "loading";
         try {
             startForeground(NOTIFICATION_ID, notification(next.title));
+            if (AlarmService.isRinging()) { finishPlayback(); return; }
             AudioAttributes attributes = new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
             int focus;

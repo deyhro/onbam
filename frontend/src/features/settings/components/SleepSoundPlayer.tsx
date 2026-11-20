@@ -1,13 +1,21 @@
 import { App as CapacitorApp } from '@capacitor/app'
-import { useEffect, type ReactNode } from 'react'
-import { MoonIcon, PauseIcon, PlayIcon, StopIcon } from '../../../components/common/icons'
-import { getSleepSoundState, pauseSleepSound, resumeSleepSound, stopSleepSound, syncSleepSoundState, useSleepSoundState } from '../sleepSoundAudio'
+import { useEffect } from 'react'
+import dalbamTori from '../../../assets/bamtori/dalbam_tori.png'
+import { PauseIcon, PlayIcon } from '../../../components/common/icons'
+import { getSleepSoundState, pauseSleepSound, playSleepSound, resumeSleepSound, syncSleepSoundState, useSleepSoundState } from '../sleepSoundAudio'
+import type { SoundTimer } from '../sleepSoundTimer'
+import type { WhiteNoise } from '../whiteNoise'
 import { usesNativeSleepSound } from '../../../native/sleepSound'
 import styles from './SleepSoundPlayer.module.css'
 
-export default function SleepSoundPlayer({ children }: { children: ReactNode }) {
+type Props = {
+  sound: WhiteNoise
+  timer: SoundTimer
+  onChange: () => void
+}
+
+export default function SleepSoundPlayer({ sound, timer, onChange }: Props) {
   const playback = useSleepSoundState()
-  const visible = playback.sound && (playback.status === 'playing' || playback.status === 'paused')
 
   useEffect(() => {
     void syncSleepSoundState()
@@ -27,28 +35,40 @@ export default function SleepSoundPlayer({ children }: { children: ReactNode }) 
     }
   }, [])
 
-  const seconds = playback.remainingMs === null ? null : Math.max(0, Math.ceil(playback.remainingMs / 1000))
-  const remaining = seconds === null ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} 남음`
-  const status = playback.status === 'paused' ? '일시정지' : '재생 중'
+  const active = playback.sound === sound
+  const playing = active && playback.status === 'playing'
+  const remainingMs = active ? playback.remainingMs : null
+  const seconds = remainingMs === null ? null : Math.ceil(remainingMs / 1000)
+  const remaining = seconds === null
+    ? (sound === '끄기' ? '—' : '재생 시 시작')
+    : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} 남음`
 
-  return <>
-    <div className={`${styles.content} ${visible ? styles.withPlayer : ''}`}>{children}</div>
-    {visible && <aside className={styles.player} aria-label="수면 사운드 플레이어">
-      <MoonIcon size={24} className={styles.icon} />
-      <div className={styles.text}>
-        <span className={styles.title} title={playback.sound ?? undefined}>{playback.sound}</span>
-        <span className={styles.status}>{status}{remaining ? ` · ${remaining}` : ''}</span>
+  return (
+    <section className={styles.player} aria-label="수면 사운드 플레이어">
+      <div className={styles.main}>
+        <img src={dalbamTori} className={styles.tori} alt="달밤토리" />
+        <button type="button" className={styles.change} onClick={onChange}>
+          <span className={styles.title} title={sound}>{sound === '끄기' ? '수면 사운드 꺼짐' : sound}</span>
+          <span className={styles.hint}>사운드 변경</span>
+        </button>
+        <button
+          type="button"
+          className={styles.control}
+          disabled={sound === '끄기' || Boolean(playback.previewSound) || playback.status === 'loading'}
+          aria-label={playing ? '수면 사운드 일시정지' : '수면 사운드 재생'}
+          onClick={() => {
+            if (playing) void pauseSleepSound()
+            else if (active && playback.status === 'paused') void resumeSleepSound()
+            else void playSleepSound(sound)
+          }}
+        >
+          {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
+        </button>
       </div>
-      <button type="button" className={styles.control} disabled={Boolean(playback.previewSound)}
-        aria-label={playback.status === 'paused' ? '수면 사운드 재생' : '수면 사운드 일시정지'}
-        onClick={() => { void (playback.status === 'paused' ? resumeSleepSound() : pauseSleepSound()) }}>
-        {playback.status === 'paused' ? <PlayIcon /> : <PauseIcon size={20} />}
-        <span className={styles.controlLabel}>{playback.status === 'paused' ? '재생' : '일시정지'}</span>
-      </button>
-      <button type="button" className={styles.control} aria-label="수면 사운드 종료" onClick={stopSleepSound}>
-        <StopIcon />
-        <span className={styles.controlLabel}>종료</span>
-      </button>
-    </aside>}
-  </>
+      <div className={styles.timer}>
+        <span>사운드 자동 종료</span>
+        <span>{timer === 0 ? '종료 안 함' : remaining}</span>
+      </div>
+    </section>
+  )
 }

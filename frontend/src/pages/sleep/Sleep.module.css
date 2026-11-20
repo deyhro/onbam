@@ -39,6 +39,24 @@
   gap: 10px;
 }
 
+.sleepMode .clockArea {
+  position: relative;
+}
+
+.soundArea {
+  position: absolute;
+  top: calc(50% + 62px);
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-height: 430px) {
+  .soundArea {
+    top: calc(50% + 48px);
+  }
+}
+
 /* '오후 11:42' : 오전/오후는 작게, 시각은 크게 (기상 알람 화면과 같은 배치) */
 .clockTime {
   display: flex;

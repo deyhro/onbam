@@ -1,49 +1,44 @@
-/**
- * [features/settings/components/WhiteNoiseSheet.tsx] 백색소음 선택 팝업
- * - 설정의 '백색소음'을 누르면 아래에서 올라옴 (예전 수면모드 화면 하단에 있던 선택지를 옮김)
- * - 수면 사운드 6개 중 하나 선택. '끄기'는 비활성화 값을 저장
- * - 저장하면 onSave(선택). 뒤 배경·터치 바 끌어내리기 → 변경을 취소하고 닫힘
- */
 import { useEffect, useState } from 'react'
-import { previewSleepSound, pauseSleepSoundPreview, resumeSleepSoundPreview, stopSleepSoundPreview, stopSleepSound, syncSleepSoundState, useSleepSoundState } from '../sleepSoundAudio'
-import { MoonIcon, PauseIcon, PlayIcon } from '../../../components/common/icons'
+import { previewSleepSound, stopSleepSoundPreview, syncSleepSoundState, useSleepSoundState } from '../sleepSoundAudio'
+import { MoonIcon, PlayIcon, StopIcon } from '../../../components/common/icons'
 import BottomSheet from '../../../components/common/BottomSheet'
 import PrimaryButton from '../../../components/common/PrimaryButton'
 import sheet from '../../../components/common/SheetForm.module.css'
 import { WHITE_NOISES, type WhiteNoise } from '../whiteNoise'
+import { SOUND_TIMERS, type SoundTimer } from '../sleepSoundTimer'
 import styles from './SettingsSheets.module.css'
 
 type Props = {
   value: WhiteNoise
-  onSave: (noise: WhiteNoise) => void
+  timer: SoundTimer
+  onSave: (noise: WhiteNoise, minutes: SoundTimer) => void
   onClose: () => void
 }
 
-export default function WhiteNoiseSheet({ value, onSave, onClose }: Props) {
+export default function WhiteNoiseSheet({ value, timer, onSave, onClose }: Props) {
   const [picked, setPicked] = useState<WhiteNoise>(value)
+  const [pickedTimer, setPickedTimer] = useState(timer)
   const playback = useSleepSoundState()
   const activePreview = playback.previewSound === picked
   const playing = activePreview && playback.previewStatus === 'playing'
   const loading = activePreview && playback.previewStatus === 'loading'
-  const progress = activePreview ? Math.min(10_000, Math.max(0, 10_000 - playback.previewRemainingMs)) : 0
 
   useEffect(() => () => { stopSleepSoundPreview() }, [])
 
   useEffect(() => {
-    if (!playback.previewSound || playback.previewStatus === 'paused') return
+    if (!playback.previewSound) return
     // Read the existing engine's position. Playback still owns its single 10-second deadline.
-    const refresh = window.setInterval(() => { void syncSleepSoundState() }, 100)
+    const refresh = window.setInterval(() => { void syncSleepSoundState() }, 1000)
     return () => window.clearInterval(refresh)
   }, [playback.previewSound, playback.previewStatus])
 
   const save = (noise: WhiteNoise) => {
-    if (noise === '끄기') stopSleepSound()
-    else stopSleepSoundPreview()
-    onSave(noise)
+    stopSleepSoundPreview()
+    onSave(noise, pickedTimer)
   }
 
   return (
-    <BottomSheet label="수면 사운드 선택" onClose={onClose}>
+    <BottomSheet label="수면 사운드 선택" onClose={onClose} onCloseStart={stopSleepSoundPreview}>
       <div className={`${sheet.body} ${styles.soundBody}`}>
         <div className={styles.soundContent}>
           <h2 className={sheet.title}>수면 사운드</h2>
@@ -65,27 +60,36 @@ export default function WhiteNoiseSheet({ value, onSave, onClose }: Props) {
             ))}
           </div>
           <div className={styles.previewCard} aria-label="수면 사운드 미리 듣기">
-            <div className={styles.previewRow}>
-              <MoonIcon size={16} />
-              <div className={styles.previewText}>
-                <span className={styles.previewTitle} title={picked === '끄기' ? undefined : picked}>
-                  {picked === '끄기' ? '음원을 선택해 주세요' : picked}
-                </span>
-              </div>
-              <button type="button" className={styles.previewControl} disabled={picked === '끄기' || loading}
-                aria-label={playing ? '미리 듣기 일시정지' : '미리 듣기 재생'}
-                onClick={() => {
-                  if (picked === '끄기') return
-                  if (playing) void pauseSleepSoundPreview()
-                  else if (activePreview && playback.previewStatus === 'paused') void resumeSleepSoundPreview()
-                  else void previewSleepSound(picked)
-                }}>
-                {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-                <span className={styles.previewSubtitle}>10초 미리 듣기</span>
-              </button>
-            </div>
-            <progress className={styles.previewProgress} value={progress} max={10_000} aria-label="10초 미리 듣기 진행" />
+            <MoonIcon size={13} />
+            <span className={styles.previewTitle} title={picked === '끄기' ? undefined : picked}>
+              {picked === '끄기' ? '음원을 선택해 주세요' : picked}
+            </span>
+            <button
+              type="button"
+              className={styles.previewControl}
+              disabled={picked === '끄기'}
+              aria-label={playing || loading ? '미리듣기 정지' : '10초 미리듣기 재생'}
+              onClick={() => {
+                if (picked === '끄기') return
+                if (playing || loading) stopSleepSoundPreview()
+                else void previewSleepSound(picked)
+              }}
+            >
+              {playing || loading ? <StopIcon size={13} /> : <PlayIcon size={13} />}
+              <span>10초 미리듣기</span>
+            </button>
           </div>
+          <label className={styles.soundTimer}>
+            <span>사운드 자동 종료</span>
+            <select value={pickedTimer} onChange={(event) => {
+              const option = SOUND_TIMERS.find(({ minutes }) => String(minutes) === event.target.value)
+              if (option) setPickedTimer(option.minutes)
+            }}>
+              {SOUND_TIMERS.map(({ minutes, summary }) => (
+                <option key={minutes} value={minutes}>{summary}</option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className={sheet.actions}>
           <button type="button" className={sheet.cancel} onClick={() => save('끄기')}>
