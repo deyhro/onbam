@@ -22,7 +22,6 @@ export const ROUTES = {
   SETTINGS: '/settings',
   ACCOUNT_WITHDRAWAL: '/settings/withdrawal',
   ACCOUNT_WITHDRAWAL_CONFIRM: '/settings/withdrawal/confirm',
-  MORNING: '/morning',
   WAKE_ALARM: '/wakeupalarm',
   SLEEP_RATING: '/sleeprating',
   ROUTINE_BED: '/routine/bed', // 취침 루틴

@@ -23,7 +23,6 @@ import ConsentPage from '../pages/auth/ConsentPage'
 import TextChatPage from '../pages/chat/TextChatPage'
 import VoiceChatPage from '../pages/chat/VoiceChatPage'
 import HomePage from '../pages/home/HomePage'
-import MorningActivityPage from '../pages/morning/MorningActivityPage'
 import EmotionReportPage from '../pages/my/EmotionReportPage'
 import SettingsPage from '../pages/my/SettingsPage'
 import AccountWithdrawalPage from '../pages/my/AccountWithdrawalPage'
@@ -56,7 +55,6 @@ const pages = [
   { name: '설정페이지', path: ROUTES.SETTINGS },
   { name: '기상 알람 페이지', path: ROUTES.WAKE_ALARM },
   { name: '수면만족도 조사 (40% 시트)', path: ROUTES.SLEEP_RATING },
-  { name: '아침 활동 추천 페이지', path: ROUTES.MORNING },
   { name: '취침 루틴 페이지', path: ROUTES.ROUTINE_BED },
   { name: '기상 루틴 페이지', path: ROUTES.ROUTINE_WAKE },
 ]
@@ -114,7 +112,6 @@ function App() {
         <Route path={ROUTES.ACCOUNT_WITHDRAWAL_CONFIRM} element={<AccountWithdrawalPage key="confirm" confirm />} />
         <Route path={ROUTES.WAKE_ALARM} element={<WakeAlarmPage />} />
         <Route path={ROUTES.SLEEP_RATING} element={<SleepRatingSheetPage />} />
-        <Route path={ROUTES.MORNING} element={<MorningActivityPage />} />
         <Route path={ROUTES.ROUTINE_BED} element={<BedRoutinePage />} />
         <Route path={ROUTES.ROUTINE_WAKE} element={<WakeRoutinePage />} />
 
