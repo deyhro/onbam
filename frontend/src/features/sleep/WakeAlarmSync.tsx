@@ -12,6 +12,7 @@ import { App as CapacitorApp } from '@capacitor/app'
 import { useCallback, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes'
+import { useIsLoggedIn } from '../auth/tokenStorage'
 import { isNativeApp } from '../../native'
 import { isWakeAlarmRinging, onWakeAlarmRinging, requestAlarmPermissions, scheduleWakeAlarm, syncConsumedSkips, onExceptionsChanged } from '../../native/wakeAlarm'
 import { useSleepPlan } from '../../store/sleepPlan'
@@ -23,11 +24,12 @@ export default function WakeAlarmSync() {
   const pathRef = useRef(pathname)
   const { wake, wakeDays, exceptions } = useSleepPlan()
   const enabled = useWakeAlarmOn()
+  const loggedIn = useIsLoggedIn() // 로그아웃(토큰 없음)이면 알람을 예약하지 않고 취소
 
-  // 기상 시간·알람 설정이 바뀔 때마다 다시 예약
+  // 기상 시간·알람 설정·로그인 상태가 바뀔 때마다 다시 예약
   useEffect(() => {
-    void scheduleWakeAlarm(wake, enabled, wakeDays, exceptions?.wake)
-  }, [wake, enabled, wakeDays, exceptions?.wake])
+    void scheduleWakeAlarm(wake, enabled && loggedIn, wakeDays, exceptions?.wake)
+  }, [wake, enabled, loggedIn, wakeDays, exceptions?.wake])
 
   useEffect(() => {
     pathRef.current = pathname
