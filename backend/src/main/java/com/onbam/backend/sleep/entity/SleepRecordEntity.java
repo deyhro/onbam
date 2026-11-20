@@ -40,9 +40,6 @@ public class SleepRecordEntity {
     @Column(name = "sleep_date", nullable = false)
     private LocalDate sleepDate;
 
-    // 취침 알림 반응
-    @Column(name = "alarm_response", length = 20, nullable = false)
-    private String alarmResponse;
 
     // 실제 잠든 시각
     @Column(name = "sleep_started_at")

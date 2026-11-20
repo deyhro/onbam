@@ -87,6 +87,16 @@ function subscribe(listener: () => void) {
   }
 }
 
+/** 지금 로그인한 계정의 루틴 선택 저장 키 (features/routine/api.ts 가 서버 결과를 저장할 때 사용) */
+export function getRoutineSelectionKey(kind: RoutineKind) {
+  return selectionKey(kind)
+}
+
+/** 지금 계정의 루틴 선택값을 읽음 (화면 밖에서 읽을 때 사용) */
+export function getRoutineSelection(kind: RoutineKind) {
+  return read(selectionKey(kind), kind)
+}
+
 export function useRoutineSelection(key: string, kind: RoutineKind) {
   return useSyncExternalStore(subscribe, () => read(key, kind))
 }

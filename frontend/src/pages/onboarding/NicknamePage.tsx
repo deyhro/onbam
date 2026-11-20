@@ -12,13 +12,14 @@ import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import { NICKNAME_MAX as MAX, validateNickname } from '../../features/onboarding/nickname'
 import { getNickname, setNickname } from '../../store/nickname'
+import { syncNickname } from '../../features/settings/api'
 import styles from './Onboarding.module.css'
 
 export default function NicknamePage() {
   const navigate = useNavigate()
   const [nick, setNick] = useState(getNickname)
   const { ok, hint, tone } = validateNickname(nick)
-  const bamtori = BAMTORI_BY_ID.dan // TODO: 설문 1단계에서 고른 밤토리 (store)
+  const bamtori = BAMTORI_BY_ID.DANBAM // TODO: 설문 1단계에서 고른 밤토리 (store)
 
   return (
     <main className={`screen ${styles.page}`}>
@@ -58,6 +59,7 @@ export default function NicknamePage() {
 
       <PrimaryButton className={styles.bottom} disabled={!ok} onClick={() => {
           setNickname(nick)
+          void syncNickname(nick) // PATCH /api/users/{userId} (서버에 아직 없으면 기기에만 저장)
           navigate(ROUTES.GUIDE)
         }}>
         다음

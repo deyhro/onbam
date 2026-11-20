@@ -30,6 +30,22 @@ export function saveAccessToken(token: string) {
   listeners.forEach((l) => l()) // 로그인됨 → 알람·취침 알림 다시 예약
 }
 
+/**
+ * 저장된 토큰에서 회원 번호(userId)를 꺼냄 (API 주소의 {userId} 에 사용)
+ * - 서버 JWT 의 subject(sub) 에 회원 번호가 들어 있음 (백엔드 JwtProvider)
+ * - 토큰이 없거나 모양이 이상하면 null
+ */
+export function getUserId(): number | null {
+  try {
+    const payload = getAccessToken()?.split('.')[1]
+    if (!payload) return null
+    const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof sub === 'string' && /^\d+$/.test(sub) ? Number(sub) : null
+  } catch {
+    return null
+  }
+}
+
 /** 로그아웃 등에서 저장된 토큰을 지움 */
 export function clearAccessToken() {
   try {

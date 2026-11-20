@@ -35,5 +35,22 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (!response.ok) {
     throw new ApiError(response.status, `요청에 실패했어요 (${response.status})`)
   }
-  return (await response.json()) as T
+  // 204(본문 없음)처럼 응답 내용이 비어 있으면 JSON 으로 읽지 않고 undefined 를 돌려줌 (삭제·완료 표시 등)
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
+}
+
+/**
+ * 서버 저장을 '시도만' 할 때 사용 (화면은 기기 저장값으로 이미 바뀐 상태)
+ * - 서버가 꺼져 있거나 아직 만들지 않은 API(404)여도 앱이 멈추지 않도록 에러를 삼키고 null 을 돌려줌
+ * - 로그인하지 않은 상태(토큰 없음)면 요청을 보내지 않음
+ */
+export async function trySync<T>(request: () => Promise<T>): Promise<T | null> {
+  if (!getAccessToken()) return null
+  try {
+    return await request()
+  } catch (error) {
+    console.warn('[api] 서버 저장 실패 (기기에는 저장됨):', error)
+    return null
+  }
 }
