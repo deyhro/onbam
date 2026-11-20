@@ -19,6 +19,7 @@ import { useSkyMode } from '../../features/sleep/skyMode'
 import { useBamtori } from '../../store/bamtori'
 import { useSleepPlan } from '../../store/sleepPlan'
 import { setSleepScore } from '../../store/sleepScore'
+import { saveMorningCheckin } from '../../features/sleep/api'
 import HomePage from '../home/HomePage'
 import styles from './Sleep.module.css'
 
@@ -84,6 +85,7 @@ export default function SleepRatingSheetPage() {
           className={styles.submit}
           onClick={() => {
             setSleepScore(score)
+            void saveMorningCheckin(score) // 서버에 만족도 저장 (명세 API, 서버에 없으면 기기에만 저장)
             navigate(ROUTES.ROUTINE_WAKE, { replace: true })
           }}
         >

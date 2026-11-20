@@ -81,7 +81,7 @@ function exampleConversation(date: Date, emotion: ReportEmotionId): Conversation
 
 // ===== 예시 감정 분석 값 (API 연결 전까지 개발용) =====
 // 날짜로 값을 정해서 새로고침해도 같은 값이 나옴
-const EXAMPLE_BAMTORIS: readonly BamtoriId[] = ['dan', 'tan', 'kkul', 'byeol']
+const EXAMPLE_BAMTORIS: readonly BamtoriId[] = ['DANBAM', 'TANBAM', 'KKULBAM', 'BYEOLBAM']
 const POSITIVE_EXAMPLES: readonly ReportEmotionId[] = ['happy', 'surprise']
 const HIGH_AROUSAL_EXAMPLES: readonly ReportEmotionId[] = ['anger', 'fear', 'surprise']
 

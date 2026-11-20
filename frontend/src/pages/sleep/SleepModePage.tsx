@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes'
+import { endRestSession, startSleepMode } from '../../features/sleep/api'
 import styles from './Sleep.module.css'
 
 /** 지금 시각 (다음 분이 시작되는 순간마다 다시 그림) */
@@ -37,6 +38,17 @@ export default function SleepModePage() {
   const h12 = hours % 12 === 0 ? 12 : hours % 12
   const minutes = String(now.getMinutes()).padStart(2, '0')
 
+  // 수면모드에 들어오면 서버에 하룻밤 기록·휴식모드 기록을 만듦 (명세 API, 서버에 없으면 넘어감)
+  useEffect(() => {
+    void startSleepMode()
+  }, [])
+
+  // '수면모드 끄기': 휴식모드 종료 사유 USER_OFF 로 저장하고 홈으로
+  const turnOff = () => {
+    void endRestSession('USER_OFF')
+    navigate(ROUTES.HOME)
+  }
+
   return (
     <main className={`screen ${styles.night}`}>
       <div className={styles.badge}>
@@ -54,7 +66,7 @@ export default function SleepModePage() {
         <span className={styles.clockSub}>기상 알람 오전 7:00</span>
       </div>
 
-      <button type="button" className={styles.offButton} onClick={() => navigate(ROUTES.HOME)}>
+      <button type="button" className={styles.offButton} onClick={turnOff}>
         수면모드 끄기
       </button>
     </main>

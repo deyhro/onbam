@@ -14,6 +14,7 @@ import { ArrowRightIcon } from '../../components/common/icons'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
 import { snoozeWakeAlarm, stopWakeAlarm } from '../../native/wakeAlarm'
+import { markWokeUp } from '../../features/sleep/api'
 import { useBamtori } from '../../store/bamtori'
 import { useSleepPlan } from '../../store/sleepPlan'
 import styles from './Sleep.module.css'
@@ -59,6 +60,7 @@ export default function WakeAlarmPage() {
   /** 알람 끄기 → 수면 만족도 조사 (뒤로 가기로 알람 화면에 돌아오지 않도록 replace) */
   const dismiss = () => {
     void stopWakeAlarm()
+    void markWokeUp() // 휴식모드 종료(MORNING) + 기상 시각 저장 (명세 API, 서버에 없으면 넘어감)
     navigate(ROUTES.SLEEP_RATING, { replace: true })
   }
 

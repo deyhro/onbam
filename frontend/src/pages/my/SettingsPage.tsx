@@ -13,7 +13,7 @@
  * - '로그아웃' → 로그인/회원가입 화면 (뒤로 가기로 돌아오지 않도록 replace)
  * - 왼쪽 위 '뒤로' → 이전 화면
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from '../../components/common/icons'
 import Toggle from '../../components/common/Toggle'
@@ -22,6 +22,8 @@ import { ROUTES } from '../../constants/routes'
 import BamtoriSheet from '../../features/onboarding/components/BamtoriSheet'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import NicknameSheet from '../../features/settings/components/NicknameSheet'
+import { logout as logoutAccount } from '../../features/auth/api'
+import { loadSettingsFromServer, syncNickname, syncSettings } from '../../features/settings/api'
 import WhiteNoiseSheet from '../../features/settings/components/WhiteNoiseSheet'
 import { getWhiteNoise, saveWhiteNoise } from '../../features/settings/whiteNoise'
 import { getSoundVolume, setSoundVolume, playSleepSound, pauseSleepSound, resumeSleepSound, useSleepSoundState } from '../../features/settings/sleepSoundAudio'
@@ -75,10 +77,27 @@ export default function SettingsPage() {
     setOn((prev) => ({ ...prev, [key]: next }))
     if (key === 'wakeAlarm') setWakeAlarmOn(next) // 알람 예약/취소는 features/sleep/WakeAlarmSync 가 처리
     if (key === 'bedAlert') setBedAlert(next) // 알림 예약/취소는 features/routine/BedtimeNotification 이 처리
+    syncSettings() // 서버에도 저장 (PATCH /settings)
   }
 
-  // TODO: features/auth 의 로그아웃(토큰 삭제) 연결
-  const logout = () => navigate(ROUTES.LOGIN, { replace: true })
+  // 화면에 들어오면 서버 설정을 받아 기기 값에 반영 (다른 폰에서 바꾼 설정도 보이도록)
+  useEffect(() => {
+    let cancelled = false
+    void loadSettingsFromServer().then((settings) => {
+      if (cancelled || !settings) return
+      setVolume(getSoundVolume())
+      setOn({ bedAlert: getBedAlert(), wakeAlarm: getWakeAlarmOn() })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // 로그아웃: 기기 토큰을 지우고 로그인 화면으로 (다음 실행 때 자동 로그인 안 됨)
+  const logout = () => {
+    logoutAccount()
+    navigate(ROUTES.LOGIN, { replace: true })
+  }
 
   const sections: { title: string; rows: Row[] }[] = [
     {
@@ -218,6 +237,7 @@ export default function SettingsPage() {
                           const next = Number(e.target.value)
                           setVolume(next)
                           setSoundVolume(next)
+                          syncSettings() // 움직임이 멈추면 한 번만 서버에 저장
                         }}
                       />
                       <span className={styles.rowValue} aria-hidden="true">
@@ -248,6 +268,7 @@ export default function SettingsPage() {
           onClose={() => setPopup(null)}
           onSave={(id) => {
             setBamtori(id)
+            syncSettings()
             setPopup(null)
           }}
         />
@@ -258,6 +279,7 @@ export default function SettingsPage() {
           onClose={() => setPopup(null)}
           onSave={(n) => {
             saveNickname(n)
+            void syncNickname(n) // PATCH /api/users/{userId} (서버에 아직 없으면 기기에만 저장)
             setPopup(null)
           }}
         />
@@ -273,6 +295,7 @@ export default function SettingsPage() {
           onClose={() => setPopup(null)}
           onSave={(bed, wake, wakeDays, bedDays, selectedDays, exceptions) => {
             setSleepPlan({ bed, wake, wakeDays, bedDays, selectedDays, exceptions })
+            syncSettings() // 서버에는 대표 취침·기상 시간만 저장 (요일별 시간은 받을 필드가 없음)
             setPopup(null)
           }}
         />

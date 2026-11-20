@@ -7,6 +7,8 @@
  *   같은 주의 다른 날짜를 누르면 기록이 바로 바뀜. ‹ › 는 한 주씩 이동, '한 달 펼치기'로 다시 월간 캘린더
  * - 톱니바퀴 → 설정. 떠 있는 채팅 버튼(끌어서 이동 가능) → 음성 대화 시트 → 키보드 버튼 → 텍스트 대화
  * - 2026년 10월 예시, 11월 개발용 예시 및 계정별 기기 내 수면 기록을 표시
+ * - 서버 리포트(features/report/api.ts)를 받으면 그 값을 '실제 기록'으로 우선 표시
+ *   보고 있는 달이 바뀌면 월별 리포트, 날짜를 누르면 날짜별 리포트를 요청. 실패하면 기존 방식 그대로
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -16,6 +18,7 @@ import ChatFab from '../../features/chat/components/ChatFab'
 import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLayer'
 import { MonthSwitcher, ReportTitleBar, WeekdayLabels } from '../../features/report/components/ReportHeader'
 import DailyReportPanel from '../../features/report/components/DailyReportPanel'
+import { fetchDailyReport, fetchMonthlyReport } from '../../features/report/api'
 import type { ReportDay, ReportRecord } from '../../features/report/reportDay'
 import { addReportMonth, millisecondsUntilLocalMidnight, monthInfo, reportDay, type YearMonth } from '../../features/report/reportMonth'
 import { useNickname } from '../../store/nickname'
@@ -46,10 +49,20 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   const selectedKey = selectedDate ? toDateKey(selectedDate) : null
   const currentMonth = localMonth(today)
   const currentIndex = monthIndex(currentMonth)
+  // 서버에서 받은 리포트 (월별: 달력용 / 날짜별: 일일 기록 패널용). 키는 'YYYY-MM-DD'
+  const [monthlyRecords, setMonthlyRecords] = useState<ReadonlyMap<string, ReportRecord>>(() => new Map())
+  const [dailyRecords, setDailyRecords] = useState<ReadonlyMap<string, ReportRecord>>(() => new Map())
   useSleepScore()
   const actualRecords = new Map<string, ReportRecord>(completedConversations)
   for (const { date, score } of readDailySleepHistory()) {
     actualRecords.set(date, { ...actualRecords.get(date), score })
+  }
+  // 서버 값이 있으면 기기 값보다 우선 (월별 → 날짜별 순서로 덮어씀). 서버 만족도가 비어 있으면 기기 값 유지
+  for (const records of [monthlyRecords, dailyRecords]) {
+    for (const [date, record] of records) {
+      const previous = actualRecords.get(date)
+      actualRecords.set(date, { ...previous, ...record, score: record.score ?? previous?.score })
+    }
   }
   const shown = browsedMonth ?? currentMonth
 
@@ -93,6 +106,41 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
     : []
   // 다음 주가 통째로 오늘 이후면 더 넘어갈 수 없음
   const nextWeekLocked = weekStart !== null && addDays(weekStart, 7) > today
+
+  // ===== 서버 리포트 불러오기 =====
+  // 화면에 보이는 달 목록 (월간: 보고 있는 달 / 주간: 그 주가 걸친 달 1~2개). 'YYYY-M' 을 쉼표로 이음
+  const visibleMonths = weekStart
+    ? [...new Set([localMonth(weekStart), localMonth(addDays(weekStart, 6))].map(({ year, month }) => `${year}-${month}`))]
+    : [`${shown.year}-${shown.month}`]
+  const visibleMonthsKey = visibleMonths.join(',')
+
+  // 보이는 달이 바뀌면 월별 리포트 요청: GET /reports/monthly?month=YYYY-MM
+  useEffect(() => {
+    let cancelled = false // 응답이 오기 전에 다른 달로 넘어가면 늦게 온 응답은 버림
+    for (const key of visibleMonthsKey.split(',')) {
+      const [year, month] = key.split('-').map(Number)
+      fetchMonthlyReport({ year, month }).then((records) => {
+        if (cancelled || !records) return
+        setMonthlyRecords((previous) => new Map([...previous, ...records]))
+      })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [visibleMonthsKey])
+
+  // 날짜를 누르면 날짜별 리포트 요청: GET /reports/daily?date=YYYY-MM-DD
+  useEffect(() => {
+    if (!selectedKey) return
+    let cancelled = false
+    fetchDailyReport(selectedKey).then((record) => {
+      if (cancelled || !record) return
+      setDailyRecords((previous) => new Map(previous).set(selectedKey, record))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedKey])
 
   /** 한 주 앞/뒤로 이동. 같은 요일을 고르되, 그날이 오늘 이후면 오늘을 고름 */
   function moveWeek(direction: -1 | 1) {

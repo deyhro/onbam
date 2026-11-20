@@ -21,6 +21,7 @@ import { ROUTES } from '../../../constants/routes'
 import { getRoutine, setDone, useRoutine } from '../../../store/routine'
 import { saveRoutineOrder, saveRoutineSelection, useRoutineSelection, useRoutineSelectionKey, type RoutineSelection } from '../../../store/routineSelection'
 import { DEFAULT_NICKNAME, useStoredNickname } from '../../../store/nickname'
+import { loadRoutinesFromServer, syncCustomRoutines, syncRoutineDone } from '../api'
 import AddRoutineSheet from './AddRoutineSheet'
 import RoutineGuideSheet from './RoutineGuideSheet'
 import styles from './RoutineBoard.module.css'
@@ -95,6 +96,11 @@ function RoutineSession({ kind, storageKey, managing }: {
   const copy = COPY[kind]
   const [open, setOpen] = useState<Routine | null>(null)
   const [adding, setAdding] = useState(false)
+
+  // 화면에 들어오면 서버에 저장된 직접 추가 루틴·오늘 완료 표시를 불러와 기기 값과 합침
+  useEffect(() => {
+    void loadRoutinesFromServer(kind)
+  }, [kind])
 
   const draftCatalog = draft ? routineList(kind, draft.custom) : []
   const draftSelected = draft ? selectedRoutines(draftCatalog, draft) : []
@@ -189,6 +195,8 @@ function RoutineSession({ kind, storageKey, managing }: {
       setSaveError(true)
       return
     }
+    // 직접 추가·삭제한 루틴을 서버에도 반영 (POST / DELETE /routines, 서버에 없으면 기기에만 저장)
+    void syncCustomRoutines(kind, selection.custom, next.custom)
     if (!managing) setRunning(selectedRoutines(draftCatalog, next))
     closeDraft()
   }
@@ -280,7 +288,10 @@ function RoutineSession({ kind, storageKey, managing }: {
   }
 
   function toggleCompletion(id: string) {
-    setDone(kind, id, !getRoutine(kind).done.ids.includes(id))
+    const done = !getRoutine(kind).done.ids.includes(id)
+    setDone(kind, id, done)
+    // 직접 추가한 루틴이면 서버에도 완료 표시 저장 (PUT /completions/{date})
+    void syncRoutineDone(selection.custom.find((item) => item.id === id), done)
   }
 
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.HOME))
