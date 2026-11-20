@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeftIcon } from '../../components/common/icons'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import { ROUTES } from '../../constants/routes'
+import { withdrawAccount } from '../../features/auth/api'
 import settings from './My.module.css'
 import styles from './AccountWithdrawalPage.module.css'
 
@@ -10,7 +11,8 @@ export default function AccountWithdrawalPage({ confirm = false }: { confirm?: b
   const navigate = useNavigate()
   const { state } = useLocation()
   const [checked, setChecked] = useState(false)
-  const [showPendingNotice, setShowPendingNotice] = useState(false)
+  const [failed, setFailed] = useState(false) // 탈퇴 요청이 실패했는지 (실패 문구 표시용)
+  const [submitting, setSubmitting] = useState(false) // 탈퇴 요청 중이면 버튼을 막음
 
   if (confirm && state?.acknowledgedGuide !== true) {
     return <Navigate to={ROUTES.ACCOUNT_WITHDRAWAL} replace />
@@ -23,9 +25,23 @@ export default function AccountWithdrawalPage({ confirm = false }: { confirm?: b
     else navigate(ROUTES.SETTINGS, { replace: true })
   }
 
-  function continueWithdrawal() {
-    if (confirm) setShowPendingNotice(true)
-    else navigate(ROUTES.ACCOUNT_WITHDRAWAL_CONFIRM, { state: { fromSettings, acknowledgedGuide: true } })
+  async function continueWithdrawal() {
+    if (!confirm) {
+      navigate(ROUTES.ACCOUNT_WITHDRAWAL_CONFIRM, { state: { fromSettings, acknowledgedGuide: true } })
+      return
+    }
+    // 최종 확인: DELETE /api/users/{userId} → 성공하면 토큰이 지워지고 로그인 화면으로
+    setSubmitting(true)
+    setFailed(false)
+    try {
+      await withdrawAccount()
+      navigate(ROUTES.LOGIN, { replace: true })
+    } catch (error) {
+      console.error('회원탈퇴 실패', error)
+      setFailed(true)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -90,14 +106,14 @@ export default function AccountWithdrawalPage({ confirm = false }: { confirm?: b
           </label>
           <PrimaryButton
             className={confirm ? styles.danger : undefined}
-            disabled={!checked}
-            onClick={continueWithdrawal}
+            disabled={!checked || submitting}
+            onClick={() => void continueWithdrawal()}
           >
             {confirm ? '회원탈퇴' : '회원탈퇴 계속하기'}
           </PrimaryButton>
           {confirm && (
             <div role="status" className={styles.status}>
-              {showPendingNotice && '회원탈퇴 기능을 준비 중입니다.'}
+              {failed && '회원탈퇴에 실패했어요. 잠시 후 다시 시도해 주세요.'}
             </div>
           )}
           <PrimaryButton variant="ghost" onClick={returnToSettings}>

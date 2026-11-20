@@ -10,12 +10,16 @@ import { useSyncExternalStore } from 'react'
 import { BAMTORI_BY_ID, type BamtoriId } from '../constants/bamtori'
 
 const STORAGE_KEY = 'onbam.bamtori'
-const DEFAULT_BAMTORI: BamtoriId = 'dan'
+const DEFAULT_BAMTORI: BamtoriId = 'DANBAM'
 const listeners = new Set<() => void>()
+
+// 예전 버전 앱이 기기에 저장한 짧은 ID(dan 등)를 풀네임으로 바꿔 읽기 위한 표
+const LEGACY_IDS: Record<string, BamtoriId> = { dan: 'DANBAM', tan: 'TANBAM', kkul: 'KKULBAM', byeol: 'BYEOLBAM' }
 
 export function getBamtori(): BamtoriId {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const saved = raw ? (LEGACY_IDS[raw] ?? raw) : null
     return saved && saved in BAMTORI_BY_ID ? (saved as BamtoriId) : DEFAULT_BAMTORI
   } catch {
     return DEFAULT_BAMTORI

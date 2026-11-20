@@ -11,6 +11,24 @@ import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import styles from './Onboarding.module.css'
 import { useNickname } from '../../store/nickname'
+import { ApiError, trySync } from '../../api/client'
+import { createSettings, syncSettings } from '../../features/settings/api'
+
+/**
+ * 설문에서 고른 밤토리·취침/기상 시간·알림 설정을 서버에 처음 저장 (POST /api/users/{userId}/settings)
+ * - 이미 설정이 있으면(409, 설문을 다시 한 경우) 수정(PATCH)으로 저장
+ * - 서버 연결이 안 돼도 기기에는 저장되어 있으므로 홈으로 그대로 이동
+ */
+async function saveOnboardingSettings() {
+  await trySync(async () => {
+    try {
+      await createSettings()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) syncSettings()
+      else throw error
+    }
+  })
+}
 
 const FEATURES = [
   {
@@ -63,7 +81,14 @@ export default function GuidePage() {
 
       <div className={styles.guideBottom}>
         <p className={styles.guideNotice}>알림을 받으려면 다음 화면에서 알림 권한을 허용해 주세요.</p>
-        <PrimaryButton onClick={() => navigate(ROUTES.HOME)}>시작하기</PrimaryButton>
+        <PrimaryButton
+          onClick={() => {
+            void saveOnboardingSettings()
+            navigate(ROUTES.HOME)
+          }}
+        >
+          시작하기
+        </PrimaryButton>
       </div>
     </main>
   )

@@ -27,6 +27,8 @@ import ChatFab from '../../features/chat/components/ChatFab'
 import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLayer'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import { useSkyMode } from '../../features/sleep/skyMode'
+import { loadHomeFromServer } from '../../features/sleep/api'
+import { syncSettings } from '../../features/settings/api'
 import { useNickname } from '../../store/nickname'
 import { setSleepPlan, useSleepPlan } from '../../store/sleepPlan'
 import { formatScoreDate, useSleepScore } from '../../store/sleepScore'
@@ -85,6 +87,12 @@ export default function HomePage({ ratingScore }: Props) {
   const score = rating ? ratingScore : lastScore.score
   const intro = mode === 'morning' && !rating
   const shownScore = useCountUp(score, intro)
+
+  // 홈에 들어오면 서버의 취침·기상 시간과 최근 만족도로 갱신 (GET /home). 만족도 시트 뒷배경일 때는 안 함
+  useEffect(() => {
+    if (!rating) void loadHomeFromServer(lastScore)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면에 들어올 때 한 번만 요청
+  }, [])
 
   const now = new Date()
   const today = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}요일`
@@ -175,6 +183,7 @@ export default function HomePage({ ratingScore }: Props) {
           onClose={() => setPopup(null)}
           onSave={(bed, wake) => {
             setSleepPlan({ bed, wake })
+            syncSettings() // 서버에도 저장 (PATCH /settings)
             setPopup(null)
           }}
         />

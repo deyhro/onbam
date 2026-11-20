@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronLeftIcon, MoonIcon } from '../../components/common/icons'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import { ROUTES } from '../../constants/routes'
+import { saveConsents } from '../../features/auth/api'
 import styles from './ConsentPage.module.css'
 
 // 화면 구성을 위한 안내 초안. 정식 약관과 동의 이력 저장은 인증 API 연동 시 연결합니다.
@@ -36,7 +37,14 @@ export default function ConsentPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (canContinue) navigate(ROUTES.BAMTORI_SELECT)
+    if (!canContinue) return
+    // 동의 내용 서버 저장 (POST /consents, 명세에만 있는 API → 서버에 없으면 넘어감). 기다리지 않고 바로 다음 화면
+    void saveConsents({
+      termsAgreed: checked.includes('terms'),
+      privacyAgreed: checked.includes('privacy'),
+      newsAgreed: checked.includes('news'),
+    })
+    navigate(ROUTES.BAMTORI_SELECT)
   }
 
   return (

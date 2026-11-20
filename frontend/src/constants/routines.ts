@@ -11,7 +11,8 @@ import kkanbamTori from '../assets/bamtori/kkanbam_tori.png'
 
 export type RoutineKind = 'bed' | 'wake'
 
-export type Routine = { id: string; label: string; emoji?: string; guide?: string }
+// serverId: 사용자가 직접 추가한 루틴을 서버에 저장한 뒤 받은 번호 (routineId). 추천 루틴·저장 전 루틴은 없음
+export type Routine = { id: string; label: string; emoji?: string; guide?: string; serverId?: number }
 
 export const ROUTINE_TORI: Record<RoutineKind, { name: string; image: string }> = {
   bed: { name: '달밤토리', image: dalbamTori },

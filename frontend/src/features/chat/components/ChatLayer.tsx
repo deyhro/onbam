@@ -11,6 +11,7 @@ import { ROUTES } from '../../../constants/routes'
 import { setBamtori, useBamtori } from '../../../store/bamtori'
 import { useNickname } from '../../../store/nickname'
 import BamtoriSheet from '../../onboarding/components/BamtoriSheet'
+import { syncSettings } from '../../settings/api'
 import TextChatSheet from './TextChatSheet'
 import VoiceChatSheet from './VoiceChatSheet'
 
@@ -58,6 +59,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
           onClose={() => setPicking(false)}
           onSave={(id) => {
             setBamtori(id)
+            syncSettings() // 서버 설정의 밤토리도 바꿈 (PATCH /settings)
             setPicking(false)
           }}
         />

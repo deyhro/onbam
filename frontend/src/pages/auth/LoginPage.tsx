@@ -10,7 +10,26 @@ import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes'
 import { loginWithGoogle, loginWithKakao } from '../../features/auth/api'
 import { isKakaoLoginCancelled } from '../../native/kakaoLogin'
+import { ApiError } from '../../api/client'
+import { applySettingsToDevice, getSettings } from '../../features/settings/api'
 import styles from './LoginPage.module.css'
+
+/**
+ * 로그인 후 이동할 화면
+ * - 새 회원 → 동의 화면
+ * - 기존 회원 → 서버 설정(GET /settings)을 기기에 반영하고 메인 홈
+ *   (설정이 없으면(404) 가입만 하고 설문을 안 끝낸 회원 → 동의 화면부터 다시)
+ */
+async function nextRouteAfterLogin(isNewUser: boolean) {
+  if (isNewUser) return ROUTES.CONSENT
+  try {
+    applySettingsToDevice(await getSettings())
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return ROUTES.CONSENT
+    // 그 밖의 실패(서버 연결 등)는 기기 저장값으로 계속 진행
+  }
+  return ROUTES.HOME
+}
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -23,8 +42,8 @@ export default function LoginPage() {
     setErrorMessage('')
     try {
       const auth = await loginWithKakao()
-      // 처음 가입이면 동의 후 설문, 기존 회원이면 메인 홈으로
-      navigate(auth.isNewUser ? ROUTES.CONSENT : ROUTES.HOME)
+      // 처음 가입이면 동의 후 설문, 기존 회원이면 서버 설정을 받아 메인 홈으로
+      navigate(await nextRouteAfterLogin(auth.isNewUser))
     } catch (error) {
       // 사용자가 직접 취소한 경우는 오류가 아니므로 문구를 띄우지 않음
       if (isKakaoLoginCancelled(error)) return
@@ -41,8 +60,8 @@ export default function LoginPage() {
     setErrorMessage('')
     try {
       const auth = await loginWithGoogle()
-      // 처음 가입이면 동의 후 설문, 기존 회원이면 메인 홈으로
-      navigate(auth.isNewUser ? ROUTES.CONSENT : ROUTES.HOME)
+      // 처음 가입이면 동의 후 설문, 기존 회원이면 서버 설정을 받아 메인 홈으로
+      navigate(await nextRouteAfterLogin(auth.isNewUser))
     } catch (error) {
       console.error('구글 로그인 실패', error)
       setErrorMessage('구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.')
