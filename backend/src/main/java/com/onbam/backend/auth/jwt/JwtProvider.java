@@ -43,7 +43,7 @@ public class JwtProvider {
     }
 
     // 토큰이 유효하면 userId 를 돌려주고, 아니면 예외(JwtException)를 던짐
-    // ※ 지금은 사용하는 곳이 없음. 나중에 JWT 검증 필터에서 사용할 예정
+    // ※ JwtAuthFilter 가 요청마다 이 메서드로 토큰을 검사함
     public Long parseUserId(String token) {
         Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
         return Long.valueOf(claims.getSubject());
