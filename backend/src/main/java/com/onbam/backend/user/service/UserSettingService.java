@@ -21,7 +21,8 @@ public class UserSettingService {
 
     // ===== 1. 설정 처음 만들기 =====
     // 밤토리 선택 화면에서 캐릭터를 고르면 호출
-    // 캐릭터만 받고 나머지는 기본값(23:00, 07:00, RAIN, 50, N, N, N)
+    // 캐릭터만 받고 나머지는 기본값(23:00, 07:00, S004, 50, N, N, N)
+
     @Transactional
     public UserSettingResponseDto create(Long userId, UserSettingRequestDto request) {
 
