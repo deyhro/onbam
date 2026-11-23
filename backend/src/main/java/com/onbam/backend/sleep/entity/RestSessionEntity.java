@@ -1,4 +1,3 @@
-
 package com.onbam.backend.sleep.entity;
 
 import com.onbam.backend.user.entity.UserEntity;
@@ -49,5 +48,21 @@ public class RestSessionEntity {
 
     // 기본 생성자
     protected RestSessionEntity() {
+    }
+
+    // ★ 추가: 휴식 시작 때 쓰는 생성자 (SleepService.startRest 에서 호출)
+    //   startedAt 을 자바에서 지금 시각으로 넣는 이유:
+    //   JPA는 비어 있는 값도 NULL 로 INSERT 해서 DB 기본값(CURRENT_TIMESTAMP)이 안 먹음 → NOT NULL 오류 방지
+    //   endedAt 은 휴식이 끝날 때 채우므로 처음엔 비어 있음(NULL)
+    public RestSessionEntity(UserEntity user, SleepRecordEntity sleepRecord, String noiseType) {
+        this.user = user;
+        this.sleepRecord = sleepRecord;
+        this.noiseType = noiseType;          // 끄기면 null
+        this.startedAt = LocalDateTime.now();
+    }
+
+    // ★ 추가: 휴식 종료 (SleepService.endRest 에서 호출) → 변경 감지로 UPDATE 자동 실행
+    public void end(LocalDateTime endedAt) {
+        this.endedAt = endedAt;
     }
 }
