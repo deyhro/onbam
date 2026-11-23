@@ -139,6 +139,103 @@ Authorization: Bearer {accessToken}
 | 400 | `accessToken`이 비어 있음 |
 | 401 | 카카오 토큰이 유효하지 않거나 만료됨 |
 
+### 3-3. 닉네임 변경
+
+닉네임 화면(가입 중) / 설정 화면에서 닉네임을 바꾸면 서버의 `users.nick`도 바꾼다.
+
+- **PATCH** `/api/users/{userId}`
+- 인증: 필요 (본인만)
+
+**Request Body**
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| nick | string | O | 새 닉네임. 빈칸 불가, 50자 이하 (앞뒤 공백은 빼고 저장) |
+
+```json
+{ "nick": "밤토리친구" }
+```
+
+**Response 200**
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| userId | number | 회원 번호 |
+| nick | string | 바뀐 닉네임 |
+
+```json
+{
+  "userId": 1003,
+  "nick": "밤토리친구"
+}
+```
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 400 | `nick`이 비어 있음 / 50자 초과 |
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+| 403 | 남의 `{userId}`로 요청 |
+| 404 | 회원이 없음 |
+
+### 3-4. 약관 동의 저장
+
+동의 화면에서 '다음'을 누르면 호출한다. 가입 시 `users.privacy_agree_yn`은 `N`이고, 이 API로 `Y`가 된다.
+
+- **POST** `/api/users/{userId}/consents`
+- 인증: 필요 (본인만)
+
+**Request Body**
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| termsAgreed | boolean | X | 서비스 이용약관 동의 (받기만 하고 저장하지 않음) |
+| privacyAgreed | boolean | O | 개인정보 수집·이용 동의 → true면 `Y`, false면 `N`으로 저장 |
+| newsAgreed | boolean | X | 이벤트·혜택 안내 수신 동의 (받기만 하고 저장하지 않음) |
+
+```json
+{
+  "termsAgreed": true,
+  "privacyAgreed": true,
+  "newsAgreed": false
+}
+```
+
+> DB에는 개인정보 동의 컬럼(`privacy_agree_yn`)만 있어서 `privacyAgreed`만 저장한다.
+
+**Response 204** (응답 본문 없음)
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 400 | `privacyAgreed`가 없음 |
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+| 403 | 남의 `{userId}`로 요청 |
+| 404 | 회원이 없음 |
+
+### 3-5. 회원 탈퇴
+
+회원 정보와 **모든 기록을 삭제**한다. `users` 행을 지우면 DB의 `ON DELETE CASCADE` 규칙으로 설정·수면 기록·대화·감정 분석·휴식 기록·루틴 등이 같이 지워진다.
+
+- **DELETE** `/api/users/{userId}`
+- 인증: 필요 (본인만)
+- Request Body: 없음
+
+**Response 204** (응답 본문 없음)
+
+- 성공하면 앱은 저장한 토큰을 지우고(로그아웃과 같음, 알림도 취소) 로그인 화면으로 이동한다.
+- 같은 소셜 계정으로 다시 로그인하면 **새 회원으로 가입**된다. (새 `userId` 발급)
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+| 403 | 남의 `{userId}`로 요청 |
+| 404 | 회원이 없음 (이미 탈퇴함) |
+
 ## 4. 챗봇 대화 API
 
 ## 5. 감정 분석 API
@@ -156,3 +253,4 @@ Authorization: Bearer {accessToken}
 | 400 | Bad Request | 필수 값이 비어 있거나 형식이 잘못됨 |
 | 401 | Unauthorized | 토큰이 없음 / 위조됨 / 만료됨 → 다시 로그인 필요 |
 | 403 | Forbidden | 남의 `{userId}` 데이터에 접근 ("본인 정보만 사용할 수 있습니다.") |
+| 404 | Not Found | 요청한 회원·데이터가 없음 (예: "회원을 찾을 수 없습니다.") |

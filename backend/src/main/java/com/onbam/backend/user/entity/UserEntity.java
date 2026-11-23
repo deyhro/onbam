@@ -101,4 +101,17 @@ public class UserEntity {
     )
     private LocalDateTime joinedAt;
 
+    // ===== 값 바꾸기 메서드 (Setter 대신 필요한 것만 만듦) =====
+    // @Transactional 안에서 호출하면, 메서드가 끝날 때 JPA가 바뀐 값을 알아채고 UPDATE를 자동 실행 (변경 감지)
+
+    // 닉네임 변경 (UserService.changeNick 에서 호출)
+    public void changeNick(String nick) {
+        this.nick = nick;
+    }
+
+    // 개인정보 동의 여부 저장 : "Y" 또는 "N" (UserService.saveConsents 에서 호출)
+    public void changePrivacyAgree(String privacyAgreeYn) {
+        this.privacyAgreeYn = privacyAgreeYn;
+    }
+
 }
