@@ -25,4 +25,9 @@ public interface MorningCheckinRepository extends JpaRepository<MorningCheckinEn
     //
     // Optional : 체크인 기록이 하나도 없을 수도 있어서 "비어 있을 수 있는 상자"로 받음
     Optional<MorningCheckinEntity> findFirstBySleepRecord_User_UserIdOrderByCheckedAtDesc(Long userId);
+
+    // ★ 추가: 이 수면 기록에 이미 저장된 체크인 찾기 (아침 체크인 저장 PUT 에서 "새로 만들지 / 고칠지" 판단)
+    //   SQL : SELECT * FROM morning_checkins WHERE sleep_id = ?
+    //   (sleep_id 는 UNIQUE 라서 많아야 1건 → Optional)
+    Optional<MorningCheckinEntity> findBySleepRecord_SleepId(Long sleepId);
 }
