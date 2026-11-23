@@ -32,9 +32,11 @@ public class RestSessionEntity {
     private SleepRecordEntity sleepRecord;
 
     
-    // 재생 소리 종류
-    @Column(name = "noise_type", length = 20, nullable = false)
+    // 수면 사운드 종류 (S001 ~ S006)
+    // 소리를 "끄기"로 두고 잠들면 NULL → DB가 NULL 허용이라 nullable = false 를 뺌
+    @Column(name = "noise_type", length = 20)
     private String noiseType;
+
 
     // 휴식 시작 시각
     // MySQL 기본값은 CURRENT_TIMESTAMP

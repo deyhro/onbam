@@ -25,9 +25,12 @@ public class UserSettingRequestDto {
     private LocalTime bedTime;
     private LocalTime wakeupTime;
 
-    // 백색소음 종류: 4개 중 하나만 허용
-    @Pattern(regexp = "RAIN|WAVE|WIND|FIRE",
-             message = "백색소음은 RAIN, WAVE, WIND, FIRE 중 하나입니다.")
+        // 수면 사운드 종류: S001 ~ S006 중 하나만 허용
+    // (프론트의 "끄기"는 기기에서만 처리하므로 서버에는 보내지 않음)
+    // 정규식 S00[1-6] : "S00" 다음에 숫자 1~6 중 하나 → S001 ~ S006 만 통과
+    @Pattern(regexp = "S00[1-6]",
+             message = "수면 사운드는 S001 ~ S006 중 하나입니다.")
+    
     private String noiseType;
 
     // 음량: 0~100

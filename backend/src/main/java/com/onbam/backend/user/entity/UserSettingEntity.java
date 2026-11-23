@@ -69,13 +69,16 @@ public class UserSettingEntity {
     private LocalTime wakeupTime = LocalTime.of(7, 0);
 
 
-    // 백색 소음 종류 (기본 RAIN)
+    // 수면 사운드 종류 (기본 S004 : 차 안의 빗소리)
+    // S001 강의실의 타이핑 소리 / S002 바스락 낙엽 소리 / S003 싱잉볼 울림
+    // S004 차 안의 빗소리 / S005 처마 밑 빗소리 / S006 잔잔한 파도 소리
     // VARCHAR(20), NOT NULL
     @Column(name = "noise_type", nullable = false, length = 20)
-    private String noiseType = "RAIN";
+    private String noiseType = "S004";
 
 
-    // 백색 소음 음량 (기본 50)
+    // 수면 사운드 음량 (기본 50)
+
     // MySQL TINYINT와 Java Byte 연결
     @Column(name = "noise_volume", nullable = false)
     private Byte noiseVolume = 50;
