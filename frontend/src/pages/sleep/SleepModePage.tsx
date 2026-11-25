@@ -1,11 +1,14 @@
 /**
  * [pages/sleep] 8. 수면모드 화면
- * - 디자인 시트 "app 6 · 수면모드" 기준
+ * - 디자인 시트 v3 "수면모드" + v4 그레인
  * - 밤에 쓰는 화면이라 라이트/다크 모드와 상관없이 항상 어두운 색 (--night-... 변수)
- * - 현재 시각을 실시간으로 보여줌 ('오후 11:42' 처럼 오전/오후 + 12시간제, 분이 바뀔 때마다 갱신)
- * - 기상 알람 시각과 수면 사운드 플레이어
+ * - 화면의 주인공: 지금 시각 ('23:42' 24시간 표기, 가는 굵기로 크게. 분이 바뀔 때마다 갱신)
+ * - 그 아래 기상 알람 시각 (store/sleepPlan), 화면 아래 수면 사운드 플레이어 (카드 없이 줄과 얇은 선)
+ *   · 재생/일시정지: 실제 소리가 멈췄다가 이어짐. 자동 종료 남은 시간도 멈춘 동안은 그대로
+ *   · 자동 종료: 안드로이드 앱에서는 소리를 내는 서비스가 직접 시간을 세서 화면이 꺼져 있어도 이어지고,
+ *     시간이 다 되면 소리가 꺼짐 (android/.../sound/SleepSoundService). 화면은 1초마다 남은 시간을 받아 보여줌
  * - '수면모드 끄기' → 메인 홈
- * - TODO: 기상 알람 시각은 store/ 의 수면 계획 값으로, 호흡 측정은 native/ 에 연결
+ * - TODO: 호흡 측정은 native/ 에 연결
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -16,6 +19,7 @@ import WhiteNoiseSheet from '../../features/settings/components/WhiteNoiseSheet'
 import { getSleepSoundState, playSleepSound, stopSleepSound } from '../../features/settings/sleepSoundAudio'
 import { getSoundTimer, saveSoundTimer, type SoundTimer } from '../../features/settings/sleepSoundTimer'
 import { getWhiteNoise, saveWhiteNoise, type WhiteNoise } from '../../features/settings/whiteNoise'
+import { useSleepPlan } from '../../store/sleepPlan'
 import styles from './Sleep.module.css'
 
 /** 지금 시각 (다음 분이 시작되는 순간마다 다시 그림) */
@@ -38,6 +42,7 @@ function useNow() {
 export default function SleepModePage() {
   const navigate = useNavigate()
   const now = useNow()
+  const plan = useSleepPlan() // 기상 알람 시각
   const [sound, setSound] = useState(getWhiteNoise)
   const [timer, setTimer] = useState(getSoundTimer)
   const [soundSheet, setSoundSheet] = useState(false)
@@ -58,9 +63,8 @@ export default function SleepModePage() {
       void playSleepSound(nextSound)
     } else stopSleepSound()
   }
-  const hours = now.getHours()
-  const ampm = hours < 12 ? '오전' : '오후'
-  const h12 = hours % 12 === 0 ? 12 : hours % 12
+  // 24시간 표기 ('23:42')
+  const hours = String(now.getHours()).padStart(2, '0')
   const minutes = String(now.getMinutes()).padStart(2, '0')
 
   // 수면모드에 들어오면 서버에 하룻밤 기록·휴식모드 기록을 만듦 (명세 API, 서버에 없으면 넘어감)
@@ -76,22 +80,24 @@ export default function SleepModePage() {
 
   return (
     <main className={`screen ${styles.night} ${styles.sleepMode}`}>
+      {/* v4 그레인: 밤 바탕 위에 한 겹 */}
+      <div className="grain" aria-hidden="true" />
       <div className={styles.badge}>
         <span className={styles.badgeDot} aria-hidden="true" />
         수면모드
       </div>
 
-      <div className={styles.clockArea}>
-        <time className={styles.clockTime} dateTime={now.toISOString()} aria-label={`현재 시각 ${ampm} ${h12}시 ${minutes}분`}>
-          <span className={styles.clockAmPm}>{ampm}</span>
-          <span className={styles.clock}>
-            {h12}:{minutes}
-          </span>
+      {/* 화면의 주인공: 지금 시각 (기상 알람 화면과 같은 크기) */}
+      <section className={styles.clockArea} aria-label="현재 시각">
+        <time className={styles.clock} dateTime={now.toISOString()} aria-label={`현재 시각 ${now.getHours()}시 ${minutes}분`}>
+          {hours}<span className={styles.colon}>:</span>{minutes}
         </time>
-        <span className={styles.clockSub}>기상 알람 오전 7:00</span>
-        <div className={styles.soundArea}>
-          <SleepSoundPlayer sound={sound} timer={timer} onChange={() => setSoundSheet(true)} />
-        </div>
+        <span className={styles.clockSub}>기상 알람 {plan.wake}</span>
+      </section>
+
+      {/* 수면 사운드 플레이어: 카드 없이 줄과 얇은 선 */}
+      <div className={styles.soundArea}>
+        <SleepSoundPlayer sound={sound} timer={timer} onChange={() => setSoundSheet(true)} />
       </div>
 
       <button type="button" className={styles.offButton} onClick={turnOff}>

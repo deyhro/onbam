@@ -1,5 +1,6 @@
 /**
- * [features/onboarding/components/SurveyHeader.module.css] 설문 상단 스타일
+ * [features/onboarding/components/SurveyHeader.module.css] 설문 상단 스타일 (디자인 시트 v3)
+ * - 단계 숫자 + 얇은 4칸 막대, 그 아래 제목 · 설명
  */
 .progress {
   display: flex;
@@ -8,9 +9,10 @@
 }
 
 .step {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .bars {
@@ -20,9 +22,9 @@
 }
 
 .bar {
-  height: 4px;
+  height: 3px;
   border-radius: 2px;
-  background: var(--color-border-strong);
+  background: #e3e5ef;
 }
 
 .done {
@@ -32,12 +34,13 @@
 .heading {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
+  margin-top: 24px;
 }
 
 .title {
   margin: 0;
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.4;
@@ -46,20 +49,8 @@
 
 .desc {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--color-text-sub);
   white-space: pre-line;
-}
-
-/* 세로가 짧은 기종: 제목·설명 글자를 조금 줄여 아래 내용이 한 화면에 들어오게 */
-@media (max-height: 700px) {
-  .title {
-    font-size: 19px;
-    line-height: 1.35;
-  }
-
-  .desc {
-    font-size: 12px;
-  }
 }

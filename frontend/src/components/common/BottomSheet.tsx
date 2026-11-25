@@ -13,6 +13,9 @@
  * - 손잡이 위치는 모든 시트에서 같음 (시트 맨 위에서 손잡이 줄 28px, 그 가운데에 손잡이)
  *   → 각 시트의 내용은 손잡이 줄 바로 아래부터 시작하므로 시트별 위쪽 여백(padding-top)은 0 으로 둠
  * - 부모 요소가 position: relative 여야 함 (.screen 클래스가 이미 relative)
+ * - title: 넘기면 디자인 시트 v3 시트 모양 (위 모서리 20 · 그림자 없음 · 제목 + 오른쪽 위 X 닫기)
+ *   X 를 누르면 손잡이를 끌어내린 것과 똑같이 아래로 내려가며 닫힘 (onClose 가 있을 때만 X 가 보임)
+ *   채팅 시트처럼 title 을 안 넘기면 예전 모양 그대로
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { pushBackHandler } from '../../native'
@@ -23,6 +26,7 @@ const CLOSE_MS = 260 // 닫힘 애니메이션 시간
 
 type Props = {
   label: string
+  title?: string // v3 시트 제목 (넘기면 제목 줄 + X 닫기)
   height?: number | string
   dim?: 'normal' | 'strong'
   showHandle?: boolean
@@ -35,6 +39,7 @@ type Props = {
 
 export default function BottomSheet({
   label,
+  title,
   height,
   dim = 'normal',
   showHandle = true,
@@ -112,7 +117,7 @@ export default function BottomSheet({
         role={onClose ? 'dialog' : undefined}
         aria-modal={onClose ? true : undefined}
         aria-label={label}
-        className={`${styles.sheet} ${moved ? styles.settled : ''} ${className}`}
+        className={`${styles.sheet} ${title ? styles.v3 : ''} ${moved ? styles.settled : ''} ${className}`}
         style={{ height: typeof height === 'number' ? `calc(${height}px + var(--safe-bottom))` : height, ...(moved ? { transform: `translateY(${offset}px)`, transition } : null), ...style }}
       >
         {showHandle && (
@@ -134,6 +139,18 @@ export default function BottomSheet({
               </button>
             ) : (
               <span className={styles.handle} aria-hidden="true" />
+            )}
+          </div>
+        )}
+        {title && (
+          <div className={styles.titleRow}>
+            <h2 className={styles.title}>{title}</h2>
+            {onClose && (
+              <button type="button" aria-label="닫기" className={styles.closeButton} onClick={close}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
             )}
           </div>
         )}

@@ -7,20 +7,8 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type AlarmException = { skipHolidays: boolean; skipNextToken?: string }
-export type AlarmExceptions = { bed: AlarmException; wake: AlarmException }
-export const DEFAULT_EXCEPTIONS: AlarmExceptions = {
-  bed: { skipHolidays: false },
-  wake: { skipHolidays: false },
-}
-export type SleepPlan = { bed: string; wake: string; bedDays?: string[]; wakeDays?: string[]; selectedDays?: number[]; exceptions?: AlarmExceptions }
-
-function readException(value?: AlarmException): AlarmException {
-  return {
-    skipHolidays: value?.skipHolidays === true,
-    skipNextToken: typeof value?.skipNextToken === 'string' && value.skipNextToken.length > 0 ? value.skipNextToken : undefined,
-  }
-}
+// (예전 '알림 · 알람 예외 설정(공휴일 · 1회 건너뛰기)'은 v3 에서 빠져서 코드도 지움)
+export type SleepPlan = { bed: string; wake: string; bedDays?: string[]; wakeDays?: string[]; selectedDays?: number[] }
 
 const STORAGE_KEY = 'onbam.sleepPlan'
 const DEFAULT_PLAN: SleepPlan = { bed: '23:30', wake: '07:00' }
@@ -49,8 +37,11 @@ export function getSleepPlan(): SleepPlan {
   if (cached && cached.raw === raw) return cached.plan // 같은 값이면 같은 객체 (useSyncExternalStore)
   let plan = DEFAULT_PLAN
   try {
-    const saved = raw ? (JSON.parse(raw) as Partial<SleepPlan>) : null
-    if (saved && CLOCK.test(saved.bed ?? '') && CLOCK.test(saved.wake ?? '')) {
+    const parsed = raw ? (JSON.parse(raw) as Partial<SleepPlan> & { exceptions?: unknown }) : null
+    // 예전에 저장된 예외 설정(exceptions)은 읽지 않고 버림
+    const { exceptions: _oldExceptions, ...saved } = parsed ?? {}
+    void _oldExceptions
+    if (parsed && CLOCK.test(saved.bed ?? '') && CLOCK.test(saved.wake ?? '')) {
       plan = {
         ...saved,
         bed: saved.bed!,
@@ -58,10 +49,6 @@ export function getSleepPlan(): SleepPlan {
         bedDays: validDays(saved.bedDays) ? saved.bedDays : undefined,
         wakeDays: validDays(saved.wakeDays) ? saved.wakeDays : undefined,
         selectedDays: validSelection(saved.selectedDays) ? saved.selectedDays : undefined,
-        exceptions: saved.exceptions ? {
-          bed: readException(saved.exceptions.bed),
-          wake: readException(saved.exceptions.wake),
-        } : undefined,
       }
     }
   } catch {
@@ -89,22 +76,6 @@ export function setSleepPlan(plan: SleepPlan) {
     cached = { raw: null, plan } // 저장이 막혀 있어도 이번 실행 동안은 바뀐 값 사용
   }
   listeners.forEach((l) => l())
-}
-
-// A consumed native token cannot clear a newer skip request saved in the meantime.
-export function clearConsumedSkips(consumed: { bed?: string; wake?: string }) {
-  const plan = getSleepPlan()
-  const exceptions = plan.exceptions
-  if (!exceptions) return
-  const next = { ...exceptions }
-  let changed = false
-  for (const kind of ['bed', 'wake'] as const) {
-    if (consumed[kind] && consumed[kind] === exceptions[kind].skipNextToken) {
-      next[kind] = { ...exceptions[kind], skipNextToken: undefined }
-      changed = true
-    }
-  }
-  if (changed) setSleepPlan({ ...plan, exceptions: next })
 }
 
 function subscribe(listener: () => void) {

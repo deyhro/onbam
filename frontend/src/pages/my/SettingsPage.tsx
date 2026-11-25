@@ -230,12 +230,11 @@ export default function SettingsPage() {
           weekdays={plan.wakeDays ?? Array(7).fill(plan.wake)}
           bedDays={plan.bedDays ?? Array(7).fill(plan.bed)}
           selectedDays={plan.selectedDays}
-          exceptions={plan.exceptions}
           bed={plan.bed}
           wake={plan.wake}
           onClose={() => setPopup(null)}
-          onSave={(bed, wake, wakeDays, bedDays, selectedDays, exceptions) => {
-            setSleepPlan({ bed, wake, wakeDays, bedDays, selectedDays, exceptions })
+          onSave={(bed, wake, wakeDays, bedDays, selectedDays) => {
+            setSleepPlan({ bed, wake, wakeDays, bedDays, selectedDays })
             syncSettings() // 서버에는 대표 취침·기상 시간만 저장 (요일별 시간은 받을 필드가 없음)
             setPopup(null)
           }}

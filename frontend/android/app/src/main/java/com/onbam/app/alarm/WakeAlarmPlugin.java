@@ -30,23 +30,6 @@ import com.onbam.app.MainActivity;
  */
 @CapacitorPlugin(name = "WakeAlarm")
 public class WakeAlarmPlugin extends Plugin {
-    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener exceptionListener = (prefs, key) -> {
-        if ("consumedToken".equals(key)) notifyListeners("exceptionsChanged", new JSObject());
-    };
-
-    @Override
-    public void load() {
-        AlarmScheduler.preferences(getContext(), false).registerOnSharedPreferenceChangeListener(exceptionListener);
-        AlarmScheduler.preferences(getContext(), true).registerOnSharedPreferenceChangeListener(exceptionListener);
-    }
-
-    @Override
-    protected void handleOnDestroy() {
-        AlarmScheduler.preferences(getContext(), false).unregisterOnSharedPreferenceChangeListener(exceptionListener);
-        AlarmScheduler.preferences(getContext(), true).unregisterOnSharedPreferenceChangeListener(exceptionListener);
-        super.handleOnDestroy();
-    }
-
     @Override
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
@@ -83,8 +66,6 @@ public class WakeAlarmPlugin extends Plugin {
             }
         }
         String weekdays = days == null ? null : days.toString();
-        boolean skipHolidays = call.getBoolean("skipHolidays", false);
-        String token = call.getString("skipNextToken", "");
         if (bed) {
             String wake = call.getString("wake");
             com.getcapacitor.JSArray wakeDays = call.getArray("wakeWeekdays");
@@ -96,17 +77,9 @@ public class WakeAlarmPlugin extends Plugin {
                 }
             }
             AlarmScheduler.scheduleBed(getContext(), call.getBoolean("enabled", false), hour, minute, weekdays,
-                    skipHolidays, token, wake, wakeDays == null ? null : wakeDays.toString());
-        } else AlarmScheduler.scheduleDaily(getContext(), hour, minute, weekdays, skipHolidays, token);
+                    wake, wakeDays == null ? null : wakeDays.toString());
+        } else AlarmScheduler.scheduleDaily(getContext(), hour, minute, weekdays);
         call.resolve();
-    }
-
-    @PluginMethod
-    public void getExceptionState(PluginCall call) {
-        JSObject state = new JSObject();
-        state.put("bed", AlarmScheduler.preferences(getContext(), true).getString("consumedToken", ""));
-        state.put("wake", AlarmScheduler.preferences(getContext(), false).getString("consumedToken", ""));
-        call.resolve(state);
     }
 
     @PluginMethod

@@ -1,8 +1,9 @@
 /**
- * [features/report/components/ReportHeader.tsx] 마이페이지 리포트 공통 UI
- * - ReportTitleBar: 상단 'OO님의 리포트' 제목 (설정한 닉네임) + 설정 버튼
- * - MonthSwitcher: '2026년 10월' 과 이전/다음 화살표 (월간은 한 달씩, 주간은 한 주씩 이동)
+ * [features/report/components/ReportHeader.tsx] 마이페이지 리포트 공통 UI (디자인 시트 v3)
+ * - ReportTitleBar: 상단 '뒤로 · OO님의 리포트 · (?) · 설정'. 물음표를 누르면 '리포트 보는 방법' 글래스 창
+ * - MonthSwitcher: '11월 2026' 과 이전/다음 화살표 (월간은 한 달씩, 주간은 한 주씩 이동)
  * - WeekdayLabels: 달력 요일 줄 (일~토)
+ * - ReportHelp: 물음표로 여닫는 '리포트 보는 방법' 창 (제목 바로 아래, 뒤 화면이 흐리게 비침)
  */
 import { ChevronLeftIcon, ChevronRightIcon, SettingsIcon } from '../../../components/common/icons'
 import type { YearMonth } from '../reportMonth'
@@ -12,19 +13,53 @@ type TitleProps = {
   nickname: string
   onBack: () => void
   onSettings?: () => void
+  helpOpen: boolean
+  onHelp: () => void
 }
 
-/** 상단 'OO님의 리포트' 제목 + 설정 버튼 (예전 감정/수면 만족도 탭을 합친 화면) */
-export function ReportTitleBar({ nickname, onBack, onSettings }: TitleProps) {
+/** 상단 'OO님의 리포트' 제목 + 물음표(리포트 보는 방법) + 설정 버튼 */
+export function ReportTitleBar({ nickname, onBack, onSettings, helpOpen, onHelp }: TitleProps) {
   return (
     <div className={styles.top}>
-      <button type="button" aria-label="뒤로가기" className={styles.back} onClick={onBack}>
+      <button type="button" aria-label="뒤로가기" className={styles.iconButton} onClick={onBack}>
         <ChevronLeftIcon size={22} />
       </button>
       <h1 className={styles.title}>{nickname}님의 리포트</h1>
-      <button type="button" aria-label="설정" className={styles.settings} onClick={onSettings}>
-        <SettingsIcon />
+      {/* 리포트 설명 버튼: 선 아이콘 물음표 (보이는 크기 18px, 누르는 영역 32px) */}
+      <button type="button" className={`${styles.help} ${helpOpen ? styles.helpOn : ''}`} aria-label="리포트 보는 방법" aria-expanded={helpOpen} onClick={onHelp}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.6 9.6a2.4 2.4 0 1 1 3.3 2.2c-.55.25-.9.75-.9 1.35v.45" />
+          <circle cx="12" cy="16.5" r="1.1" fill="currentColor" stroke="none" />
+        </svg>
       </button>
+      <button type="button" aria-label="설정" className={`${styles.iconButton} ${styles.settings}`} onClick={onSettings}>
+        <SettingsIcon size={22} strokeWidth={1.7} />
+      </button>
+    </div>
+  )
+}
+
+/** '리포트 보는 방법' 창: 물음표 바로 아래에 뜨는 글래스 창 (X 또는 물음표로 닫힘) */
+export function ReportHelp({ onClose }: { onClose: () => void }) {
+  return (
+    <div className={styles.helpPanel} role="dialog" aria-label="리포트 보는 방법">
+      <div className={styles.helpHead}>
+        <strong>리포트 보는 방법</strong>
+        <button type="button" aria-label="설명 닫기" className={styles.helpClose} onClick={onClose}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <dl className={styles.helpList}>
+        <div>
+          <dt>긍정 · 부정</dt>
+          <dd><i className={`${styles.helpDot} ${styles.positive}`} />노랑은 긍정, <i className={`${styles.helpDot} ${styles.negative}`} />보라는 부정이에요. 달력의 점은 그날 마지막 감정이 긍정인지 부정인지에 따라 색이 달라져요.</dd>
+        </div>
+        <div><dt>수면 만족도</dt><dd>아침에 직접 매긴 지난밤 수면 점수예요.</dd></div>
+        <div><dt>대화 중 감정</dt><dd>밤토리와 대화를 시작할 때와 마칠 때의 감정이에요. 각성도는 그 감정이 들뜬 상태(높음)인지 가라앉은 상태(낮음)인지를 나타내요.</dd></div>
+        <div><dt>채팅 요약</dt><dd>그날 밤토리와 나눈 이야기를 짧게 정리했어요.</dd></div>
+        <div><dt>AI 감정 분석</dt><dd>대화 속 감정 6가지를 처음(점선)과 마지막(실선)으로 비교해 마음이 어떻게 바뀌었는지 보여줘요.</dd></div>
+      </dl>
     </div>
   )
 }
@@ -40,19 +75,21 @@ type MonthProps = {
   nextDisabled?: boolean
 }
 
-/** '2026년 11월' 글자와 양옆 이전/다음 화살표 (월간·주간 캘린더 공통) */
+/** '11월 2026' 글자와 오른쪽 이전/다음 화살표 (월간·주간 캘린더 공통) */
 export function MonthSwitcher({ value, onPrev, onNext, prevLabel = '이전 달', nextLabel = '다음 달', nextDisabled = false }: MonthProps) {
   return (
     <div className={styles.month}>
-      <button type="button" aria-label={prevLabel} className={styles.arrow} onClick={onPrev}>
-        <ChevronLeftIcon size={18} />
-      </button>
       <span className={styles.monthLabel} aria-live="polite">
-        {value.year}년 {value.month}월
+        {value.month}월 <span className={styles.year}>{value.year}</span>
       </span>
-      <button type="button" aria-label={nextLabel} className={styles.arrow} onClick={onNext} disabled={nextDisabled}>
-        <ChevronRightIcon size={18} />
-      </button>
+      <div className={styles.arrows}>
+        <button type="button" aria-label={prevLabel} className={styles.iconButton} onClick={onPrev}>
+          <ChevronLeftIcon size={18} />
+        </button>
+        <button type="button" aria-label={nextLabel} className={styles.iconButton} onClick={onNext} disabled={nextDisabled}>
+          <ChevronRightIcon size={18} />
+        </button>
+      </div>
     </div>
   )
 }

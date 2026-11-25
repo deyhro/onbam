@@ -1,326 +1,190 @@
 /**
- * [features/settings/components/SettingsSheets.module.css] 설정 팝업(닉네임 변경, 백색소음) 스타일
+ * [features/settings/components/SettingsSheets.module.css] 설정 팝업 안쪽 스타일 (디자인 시트 v3)
+ * - 수면 시간(SleepTimeSheet) · 수면 사운드(WhiteNoiseSheet) · 닉네임(NicknameSheet) · 밤토리(BamtoriSheet)
+ * - 제목 + X 는 BottomSheet(title) 가 그림. 여기는 그 아래 내용과 주 버튼 하나
+ * - 카드 · 색 상자 없이 선과 여백. 휠 선택 칸은 위아래 선과 칸을 같은 아주 옅은 색(#f5f6fa)
  */
-.inputWrap {
-  position: relative;
+.sheetBody {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 16px;
+  padding: 12px 20px 20px;
+  /* 시트 안 휠: 선택 칸 색 */
+  --wheel-band: #f5f6fa;
 }
 
-.input {
-  width: 100%;
-  height: 52px;
-  padding: 0 64px 0 16px;
-  border: 2px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: 16px;
-  outline: none;
+/* 설정 '수면 시간 설정' · '수면 사운드': 휠을 조금 작게 (위아래 30 · 가운데 44 · 글자 21) */
+.compactWheels {
+  --wheel-side: 30px;
+  --wheel-current: 44px;
+  --wheel-side-size: 14px;
+  --wheel-current-size: 21px;
 }
 
-.inputValid {
-  border-color: var(--color-primary);
-}
-
-.counter {
-  position: absolute;
-  right: 16px;
-  top: 0;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.hint {
-  padding-left: 4px;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.hintOk {
-  color: var(--color-success);
-}
-
-.hintError {
-  color: var(--color-danger);
-}
-
-.sounds {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.sound {
-  height: 48px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-bg);
-  color: var(--color-text);
+.desc {
+  margin: -8px 0 0;
   font-size: 14px;
+  color: var(--color-text-sub);
 }
 
-.soundOn {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: 700;
-}
-
+/* ---------- 수면 시간 ---------- */
+/* 요일: 글자만. 고르면 남색 동그라미 테두리 */
 .weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
+  margin-top: -4px;
 }
 
-.dayButton {
-  min-width: 0;
+.day {
+  height: 44px;
   padding: 0;
-  font-weight: 500;
-}
-
-.dayLabel {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.dayHeading {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.dayGuide {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--color-text-muted);
-}
-
-.timeWheel {
-  background: var(--color-sheet);
-}
-
-.timeBody {
-  max-height: calc(100dvh - 80px - var(--safe-bottom));
-  min-height: 0;
-  overflow: hidden;
-}
-
-.timeContent {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.timeContent > * {
-  flex-shrink: 0;
-}
-
-.timeGroup {
-  --time-wheel-padding-block: 0px;
-  --time-wheel-label-weight: 600;
-  --time-wheel-selected-weight: 600;
-  --time-wheel-side-size: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.timeGroup > .timeWheel {
-  flex-shrink: 0;
-}
-
-/* Each 116px wheel centers 80px of text. Only its blank 18px edges overlap. */
-.timeGroup > .timeWheel + .timeWheel {
-  margin-top: -12px;
-}
-
-.timeContent > .dayHeading + .weekdays {
-  margin-top: 2px;
-}
-
-/* Include the first wheel's 18px blank top edge in the 22px visible gap. */
-.timeContent > .weekdays + .timeGroup {
-  margin-top: -6px;
-}
-
-/* The last helper row ends 18px before the group boundary. */
-.timeContent > .timeGroup + .timeSummary {
-  margin-top: -10px;
-}
-
-.timeSummary,
-.timeSummary strong {
-  font-size: 14px;
-}
-
-.timeContent > .timeSummary + .exceptions {
-  margin-top: 4px;
-}
-
-.timePassthrough {
-  display: contents;
-}
-
-.timeActions {
-  flex-shrink: 0;
-  background: var(--color-sheet);
-}
-
-.exceptions {
-  font-size: 13px;
-}
-
-.exceptionHeading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
-  padding-bottom: 6px;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.exceptionHeading > :first-child {
+  border: none;
+  background: transparent;
+  display: grid;
+  place-items: center;
   color: var(--color-text);
+}
+
+.day span {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  border: 1.5px solid transparent;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 500;
+  transition: border-color 0.2s ease;
+}
+
+.dayOn span {
+  border-color: var(--color-primary);
   font-weight: 700;
 }
 
-.exceptionItem + .exceptionItem {
-  border-top: 1px solid var(--color-divider);
+.wheels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.exceptionRow {
+/* 예상 수면 시간: 상자 없이 위 선 + 한 줄 */
+.summary {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
+  gap: 12px;
 }
 
-.exceptionValue {
-  min-width: 0;
-  padding: 8px 0 8px 8px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-sub);
-  font: inherit;
-  text-align: right;
-}
-
-.exceptionOptions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 4px 0 12px;
+.summary span {
+  font-size: 14px;
   color: var(--color-text-sub);
 }
 
-.exceptionOptions label {
+.summary strong {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.compactWheels .summary strong {
+  font-size: 18px;
+}
+
+/* ---------- 수면 사운드: 이름표 + 휠 한 칸 ---------- */
+.wheelRow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 28px;
+  gap: 12px;
 }
 
-.exceptionOptions input {
-  accent-color: var(--color-primary);
-}
-
-.soundBody {
-  max-height: calc(100dvh - 80px - var(--safe-bottom));
-  min-height: 0;
-  overflow: hidden;
-}
-
-.soundContent {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.soundContent > * {
+.wheelLabel {
+  width: 64px;
   flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.soundBody > :last-child {
-  flex-shrink: 0;
-}
-
-.previewCard {
-  height: 40px;
-  padding: 0 4px 0 10px;
-  border-radius: 14px;
-  background: var(--color-soft);
-  color: var(--color-text-sub);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.previewCard > svg {
-  flex-shrink: 0;
-}
-
-.previewTitle {
+.wheelArea {
+  position: relative;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 400;
+  --wheel-current-size: 18px;
 }
 
-.previewControl {
-  flex-shrink: 0;
-  min-width: 44px;
-  height: 100%;
-  padding: 0 6px;
+.wheelBand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--wheel-side, 30px);
+  height: var(--wheel-current, 44px);
+  background: var(--wheel-band);
+  pointer-events: none;
+}
+
+/* 사운드 휠: 오른쪽 ▶ 자리만큼 비워서 긴 이름과 겹치지 않게 */
+.soundColumn {
+  position: relative;
+  padding: 0 44px;
+}
+
+/* 10초 미리듣기: 고른 칸 오른쪽 */
+.previewButton {
+  position: absolute;
+  right: 0;
+  top: var(--wheel-side, 30px);
+  width: 44px;
+  height: var(--wheel-current, 44px);
+  padding: 0;
   border: none;
   background: transparent;
-  color: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.previewControl:disabled {
-  opacity: 0.4;
-}
-
-.soundTimer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
   color: var(--color-text);
+  display: grid;
+  place-items: center;
 }
 
-.soundTimer select {
-  max-width: 58%;
-  min-height: 40px;
-  padding: 0 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-soft);
-  color: inherit;
-  font: inherit;
+.previewButton:disabled {
+  color: var(--color-text-faint);
+}
+
+/* ---------- 닉네임: 상자 없이 아래 선 ---------- */
+.nameField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  margin-top: 4px;
+  border-bottom: 1.5px solid var(--color-primary);
+}
+
+.nameField input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.nameField input::placeholder {
+  color: var(--color-text-faint);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.counter {
+  font-size: 13px;
+  color: var(--color-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.hintError {
+  margin: -8px 0 0;
+  font-size: 13px;
+  color: var(--color-danger);
 }

@@ -5,6 +5,10 @@
  *   오늘 날짜는 테두리 선으로 표시
  * - 날짜를 누르면 캘린더가 그 주 한 줄(주간)로 접히고, 아래 빈 공간에 그날의 기록(DailyReportPanel)이 나옴
  *   같은 주의 다른 날짜를 누르면 기록이 바로 바뀜. ‹ › 는 한 주씩 이동, '한 달 펼치기'로 다시 월간 캘린더
+ * - 디자인 시트 v3 '마이 리포트' (카드 없이 화면에 바로, 구분은 얇은 선과 여백)
+ * - 날짜를 골랐을 때: 위쪽 접힌 주간 캘린더는 고정, 아래 그날 기록만 스크롤
+ * - 기록이 없는 날을 고르면 '이날은 남은 기록이 없어요' 안내 (DailyReportPanel)
+ * - 제목 옆 물음표 → '리포트 보는 방법' 글래스 창 (v4). 다시 누르거나 X · 뒤로가기로 닫힘
  * - 톱니바퀴 → 설정. 떠 있는 채팅 버튼(끌어서 이동 가능) → 음성 대화 시트 → 키보드 버튼 → 텍스트 대화
  * - 2026년 10월 예시, 11월 개발용 예시 및 계정별 기기 내 수면 기록을 표시
  * - 서버 리포트(features/report/api.ts)를 받으면 그 값을 '실제 기록'으로 우선 표시
@@ -12,15 +16,15 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRightIcon } from '../../components/common/icons'
 import { ROUTES } from '../../constants/routes'
 import ChatFab from '../../features/chat/components/ChatFab'
 import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLayer'
-import { MonthSwitcher, ReportTitleBar, WeekdayLabels } from '../../features/report/components/ReportHeader'
+import { MonthSwitcher, ReportHelp, ReportTitleBar, WeekdayLabels } from '../../features/report/components/ReportHeader'
 import DailyReportPanel from '../../features/report/components/DailyReportPanel'
 import { fetchDailyReport, fetchMonthlyReport } from '../../features/report/api'
 import type { ReportDay, ReportRecord } from '../../features/report/reportDay'
 import { addReportMonth, millisecondsUntilLocalMidnight, monthInfo, reportDay, type YearMonth } from '../../features/report/reportMonth'
+import { pushBackHandler } from '../../native'
 import { useNickname } from '../../store/nickname'
 import { readDailySleepHistory, toDateKey, useSleepScore } from '../../store/sleepScore'
 import styles from './My.module.css'
@@ -40,6 +44,7 @@ type Props = {
 export default function EmotionReportPage({ showChatButton = true, completedConversations }: Props) {
   const navigate = useNavigate()
   const [chat, setChat] = useState<ChatMode>(null)
+  const [helpOpen, setHelpOpen] = useState(false) // '리포트 보는 방법' 창
   const nickname = useNickname()
   const [today, setToday] = useState(() => new Date())
   const [browsedMonth, setBrowsedMonth] = useState<YearMonth | null>(null)
@@ -90,6 +95,12 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
+
+  // 설명 창이 열려 있으면 안드로이드 뒤로가기로 창만 닫음
+  useEffect(() => {
+    if (!helpOpen) return
+    return pushBackHandler(() => setHelpOpen(false))
+  }, [helpOpen])
 
   function goBack() {
     // BrowserRouter starts a directly opened document at index 0, even with external browser history.
@@ -163,8 +174,12 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
     ? weekDays.find(({ date }) => toDateKey(date) === selectedKey) ?? null
     : null
 
-  /** 날짜 칸 하나 (월간·주간 공통): 숫자 + 긍정/부정 점 */
-  function renderDay(record: ReportDay) {
+  // 이번 달 긍정 · 부정 날 수 (달력 점 개수와 같음)
+  const sentimentCount = (kind: 'positive' | 'negative') =>
+    records.filter((record) => record.date <= today && record.conversation?.sentiment === kind).length
+
+  /** 날짜 칸 하나 (월간·주간 공통): 숫자 + 긍정/부정 점. 주간에서는 숫자 위에 요일을 작게 */
+  function renderDay(record: ReportDay, withWeekday = false) {
     const { date } = record
     const day = date.getDate()
     const dateKey = toDateKey(date)
@@ -186,6 +201,7 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
         onClick={() => setSelectedDate(date)}
         className={styles.dayButton}
       >
+        {withWeekday && <small className={styles.dayName}>{'일월화수목금토'[date.getDay()]}</small>}
         <span className={`${styles.dayCell} ${isToday ? styles.todayDay : ''} ${isSelected ? styles.selectedDay : ''}`}>
           {day}
         </span>
@@ -196,66 +212,68 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
 
   return (
     <main className={`screen ${styles.page}`}>
-      <div className={`${styles.scroll} ${showChatButton ? styles.scrollWithFab : ''}`}>
-        <ReportTitleBar nickname={nickname} onBack={goBack} onSettings={() => navigate(ROUTES.SETTINGS)} />
+      <ReportTitleBar
+        nickname={nickname}
+        onBack={goBack}
+        onSettings={() => navigate(ROUTES.SETTINGS)}
+        helpOpen={helpOpen}
+        onHelp={() => setHelpOpen((open) => !open)}
+      />
+      {helpOpen && <ReportHelp onClose={() => setHelpOpen(false)} />}
 
-        <div className={`${styles.card} ${styles.calendarCard}`}>
-          {selectedDate ? (
-            <>
-              {/* 주간 캘린더: 고른 날짜가 있는 한 주 */}
-              <MonthSwitcher
-                value={localMonth(selectedDate)}
-                onPrev={() => moveWeek(-1)}
-                onNext={() => moveWeek(1)}
-                prevLabel="이전 주"
-                nextLabel="다음 주"
-                nextDisabled={nextWeekLocked}
-              />
-              <div className={styles.calendar}>
-                <WeekdayLabels />
-                {weekDays.map(renderDay)}
-              </div>
-              <button type="button" className={styles.expand} onClick={expandMonth}>
-                한 달 펼치기
-                <ChevronRightIcon size={14} className={styles.expandIcon} />
-              </button>
-            </>
-          ) : (
-            <>
-              {/* 월간 캘린더 */}
-              <MonthSwitcher value={shown} onPrev={() => moveMonth(-1)} onNext={() => moveMonth(1)} />
-              <div className={styles.calendar}>
-                <WeekdayLabels />
-                {Array.from({ length: firstWeekday }, (_, i) => (
-                  <span key={`blank-${i}`} aria-hidden="true" />
-                ))}
-                {records.map(renderDay)}
-              </div>
-              <div className={styles.calendarLegend}>
-                <span className={styles.calendarLegendItem}>
-                  <span className={`${styles.emotionSwatch} ${styles.positive}`} aria-hidden="true" />
-                  긍정
-                </span>
-                <span className={styles.calendarLegendItem}>
-                  <span className={`${styles.emotionSwatch} ${styles.negative}`} aria-hidden="true" />
-                  부정
-                </span>
-                <span className={styles.legendNote}>대화 후 감정 분석 기준</span>
-              </div>
-            </>
-          )}
+      {selectedDate ? (
+        <>
+          {/* 주간 캘린더: 위에 고정 (아래 기록만 스크롤) */}
+          <section className={styles.calendarArea} aria-label={`${localMonth(selectedDate).month}월 주간 달력`}>
+            <MonthSwitcher
+              value={localMonth(selectedDate)}
+              onPrev={() => moveWeek(-1)}
+              onNext={() => moveWeek(1)}
+              prevLabel="이전 주"
+              nextLabel="다음 주"
+              nextDisabled={nextWeekLocked}
+            />
+            <div className={styles.calendar}>
+              {weekDays.map((day) => renderDay(day, true))}
+            </div>
+            {/* 누르면 한 달 달력으로 다시 펼침 */}
+            <button type="button" className={styles.expand} onClick={expandMonth}>
+              한 달 펼치기
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          </section>
+          <div className={`${styles.scroll} ${showChatButton ? styles.scrollWithFab : ''}`}>
+            {selectedDay && <DailyReportPanel day={selectedDay} isToday={selectedKey === todayKey} />}
+          </div>
+        </>
+      ) : (
+        <div className={`${styles.scroll} ${showChatButton ? styles.scrollWithFab : ''}`}>
+          {/* 월간 캘린더: 카드 없이 화면에 바로 */}
+          <section className={styles.calendarArea} aria-label={`${shown.year}년 ${shown.month}월`}>
+            <MonthSwitcher value={shown} onPrev={() => moveMonth(-1)} onNext={() => moveMonth(1)} />
+            <div className={`${styles.calendar} ${styles.monthCalendar}`}>
+              <WeekdayLabels />
+              {Array.from({ length: firstWeekday }, (_, i) => (
+                <span key={`blank-${i}`} aria-hidden="true" />
+              ))}
+              {records.map((day) => renderDay(day))}
+            </div>
+            {/* 점 색 안내 + 이번 달 긍정 · 부정 날 수 */}
+            <div className={styles.calendarLegend}>
+              <span className={styles.calendarLegendItem}>
+                <span className={`${styles.emotionSwatch} ${styles.positive}`} aria-hidden="true" />
+                긍정 {sentimentCount('positive')}일
+              </span>
+              <span className={styles.calendarLegendItem}>
+                <span className={`${styles.emotionSwatch} ${styles.negative}`} aria-hidden="true" />
+                부정 {sentimentCount('negative')}일
+              </span>
+              <span className={styles.legendNote}>대화 후 감정 분석 기준</span>
+            </div>
+          </section>
+          <p className={styles.emptyNote}>날짜를 누르면 그날 나눈 대화와 수면 기록을 볼 수 있어요.</p>
         </div>
-
-        {selectedDay ? (
-          <DailyReportPanel day={selectedDay} isToday={selectedKey === todayKey} />
-        ) : (
-          <p className={styles.emptyNote}>
-            날짜를 누르면
-            <br />
-            이 자리에 그날의 기록이 나와요
-          </p>
-        )}
-      </div>
+      )}
 
       {showChatButton && !chat && <ChatFab onOpen={() => setChat('voice')} />}
       <ChatLayer mode={chat} onChange={setChat} />

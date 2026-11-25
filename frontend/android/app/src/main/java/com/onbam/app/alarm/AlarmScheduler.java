@@ -11,7 +11,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import org.json.JSONArray;
 
-/** One pending occurrence per channel. Receivers evaluate exceptions before delivery. */
+/** One pending occurrence per channel. (예외 설정 '공휴일 · 1회 건너뛰기'는 v3 에서 빠져 지움) */
 public final class AlarmScheduler {
     static final String PREFS = "onbam_wake_alarm";
     static final String BED_PREFS = "onbam_bed_reminder";
@@ -25,21 +25,19 @@ public final class AlarmScheduler {
 
     private AlarmScheduler() {}
 
-    public static synchronized void scheduleDaily(Context context, int hour, int minute, String weekdays,
-            boolean skipHolidays, String skipToken) {
-        save(context, false, true, hour, minute, weekdays, skipHolidays, skipToken, null, null);
+    public static synchronized void scheduleDaily(Context context, int hour, int minute, String weekdays) {
+        save(context, false, true, hour, minute, weekdays, null, null);
     }
 
     public static synchronized void scheduleBed(Context context, boolean enabled, int hour, int minute,
-            String weekdays, boolean skipHolidays, String skipToken, String wake, String wakeWeekdays) {
-        save(context, true, enabled, hour, minute, weekdays, skipHolidays, skipToken, wake, wakeWeekdays);
+            String weekdays, String wake, String wakeWeekdays) {
+        save(context, true, enabled, hour, minute, weekdays, wake, wakeWeekdays);
     }
 
     private static void save(Context context, boolean bed, boolean enabled, int hour, int minute,
-            String weekdays, boolean skipHolidays, String skipToken, String wake, String wakeWeekdays) {
+            String weekdays, String wake, String wakeWeekdays) {
         SharedPreferences.Editor editor = preferences(context, bed).edit().putBoolean("enabled", enabled)
                 .putInt("hour", hour).putInt("minute", minute).putString("weekdays", weekdays);
-        AlarmExceptions.save(editor, skipHolidays, skipToken);
         if (bed) {
             String[] clock = wake.split(":");
             editor.putInt("wakeHour", Integer.parseInt(clock[0])).putInt("wakeMinute", Integer.parseInt(clock[1]))
@@ -98,14 +96,13 @@ public final class AlarmScheduler {
         return times;
     }
 
-    /** Ignore canceled/stale broadcasts and consume a skip exactly once at its occurrence. */
+    /** Ignore canceled/stale broadcasts. 예약된 시각이 맞으면 울리고 다음 시각을 다시 예약 */
     static synchronized boolean receive(Context context, boolean bed, long occurrence) {
         SharedPreferences p = preferences(context, bed);
         if (!p.getBoolean("enabled", false) || occurrence == 0 || occurrence != p.getLong("nextTrigger", 0)) return false;
-        boolean suppressed = AlarmExceptions.suppress(context, p, System.currentTimeMillis());
         p.edit().putLong("lastOccurrence", occurrence).commit();
         reschedule(context, bed);
-        return !suppressed;
+        return true;
     }
 
     public static void scheduleSnooze(Context context, int minutes) {

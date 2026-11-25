@@ -5,175 +5,174 @@
 .page {
   display: flex;
   flex-direction: column;
+  padding-top: calc(4px + var(--safe-top));
 }
 
-/* 리포트는 캘린더 아래에 그날의 기록까지 나와서 내용이 길어지므로 이 화면만 세로 스크롤 */
+/* ---------- 리포트 (디자인 시트 v3: 카드 없이 화면에 바로, 구분은 얇은 선과 여백) ---------- */
+/* 스크롤 영역: 월간은 달력까지 함께, 주간은 위 달력을 고정하고 아래 기록만 */
 .scroll {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  /* 위: 상태바 바로 아래부터 제목·설정 버튼 */
-  padding: calc(4px + var(--safe-top)) 20px calc(8px + var(--safe-bottom));
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 
 /* 떠 있는 채팅 버튼(아래 가운데)에 마지막 내용이 가리지 않도록 */
 .scrollWithFab {
-  padding-bottom: calc(104px + var(--safe-bottom)); /* 채팅 버튼도 내비게이션 바만큼 위에 있음 */
+  padding-bottom: calc(108px + var(--safe-bottom));
 }
 
-.card {
-  background: var(--color-surface);
-  border-radius: 18px;
-}
-
-.more {
-  padding: 4px 0;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-/* ---------- 달력 ----------
- * 날짜 칸 크기(--day)는 기종 너비에 비례: 360px 에서 약 34px, 넓은 화면에서 최대 42px */
-.calendarCard {
-  --day: clamp(30px, 9.4vw, 42px);
-  /* 긍정/부정 점 색 */
-  --dot-positive: var(--color-accent);
-  --dot-negative: #8f9ad0;
-  padding: 12px 14px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* ---------- 달력 ---------- */
+.calendarArea {
+  padding: 8px 12px 0;
+  flex-shrink: 0;
 }
 
 .calendar {
+  margin-top: 4px;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  row-gap: clamp(2px, 1vw, 6px);
-  justify-items: center;
-  align-items: start;
 }
 
-/* 날짜 버튼: 숫자 동그라미 + 그 아래 긍정/부정 점 */
+.monthCalendar {
+  margin-top: 8px;
+}
+
+/* 날짜 버튼: (주간이면 요일) + 숫자 동그라미 + 그 아래 긍정/부정 점 */
 .dayButton {
-  padding: 0 0 2px;
-  border: 0;
-  border-radius: 12px;
+  height: 60px;
+  padding: 0;
+  border: none;
   background: transparent;
   color: var(--color-text);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  gap: 5px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar:not(.monthCalendar) .dayButton {
+  height: 64px;
+  gap: 4px;
 }
 
 .dayButton:disabled {
-  color: var(--color-text-faint);
+  color: #b4b8cc;
+  cursor: default;
 }
 
 .dayButton:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+.dayName {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.dayButton[aria-pressed='true'] .dayName {
+  color: var(--color-text);
+  font-weight: 700;
 }
 
 .dayCell {
-  min-width: var(--day);
-  height: var(--day);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(12px, 3.6vw, 14px);
-  font-weight: 500;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
 }
 
 /* 오늘: 테두리 선만 */
 .todayDay {
-  box-shadow: inset 0 0 0 1.5px var(--color-primary);
+  border: 1.5px solid var(--color-primary);
+  font-weight: 700;
 }
 
-/* 고른 날짜: 진한 남색으로 채움 */
+/* 고른 날짜: 남색으로 채움 */
 .selectedDay {
+  border-color: var(--color-primary);
   background: var(--color-primary);
   color: var(--color-on-primary);
+  font-weight: 700;
 }
 
 /* 긍정/부정 점 (기록이 없으면 자리만 차지하고 보이지 않음 → 줄 높이가 일정) */
 .sentimentDot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: 3px;
 }
 
 .positive {
-  background: var(--dot-positive);
+  background: var(--color-accent);
 }
 
 .negative {
-  background: var(--dot-negative);
+  background: #8f9ad0;
 }
 
+/* 점 색 안내 + 이번 달 긍정 · 부정 날 수 */
 .calendarLegend {
+  margin-top: 4px;
+  padding: 12px 8px 0;
+  border-top: 1px solid var(--color-border);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-divider);
+  flex-wrap: wrap;
+  gap: 6px 14px;
   font-size: 12px;
   color: var(--color-text-sub);
 }
 
 .calendarLegendItem {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .emotionSwatch {
-  flex: 0 0 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
 }
 
 .legendNote {
   margin-left: auto;
-  color: var(--color-text-faint);
-  font-size: 11px;
+  color: var(--color-text-muted);
 }
 
-/* 주간 캘린더 아래 '한 달 펼치기' 버튼 */
+/* 주간 캘린더 아래 '한 달 펼치기' */
 .expand {
-  align-self: center;
-  min-height: 32px;
-  padding: 0 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0;
   border: none;
   background: transparent;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  display: inline-flex;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
 }
 
-.expandIcon {
-  transform: rotate(90deg);
-}
-
-/* 날짜를 고르기 전, 기록이 나올 자리 안내 */
+/* 날짜를 고르기 전: 한 줄 안내 */
 .emptyNote {
-  margin: 0;
-  padding: 48px 16px;
-  border: 1.5px dashed var(--color-line);
-  border-radius: 18px;
-  text-align: center;
-  font-size: 13px;
+  margin: 28px 20px 0;
+  font-size: 14px;
   line-height: 1.6;
-  color: var(--color-text-faint);
+  color: var(--color-text-sub);
+  word-break: keep-all;
 }
 
 /* ---------- 설정 ---------- */

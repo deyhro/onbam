@@ -5,7 +5,7 @@
  * - 수면모드/기상알람처럼 항상 어두운 화면은 --night-... 변수를 사용 (테마와 무관)
  */
 :root {
-  --font-sans: 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --font-sans: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', system-ui, sans-serif; /* index.html 에서 불러옴 */
 
   /* 배경 / 면 */
   --color-bg: #f5f5fa;            /* 화면 배경 */

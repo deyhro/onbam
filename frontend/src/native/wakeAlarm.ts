@@ -8,14 +8,13 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { isNativeApp } from './backButton'
-import { clearConsumedSkips, type AlarmException } from '../store/sleepPlan'
 
 type Setup = { notifications: boolean; fullScreen: boolean; exactAlarm: boolean }
 
 interface WakeAlarmPlugin {
-  schedule(options: { hour: number; minute: number; weekdays?: string[]; skipHolidays?: boolean; skipNextToken?: string }): Promise<void>
-  scheduleBedReminder(options: { enabled: boolean; hour: number; minute: number; weekdays?: string[]; wake: string; wakeWeekdays?: string[]; skipHolidays?: boolean; skipNextToken?: string }): Promise<void>
-  getExceptionState(): Promise<{ bed: string; wake: string }>
+  // 예외 설정(공휴일 · 1회 건너뛰기)은 보내지 않음 → 안드로이드 쪽은 기본값(꺼짐)으로 동작
+  schedule(options: { hour: number; minute: number; weekdays?: string[] }): Promise<void>
+  scheduleBedReminder(options: { enabled: boolean; hour: number; minute: number; weekdays?: string[]; wake: string; wakeWeekdays?: string[] }): Promise<void>
   consumeBedReminderTap(): Promise<{ tapped: boolean }>
   cancel(): Promise<void>
   stop(): Promise<void>
@@ -24,7 +23,7 @@ interface WakeAlarmPlugin {
   checkSetup(): Promise<Setup>
   openFullScreenSetting(): Promise<void>
   addListener(event: 'alarmRinging', listener: () => void): Promise<PluginListenerHandle>
-  addListener(event: 'exceptionsChanged' | 'bedReminderTapped', listener: () => void): Promise<PluginListenerHandle>
+  addListener(event: 'bedReminderTapped', listener: () => void): Promise<PluginListenerHandle>
 }
 
 const WakeAlarm = registerPlugin<WakeAlarmPlugin>('WakeAlarm')
@@ -32,13 +31,13 @@ const WakeAlarm = registerPlugin<WakeAlarmPlugin>('WakeAlarm')
 /** 매일 기상 알람 예약 ('07:00'). enabled=false 면 끄기 */
 let wakeCommands = Promise.resolve()
 
-export function scheduleWakeAlarm(wake: string, enabled: boolean, weekdays?: string[], exception?: AlarmException) {
-  const next = wakeCommands.then(() => updateWakeAlarm(wake, enabled, weekdays, exception))
+export function scheduleWakeAlarm(wake: string, enabled: boolean, weekdays?: string[]) {
+  const next = wakeCommands.then(() => updateWakeAlarm(wake, enabled, weekdays))
   wakeCommands = next.catch(() => {})
   return next
 }
 
-async function updateWakeAlarm(wake: string, enabled: boolean, weekdays?: string[], exception?: AlarmException) {
+async function updateWakeAlarm(wake: string, enabled: boolean, weekdays?: string[]) {
   if (!isNativeApp()) return
   try {
     if (!enabled) {
@@ -46,33 +45,16 @@ async function updateWakeAlarm(wake: string, enabled: boolean, weekdays?: string
       return
     }
     const [hour, minute] = wake.split(':').map(Number)
-    await WakeAlarm.schedule({ hour, minute, weekdays, ...exception })
-    await syncConsumedSkips()
+    await WakeAlarm.schedule({ hour, minute, weekdays })
   } catch (e) {
     console.warn('[wakeAlarm] 알람 예약 실패', e)
   }
 }
 
-export async function scheduleNativeBedReminder(bed: string, enabled: boolean, weekdays: string[] | undefined, exception: AlarmException | undefined, wake: string, wakeWeekdays?: string[]) {
+export async function scheduleNativeBedReminder(bed: string, enabled: boolean, weekdays: string[] | undefined, wake: string, wakeWeekdays?: string[]) {
   if (!isNativeApp()) return
   const [hour, minute] = bed.split(':').map(Number)
-  await WakeAlarm.scheduleBedReminder({ enabled, hour, minute, weekdays, wake, wakeWeekdays, ...exception })
-  await syncConsumedSkips()
-}
-
-export async function syncConsumedSkips() {
-  if (!isNativeApp()) return
-  try {
-    clearConsumedSkips(await WakeAlarm.getExceptionState())
-  } catch (error) {
-    console.warn('[wakeAlarm] 예외 설정 동기화 실패', error)
-  }
-}
-
-export function onExceptionsChanged() {
-  if (!isNativeApp()) return () => {}
-  const handle = WakeAlarm.addListener('exceptionsChanged', () => void syncConsumedSkips())
-  return () => { void handle.then(listener => listener.remove()) }
+  await WakeAlarm.scheduleBedReminder({ enabled, hour, minute, weekdays, wake, wakeWeekdays })
 }
 
 export function onNativeBedReminderTap(listener: () => void) {

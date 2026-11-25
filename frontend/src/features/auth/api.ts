@@ -62,10 +62,11 @@ export async function withdrawAccount(): Promise<void> {
   clearAccessToken()
 }
 
-/** POST /api/users/{userId}/consents 요청 본문 (동의 화면의 항목 id: terms, privacy, news) */
+/** POST /api/users/{userId}/consents 요청 본문 (동의 화면의 항목 id: terms, privacy, sensitive, news) */
 export type ConsentRequest = {
   termsAgreed: boolean // 서비스 이용약관 (필수)
   privacyAgreed: boolean // 개인정보 수집·이용 (필수) → users.privacy_agree_yn
+  sensitiveAgreed: boolean // 민감정보 처리 (필수) - 지금 서버는 받기만 하고 저장 안 함 (저장 칸이 생기면 백엔드에서 사용)
   newsAgreed: boolean // 이벤트·혜택 안내 수신 (선택)
 }
 

@@ -1,14 +1,14 @@
 /**
- * [features/onboarding/components/BamtoriSheet.tsx] 밤토리 변경 팝업
+ * [features/onboarding/components/BamtoriSheet.tsx] 밤토리 변경 팝업 (디자인 시트 v3)
  * - 설정의 '내 밤토리'를 누르면 아래에서 올라오는 팝업
- * - 설문의 밤토리 4종 선택 카드(BamtoriPicker)를 그대로 사용
- * - 저장하면 onSave(선택한 밤토리 id). 뒤 배경이나 '취소'를 누르면 닫힘
+ * - 설문 1/4 와 같은 밤토리 선택(BamtoriPicker): 카드 상자 없이 얼굴 + 이름 + 설명, 고른 밤토리만 테두리
+ * - 주 버튼 '저장' 하나 → onSave(선택한 밤토리 id). 닫기는 오른쪽 위 X (또는 뒤 배경 · 손잡이 끌어내리기)
  */
 import { useState } from 'react'
 import BottomSheet from '../../../components/common/BottomSheet'
 import PrimaryButton from '../../../components/common/PrimaryButton'
-import sheet from '../../../components/common/SheetForm.module.css'
 import type { BamtoriId } from '../../../constants/bamtori'
+import styles from '../../settings/components/SettingsSheets.module.css'
 import BamtoriPicker from './BamtoriPicker'
 
 type Props = {
@@ -21,17 +21,10 @@ export default function BamtoriSheet({ value, onSave, onClose }: Props) {
   const [picked, setPicked] = useState<BamtoriId>(value)
 
   return (
-    <BottomSheet label="내 밤토리 바꾸기" onClose={onClose}>
-      <div className={sheet.body}>
-        <h2 className={sheet.title}>내 밤토리 바꾸기</h2>
-        <p className={sheet.desc}>함께 이야기할 밤토리를 골라주세요.</p>
+    <BottomSheet label="내 밤토리 바꾸기" title="내 밤토리 바꾸기" onClose={onClose}>
+      <div className={styles.sheetBody}>
         <BamtoriPicker value={picked} onChange={setPicked} />
-        <div className={sheet.actions}>
-          <button type="button" className={sheet.cancel} onClick={onClose}>
-            취소
-          </button>
-          <PrimaryButton onClick={() => onSave(picked)}>저장</PrimaryButton>
-        </div>
+        <PrimaryButton onClick={() => onSave(picked)}>저장</PrimaryButton>
       </div>
     </BottomSheet>
   )
