@@ -2,9 +2,10 @@
  * [features/settings/api.ts] 개인 설정·닉네임 서버 요청 함수 모음
  * - 백엔드에 이미 있는 API: POST·GET·PATCH /api/users/{userId}/settings (UserSettingController)
  * - 명세(PDF)에만 있는 API: PATCH /api/users/{userId} (닉네임 변경) → 백엔드 구현 필요
- * - 서버에 보내는 값: 밤토리, 취침·기상 시간, 취침·기상 알림 켜짐 여부, 음량
- * - 서버에 보내지 않는 값 (받을 필드가 없거나 값 목록이 달라서 기기에만 저장):
- *   수면 사운드 종류, 자동 종료 타이머, 요일별 시간, 알람 예외
+ * - 서버에 보내는 값: 밤토리, 취침·기상 시간, 취침·기상 알림 켜짐 여부, 음량,
+ *   수면 사운드 종류 (코드 S001~S006. 서버 설정에는 '끄기'를 저장할 수 없어 끄기일 때는 보내지 않음)
+ * - 서버에 보내지 않는 값 (받을 필드가 없어서 기기에만 저장):
+ *   자동 종료 타이머, 요일별 시간, 알람 예외
  */
 import { apiRequest, trySync } from '../../api/client'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../constants/bamtori'
@@ -14,12 +15,14 @@ import { getSleepPlan, setSleepPlan } from '../../store/sleepPlan'
 import { getWakeAlarmOn, setWakeAlarmOn } from '../../store/wakeAlarm'
 import { getUserId } from '../auth/tokenStorage'
 import { getSoundVolume, setSoundVolume } from './sleepSoundAudio'
+import { fromNoiseCode, getWhiteNoise, isWhiteNoiseTurnedOff, saveWhiteNoise, toNoiseCode } from './whiteNoise'
 
 /** 설정 요청 본문 (백엔드 UserSettingRequestDto 와 같은 필드. PATCH 는 보낸 필드만 바뀜) */
 export type SettingsRequest = {
   characterType?: BamtoriId // DANBAM / TANBAM / KKULBAM / BYEOLBAM
   bedTime?: string // 'HH:MM' (서버 LocalTime)
   wakeupTime?: string
+  noiseType?: string // 수면 사운드 코드 S001 ~ S006
   noiseVolume?: number // 0~100
   bedAlarmYn?: 'Y' | 'N'
   wakeupAlarmYn?: 'Y' | 'N'
@@ -59,6 +62,8 @@ export function buildSettingsRequest(): SettingsRequest {
     characterType: getBamtori(),
     bedTime: plan.bed,
     wakeupTime: plan.wake,
+    // 끄기면 코드가 없으므로 빼고 보냄 (PATCH 는 보낸 필드만 바뀌므로 서버의 이전 사운드가 그대로 남음)
+    noiseType: toNoiseCode(getWhiteNoise()) ?? undefined,
     noiseVolume: Math.round(getSoundVolume()),
     bedAlarmYn: getBedAlert() ? 'Y' : 'N',
     wakeupAlarmYn: getWakeAlarmOn() ? 'Y' : 'N',
@@ -89,6 +94,10 @@ export function applySettingsToDevice(settings: SettingsResponse) {
   setBedAlert(settings.bedAlarmYn === 'Y')
   setWakeAlarmOn(settings.wakeupAlarmYn === 'Y')
   setSoundVolume(settings.noiseVolume)
+  // 수면 사운드: 서버 코드를 한글 이름으로 바꿔 반영. 이 기기에서 직접 '끄기'를 고른 경우는 그대로 둠
+  // (서버는 끄기를 저장할 수 없어서, 반영하면 끈 소리가 다시 켜지기 때문)
+  const sound = fromNoiseCode(settings.noiseType)
+  if (sound && !isWhiteNoiseTurnedOff()) saveWhiteNoise(sound)
 }
 
 /** 서버 설정을 받아 기기에 반영 (실패하면 기기 값 그대로 사용) */

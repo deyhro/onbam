@@ -10,7 +10,7 @@ import { ApiError, apiRequest, trySync } from '../../api/client'
 import { getSleepPlan, setSleepPlan } from '../../store/sleepPlan'
 import { setSleepScore, toDateKey, useSleepScore } from '../../store/sleepScore'
 import { getUserId } from '../auth/tokenStorage'
-import { getWhiteNoise } from '../settings/whiteNoise'
+import { getWhiteNoise, toNoiseCode } from '../settings/whiteNoise'
 
 // ===== 메인 홈 (백엔드에 있음) =====
 
@@ -54,7 +54,6 @@ export async function loadHomeFromServer(current: ReturnType<typeof useSleepScor
 export type SleepRecord = {
   sleepId: number
   sleepDate: string // 'YYYY-MM-DD' (새벽에 자도 전날 밤 날짜)
-  alarmResponse: 'ACCEPTED' | 'DECLINED' | 'IGNORED'
   sleepStartedAt: string | null
   wokeAt: string | null
 }
@@ -111,14 +110,13 @@ export function getSleepRecords(from: string, to: string) {
 
 /**
  * 그날 밤 수면 기록을 찾고, 없으면 새로 만듦 (회원·날짜당 1건 → 이미 있으면 409)
- * - alarmResponse: 취침 알림 반응(NN). 앱에서 직접 수면모드를 켠 경우에 맞는 값이 명세에 없어 'ACCEPTED' 로 보냄
- *   → 백엔드/DB 담당과 값 확정 필요
+ * - 보내는 값은 sleepDate 하나 (alarmResponse 는 11/20 DB에서 삭제되어 보내지 않음)
  */
 async function findOrCreateSleepRecord(sleepDate: string): Promise<{ record: SleepRecord; created: boolean }> {
   try {
     const record = await apiRequest<SleepRecord>('/api/sleep-records', {
       method: 'POST',
-      body: JSON.stringify({ sleepDate, alarmResponse: 'ACCEPTED' }),
+      body: JSON.stringify({ sleepDate }),
     })
     return { record, created: true }
   } catch (error) {
@@ -134,7 +132,8 @@ async function findOrCreateSleepRecord(sleepDate: string): Promise<{ record: Sle
  * 1) 그날 밤 수면 기록 찾기/만들기 (POST /api/sleep-records)
  * 2) 처음 만든 기록이면 잠든 시각 저장 (PATCH /api/sleep-records/{sleepId} { sleepStartedAt })
  * 3) 휴식모드 기록 만들기 (POST /api/rest-sessions)
- *    noiseType: 설정의 수면 사운드 이름을 그대로 보냄 → DB 값(RAIN/WAVE/WIND/FIRE)과 달라서 백엔드와 맞춰야 함
+ *    noiseType: 고른 수면 사운드를 서버 코드(S001~S006)로 바꿔 보냄, 끄기는 null
+ *    (startTrigger 는 11/20 DB에서 삭제되어 보내지 않음)
  */
 export function startSleepMode() {
   return trySync(async () => {
@@ -152,7 +151,7 @@ export function startSleepMode() {
     }
     const rest = await apiRequest<RestSession>('/api/rest-sessions', {
       method: 'POST',
-      body: JSON.stringify({ sleepId: record.sleepId, startTrigger: 'USER', noiseType: getWhiteNoise() }),
+      body: JSON.stringify({ sleepId: record.sleepId, noiseType: toNoiseCode(getWhiteNoise()) }),
     })
     const session = { sleepId: record.sleepId, sleepDate, restId: rest.restId }
     saveSession(session)
@@ -160,22 +159,25 @@ export function startSleepMode() {
   })
 }
 
-/** 휴식모드 끝내기: PATCH /api/rest-sessions/{restId} { endedAt, endReason } (USER_OFF 끄기 / MORNING 아침) */
-export function endRestSession(endReason: 'USER_OFF' | 'MORNING') {
+/**
+ * 휴식모드 끝내기: PATCH /api/rest-sessions/{restId} { endedAt }
+ * - 수면모드 끄기·아침 기상 모두 같은 요청 (endReason 은 11/20 DB에서 삭제되어 보내지 않음)
+ */
+export function endRestSession() {
   const session = readSession()
   if (!session?.restId) return Promise.resolve(null)
   saveSession({ sleepId: session.sleepId, sleepDate: session.sleepDate }) // 휴식만 끝, 수면 기록 번호는 아침까지 유지
   return trySync(() =>
     apiRequest<RestSession>(`/api/rest-sessions/${session.restId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ endedAt: toLocalDateTime(new Date()), endReason }),
+      body: JSON.stringify({ endedAt: toLocalDateTime(new Date()) }),
     }),
   )
 }
 
 /** 기상 알람을 끔: 휴식모드 종료(MORNING) + 기상 확인 시각 저장 (PATCH /api/sleep-records/{sleepId} { wokeAt }) */
 export async function markWokeUp() {
-  await endRestSession('MORNING')
+  await endRestSession()
   const session = readSession()
   if (!session) return null
   return trySync(() =>
