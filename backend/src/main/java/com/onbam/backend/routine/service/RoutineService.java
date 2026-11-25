@@ -95,9 +95,14 @@ public class RoutineService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
 
+        // 이모지 : 안 보냈거나 빈 값("", 공백)이면 null → DB에 NULL로 저장 (프론트 요청)
+        String emoji = request.getEmoji() == null || request.getEmoji().isBlank()
+                ? null
+                : request.getEmoji().trim();
+
         // routine_list 에 저장 (팀원이 만든 생성자 : routine_add = 'Y' 로 들어감)
         // trim() : 앞뒤 공백 제거 (예: "  물 한 잔 " → "물 한 잔")
-        RoutineListEntity routine = new RoutineListEntity(user, request.getLabel().trim(), routineType);
+        RoutineListEntity routine = new RoutineListEntity(user, request.getLabel().trim(), routineType, emoji);
         routineListRepository.save(routine); // 저장 후 routine.getRoutineNo() 에 자동 번호가 채워짐
 
         // 고른 목록 맨 뒤 순서 = 지금 가장 큰 순서 + 1 (고른 게 없으면 1)
