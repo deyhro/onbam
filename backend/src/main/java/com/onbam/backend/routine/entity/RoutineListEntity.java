@@ -34,6 +34,11 @@ public class RoutineListEntity {
     @Column(name = "routine_desc", length = 255)
     private String routineDesc;
 
+    // 루틴 이모지 (직접 추가 루틴만, 추천 루틴은 NULL → 앱에 고정된 이모지 사용)
+    // VARCHAR(16), NULL 허용 : 국기·피부색 조합 이모지는 여러 글자로 이루어져 16칸 여유를 둠
+    @Column(name = "routine_emoji", length = 16)
+    private String routineEmoji;
+
     // 루틴 종류 : NIGHT 취침 전 / MORNING 기상 후 (DB CHECK)
     @Column(name = "routine_type", nullable = false, length = 10)
     private String routineType;
@@ -55,10 +60,12 @@ public class RoutineListEntity {
     //   추천 루틴은 SQL로 넣으므로 이 생성자를 쓰지 않음
     //   - routineAdd = "Y" : 직접 추가한 루틴 표시
     //   - routineDesc 는 넣지 않음 (직접 추가 루틴은 설명 없음 → NULL, 앱이 공통 안내 문구를 보여 줌)
-    public RoutineListEntity(UserEntity user, String routineName, String routineType) {
+    //   - routineEmoji : 사용자가 고른 이모지 1개 (안 골랐으면 null → DB NULL)
+    public RoutineListEntity(UserEntity user, String routineName, String routineType, String routineEmoji) {
         this.user = user;
         this.routineName = routineName;
         this.routineType = routineType;
+        this.routineEmoji = routineEmoji;
         this.routineAdd = "Y";
     }
 }
