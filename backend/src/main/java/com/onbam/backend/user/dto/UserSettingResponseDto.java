@@ -4,6 +4,7 @@ import com.onbam.backend.user.entity.UserSettingEntity;
 import lombok.Getter;
 
 import java.time.LocalTime;
+import java.util.List;
 
 @Getter
 public class UserSettingResponseDto {
@@ -14,6 +15,8 @@ public class UserSettingResponseDto {
     private final String characterType;
     private final LocalTime bedTime;
     private final LocalTime wakeupTime;
+    private final List<String> bedTimes;     // 요일별 취침 시각 (월~일 7칸, null = 알람 없음)
+    private final List<String> wakeupTimes;  // 요일별 기상 시각 (월~일 7칸, null = 알람 없음)
     private final String noiseType;
     private final Byte noiseVolume;
     private final String bedAlarmYn;
@@ -30,6 +33,8 @@ public class UserSettingResponseDto {
         this.characterType = setting.getCharacterType();
         this.bedTime = setting.getBedTime();
         this.wakeupTime = setting.getWakeupTime();
+        this.bedTimes = setting.getBedTimes();
+        this.wakeupTimes = setting.getWakeupTimes();
         this.noiseType = setting.getNoiseType();
         this.noiseVolume = setting.getNoiseVolume();
         this.bedAlarmYn = setting.getBedAlarmYn();
