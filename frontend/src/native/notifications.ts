@@ -16,7 +16,6 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { ROUTES } from '../constants/routes'
 import { isNativeApp } from './backButton'
 import { onNativeBedReminderTap, scheduleNativeBedReminder } from './wakeAlarm'
-import type { AlarmException } from '../store/sleepPlan'
 
 export const BED_REMINDER_ID = 1001
 const BED_REMINDER_TEST_ID = 1002
@@ -33,17 +32,17 @@ async function isAllowed() {
  */
 let bedReminderCommands = Promise.resolve()
 
-export function scheduleBedReminder(bed: string, enabled: boolean, bedDays: string[] | undefined, exception: AlarmException | undefined, wake: string, wakeDays?: string[]) {
-  const next = bedReminderCommands.then(() => updateBedReminder(bed, enabled, bedDays, exception, wake, wakeDays))
+export function scheduleBedReminder(bed: string, enabled: boolean, bedDays: string[] | undefined, wake: string, wakeDays?: string[]) {
+  const next = bedReminderCommands.then(() => updateBedReminder(bed, enabled, bedDays, wake, wakeDays))
   bedReminderCommands = next.catch(() => {})
   return next
 }
 
-async function updateBedReminder(bed: string, enabled: boolean, bedDays: string[] | undefined, exception: AlarmException | undefined, wake: string, wakeDays?: string[]) {
+async function updateBedReminder(bed: string, enabled: boolean, bedDays: string[] | undefined, wake: string, wakeDays?: string[]) {
   if (!isNativeApp()) return
   try {
     await LocalNotifications.cancel({ notifications: [BED_REMINDER_ID, ...Array.from({ length: 7 }, (_, day) => 1010 + day)].map(id => ({ id })) })
-    await scheduleNativeBedReminder(bed, enabled && await isAllowed(), bedDays, exception, wake, wakeDays)
+    await scheduleNativeBedReminder(bed, enabled && await isAllowed(), bedDays, wake, wakeDays)
   } catch (e) {
     console.warn('[notifications] 취침 알림 예약 실패', e)
   }

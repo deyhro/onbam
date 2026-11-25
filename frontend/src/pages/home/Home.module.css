@@ -1,11 +1,10 @@
 /**
- * [pages/home/Home.module.css] 메인 홈 화면 스타일
- * - 크기/간격은 디자인 시트 "0 · 메인 홈" (360x650) 기준
- * - 배경은 별 하늘(StarSky)이라 테마와 무관하게 항상 어두움 → 글자·카드는 --sky-... 색상
- * - 점수는 박스 없이 하늘 위에 크게, 카드(수면 계획·리포트)는 화면 아래쪽에 붙여 점수 자리를 넓게 둠
- * - 카드는 불투명한 어두운 남색 (--sky-card)
- * - .morning: 기상 시간 ~ 취침 3시간 전 아침 하늘(MorningSky) → 글자 남색, 카드 반투명 흰색, 버튼 남색 (--morning-...)
- * - .rating: 수면 만족도 화면의 뒷배경으로 쓸 때 → 아래 카드는 숨김 (만족도 팝업과 겹치지 않도록)
+ * [pages/home/Home.module.css] 메인 홈 화면 스타일 (디자인 시트 v3 "수정 후 · 글래스 · Pretendard" + v4)
+ * - 밤: 별 하늘(StarSky) 위 흰 글자 (--sky-...) / 아침(.morning): 아침 하늘(MorningSky) 위 남색 글자 (--morning-...)
+ * - 카드 · 상자 없음. 점수는 하늘 위에 크게 하나, 수면 계획은 가로 전체 글래스 띠(모서리 없음)
+ * - 글래스: 뒤 하늘이 흐리게 비침 (blur 20 · saturate 140%). 흰 막: 밤 8% · 아침 34%
+ * - .rating: 수면 만족도 화면의 뒷배경으로 쓸 때 → 수면 계획은 숨김 (만족도 팝업과 겹치지 않도록)
+ * - 글자를 크게 해서 한 화면에 다 안 들어가면 겹치지 않고 위아래로 스크롤
  */
 .page {
   display: flex;
@@ -16,35 +15,35 @@
 
 .scroll {
   position: relative;
-  z-index: 1; /* 별 하늘(z-index 0) 위에 그려지도록 순서를 명시 */
+  z-index: 1; /* 하늘 · 그레인 위에 그려지도록 */
   flex: 1;
   min-height: 0;
-  /* 보통은 스크롤 없음: 세로가 짧으면 아래 @media 에서 여백·글자 크기를 줄임.
-     휴대폰 글자 크기를 키워 둬서(예: 115%) 한 화면에 다 안 들어갈 때만 겹치지 않고 살짝 스크롤 */
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  /* 위: 상태바 바로 아래부터 (설정 버튼), 아래: 채팅 버튼에 가리지 않도록 여백 */
-  padding: calc(4px + var(--safe-top)) 20px calc(108px + var(--safe-bottom));
+  /* 아래: 채팅 버튼 줄(위 12 + 버튼 56 + 아래 24) 만큼 비워 둠 → 수면 계획과 채팅 버튼이 겹치지 않음 */
+  padding: calc(12px + var(--safe-top)) 0 calc(96px + var(--safe-bottom));
 }
 
-/* 상단: 왼쪽 날짜·인사 + 오른쪽 설정 버튼을 한 줄에 (로고 없음)
-   날짜 줄의 가운데 = 톱니바퀴 버튼(44px)의 가운데 → 날짜 위 여백 10px + 날짜 줄 높이 24px (10 + 24/2 = 22 = 44/2) */
+/* ---------- 맨 위: 날짜 · 설정 / 인사 ---------- */
 .top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  padding: 0 20px;
+  flex-shrink: 0;
 }
 
-.top .greeting {
-  flex: 1;
-  min-width: 0; /* 닉네임이 길면 버튼을 밀지 않고 줄바꿈 */
-  padding-top: 10px;
+.dateRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+}
+
+.date {
+  font-size: 13px;
+  color: var(--sky-text-sub);
 }
 
 .iconButton {
@@ -52,236 +51,175 @@
   height: 44px;
   flex-shrink: 0;
   margin-right: -10px;
+  padding: 0;
   border: none;
-  border-radius: 22px;
   background: transparent;
   color: var(--sky-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.greeting {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.date {
-  font-size: 13px;
-  line-height: 24px; /* 톱니바퀴와 가운데를 맞추는 높이 */
-  color: var(--sky-text-sub);
+  display: grid;
+  place-items: center;
 }
 
 .title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -0.02em;
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.45;
+  word-break: keep-all;
 }
 
-/* 카드 공통 */
-.plan,
-.report {
-  border: 1px solid var(--sky-card-border);
-  border-radius: 20px;
-  background: var(--sky-card);
-  color: var(--sky-text);
-}
-
-/* ---------- 수면 만족도 점수 (박스 없음, 남는 세로 공간을 모두 차지) ---------- */
+/* ---------- 가운데: 어젯밤 점수 (남는 공간 아래쪽에 붙음) ---------- */
 .scoreArea {
-  flex: 1;
+  margin-top: auto;
+  padding: 24px 20px 0;
   flex-shrink: 0;
-  min-height: auto; /* 남는 공간이 있으면 넓게 차지하고, 모자라도 점수 크기 아래로는 줄지 않음 → 아래 카드와 겹치지 않음
-                       (휴대폰 글자 크기를 키우면 점수 숫자도 커지므로) */
-  padding-top: 12px; /* 점수는 남는 공간의 가운데 → 인사 문구와 살짝 떨어지도록 */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
 }
 
 .scoreLabel {
-  font-size: 14px;
+  margin: 0;
+  font-size: 13px;
   color: var(--sky-text-sub);
 }
 
 .score {
+  margin-top: 2px;
   display: flex;
   align-items: baseline;
-  gap: 10px; /* 숫자와 '점' 사이 */
-  font-size: 18px;
+  gap: 6px;
+  font-size: 17px;
   color: var(--sky-text-sub);
 }
 
 .score strong {
-  font-size: 84px;
-  font-weight: 500; /* 700 보다 획이 약 2px 얇음 */
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  font-size: 96px;
+  font-weight: 300;
+  letter-spacing: -0.05em;
+  line-height: 1;
   color: var(--sky-text);
   text-shadow: 0 0 20px var(--sky-score-glow);
+  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- 오늘 밤 수면 계획 ---------- */
+.reportLink {
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--sky-text);
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ---------- 아래: 수면 계획 글래스 띠 (가로 전체, 모서리 없음) ---------- */
 .plan {
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  margin: 0 0 4px;
+  padding: 12px 20px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .planHead {
+  min-height: 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
   color: var(--sky-text-sub);
 }
 
+/* '시간 변경': 밑줄 글자 버튼 */
 .planLink {
-  padding: 4px 0;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
   border: none;
   background: transparent;
-  font-size: 12px;
-  color: var(--sky-text-sub);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sky-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.planTimes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+/* 루틴 줄: 시각 + 루틴 이름 · 진행 + 오른쪽 화살표 (누르면 루틴 화면) */
+.planRow {
+  width: 100%;
+  min-height: 64px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--sky-text);
+  text-align: left;
+  display: flex;
+  align-items: center;
 }
 
+.planRow + .planRow {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* 시각 칸: 기본 88px, 글자를 키우면 넓어져서 루틴 이름과 붙지 않음 */
 .planTime {
+  min-width: 88px;
+  padding-right: 8px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 1px;
+}
+
+.planTime small {
   font-size: 12px;
   color: var(--sky-text-sub);
 }
 
 .planTime strong {
-  font-size: 30px;
+  font-size: 24px;
+  font-weight: 500;
   letter-spacing: -0.02em;
-  line-height: 1;
-  color: var(--sky-text);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 
-.countdown {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.countdownDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--night-accent);
-}
-
-.sleepButton {
-  height: 50px;
-  border: none;
-  border-radius: 14px;
-  background: var(--night-accent);
-  color: var(--night-surface);
-  font-size: 15px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-/* ---------- 리포트 바로가기 ---------- */
-.report {
-  min-height: 64px;
-  padding: 14px 14px 14px 18px;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.reportText {
+.planRoutine {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
-.reportText strong {
+.planRoutine b {
   font-size: 15px;
-  letter-spacing: -0.01em;
+  font-weight: 500;
 }
 
-.reportSub {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.planRoutine span {
   font-size: 12px;
   color: var(--sky-text-sub);
 }
 
-.emotionDot {
-  width: 8px;
-  height: 8px;
-  margin-left: 2px;
-  border-radius: 4px;
+/* 지금 할 루틴: 글자 색 하나만 (밤: 달빛 노랑) */
+.planRoutine .planNow {
+  color: var(--night-accent);
 }
 
-/* ---------- 하단 채팅 버튼 (어두운 하늘 위라 달빛 색) ---------- */
+.planArrow {
+  flex-shrink: 0;
+  color: var(--sky-text-sub);
+}
+
+/* ---------- 하단 채팅 버튼 (어두운 하늘 위라 달빛 색, 예전 그대로) ---------- */
 .page .chatFab {
   background: var(--night-accent);
   color: var(--night-surface);
-}
-
-/* ---------- 세로가 짧은 안드로이드 기종 (예: 360×640, 360×740) ----------
- * 점수·카드·채팅 버튼이 한 화면에 들어오도록 여백과 큰 글자만 줄임 (배치와 색은 그대로)
- */
-@media (max-height: 760px) {
-  .scroll {
-    gap: 10px;
-    padding-bottom: calc(96px + var(--safe-bottom));
-  }
-
-  .title {
-    font-size: 20px;
-  }
-
-  .scoreArea {
-    min-height: auto;
-    padding-top: 8px;
-  }
-
-  .score strong {
-    font-size: 64px;
-  }
-
-  .plan {
-    padding: 14px 16px;
-    gap: 10px;
-  }
-
-  .planTime strong {
-    font-size: 26px;
-  }
-
-  .sleepButton {
-    height: 44px;
-  }
-
-  .report {
-    min-height: 56px;
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
 }
 
 /* ---------- 아침 하늘 (기상 시간 ~ 취침 3시간 전) ---------- */
@@ -290,7 +228,11 @@
   color: var(--morning-text);
 }
 
-.morning .iconButton {
+.morning .iconButton,
+.morning .reportLink,
+.morning .planLink,
+.morning .planRow,
+.morning .score strong {
   color: var(--morning-text);
 }
 
@@ -298,43 +240,48 @@
 .morning .scoreLabel,
 .morning .score,
 .morning .planHead,
-.morning .planLink,
-.morning .planTime,
-.morning .reportSub {
+.morning .planTime small,
+.morning .planRoutine span,
+.morning .planArrow {
   color: var(--morning-text-sub);
-}
-
-.morning .score strong,
-.morning .planTime strong {
-  color: var(--morning-text);
 }
 
 .morning .score strong {
   text-shadow: 0 0 24px var(--morning-score-glow);
 }
 
-.morning .plan,
-.morning .report {
-  border-color: var(--morning-card-border);
-  background: var(--morning-card);
-  color: var(--morning-text);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 6px 20px var(--morning-card-shadow);
+/* 아침 글래스: 흰 막 34% */
+.morning .plan {
+  background: rgba(255, 255, 255, 0.34);
+  border-top-color: rgba(255, 255, 255, 0.7);
+  border-bottom-color: rgba(255, 255, 255, 0.45);
 }
 
-.morning .countdownDot {
-  background: var(--morning-dot);
+.morning .planRow + .planRow {
+  border-top-color: rgba(48, 59, 96, 0.12);
 }
 
-.morning .sleepButton,
+/* 지금 할 루틴 (아침: 호박색 글자) */
+.morning .planRoutine .planNow {
+  color: var(--color-accent-text);
+}
+
 .page.morning .chatFab {
   background: var(--morning-primary);
   color: var(--morning-on-primary);
 }
 
-/* ---------- 수면 만족도 화면의 뒷배경 ---------- */
+/* ---------- 수면 만족도 화면의 뒷배경 ----------
+ * 아래쪽은 만족도 팝업 자리 → 수면 계획 · 리포트 보기는 빼고, 점수를 위쪽 남는 공간 가운데에 */
+.rating .scroll {
+  padding-bottom: 46%;
+}
+
+.rating .scoreArea {
+  margin: auto 0;
+}
+
 .rating .plan,
-.rating .report {
-  visibility: hidden;
+.rating .reportLink {
+  display: none;
 }

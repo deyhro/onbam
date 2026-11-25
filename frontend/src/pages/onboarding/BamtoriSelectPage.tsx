@@ -1,6 +1,6 @@
 /**
  * [pages/onboarding] 2. 설문 1/4 – 밤토리 선택 화면
- * - 디자인 시트 "app 2 · 설문 – 밤토리 선택" 기준
+ * - 디자인 시트 v3 "설문 1/4 · 밤토리" 기준 (카드 상자 없이, 고른 밤토리만 테두리)
  * - 4종 밤토리 중 대화할 친구 하나를 선택 (기본값: 단밤토리, BamtoriPicker 컴포넌트)
  * - '다음' → 선택한 밤토리를 저장(store/bamtori)하고 취침/기상 시간으로
  * - 카드 두 줄은 위쪽에 붙여 모으고(사이 여백 10px), '다음' 버튼은 화면 맨 아래(내비게이션 바 바로 위)
@@ -20,24 +20,25 @@ export default function BamtoriSelectPage() {
   const [picked, setPicked] = useState<BamtoriId>(getBamtori)
 
   return (
-    <main className={`screen ${styles.page} ${styles.toryPage}`}>
+    <main className={`screen ${styles.page}`}>
       <SurveyHeader
         step={1}
         title={'함께 이야기할\n밤토리를 골라주세요'}
-        desc={'서로 다른 네 친구가\n당신의 마음 이야기를 함께 만들어 갑니다.'}
+        desc={'서로 다른 네 친구가\n당신의 마음 이야기를 함께 만들어 가요.'}
       />
 
       <BamtoriPicker value={picked} onChange={setPicked} className={styles.toryGrid} />
 
-      <PrimaryButton
-        className={styles.bottom}
-        onClick={() => {
-          setBamtori(picked)
-          navigate(ROUTES.SLEEP_TIME)
-        }}
-      >
-        다음
-      </PrimaryButton>
+      <div className={styles.bottom}>
+        <PrimaryButton
+          onClick={() => {
+            setBamtori(picked)
+            navigate(ROUTES.SLEEP_TIME)
+          }}
+        >
+          다음
+        </PrimaryButton>
+      </div>
     </main>
   )
 }

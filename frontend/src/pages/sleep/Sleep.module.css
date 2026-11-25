@@ -1,177 +1,177 @@
 /**
  * [pages/sleep/Sleep.module.css] 수면모드 / 기상 알람 / 수면 만족도 시트 스타일
- * - 수면모드와 기상 알람은 테마와 상관없이 항상 어두운 --night-... 색상을 사용
- * - 수면 만족도 시트는 시트 자체가 별 하늘이라 항상 어두운 --sky-... 색상을 사용
+ * - 수면모드와 기상 알람은 테마와 상관없이 항상 어두운 --night-... 색상을 사용 (디자인 시트 v3 + v4 그레인)
+ * - 시각이 화면의 주인공 하나: 가는 굵기(300)로 크게, 나머지는 작게. 카드 없이 줄과 얇은 선
+ * - 수면 만족도 시트는 시트 자체가 별 하늘이라 항상 어두운 --sky-... 색상을 사용 (예전 그대로)
+ * - 글자를 크게 해서 화면이 모자라면 겹치지 않고 위아래로 스크롤
  */
 .night {
   display: flex;
   flex-direction: column;
-  padding: calc(28px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
-  overflow: hidden; /* 스크롤 없음: 내용은 기종 높이에 맞춰 줄어듦 (아래 @media max-height) */
+  isolation: isolate; /* 그레인을 바탕 바로 위에만 섞음 */
+  padding: calc(20px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--night-bg);
-  color: var(--night-text);
+  color: #d5daf0;
 }
 
+.night > :global(.grain) {
+  z-index: -1;
+}
+
+/* 맨 위 상태: 수면모드 / 기상 알람 */
 .badge {
+  align-self: center;
+  height: 24px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 500;
   color: var(--night-accent);
 }
 
 .badgeDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
   background: var(--night-accent);
 }
 
-/* ---------- 8. 수면모드 ---------- */
-.clockArea {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.sleepMode .clockArea {
-  position: relative;
-}
-
-.soundArea {
-  position: absolute;
-  top: calc(50% + 62px);
-  inset-inline: 0;
-  display: flex;
-  justify-content: center;
-}
-
-@media (max-height: 430px) {
-  .soundArea {
-    top: calc(50% + 48px);
-  }
-}
-
-/* '오후 11:42' : 오전/오후는 작게, 시각은 크게 (기상 알람 화면과 같은 배치) */
-.clockTime {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--night-accent);
-}
-
-.clockAmPm {
-  font-size: 20px;
-  font-weight: 500;
-}
-
+/* 지금 시각: 24시간 표기, 88px 가는 글자 (수면모드 · 기상 알람 같은 크기) */
 .clock {
-  font-size: 56px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  display: block;
+  font-size: 88px;
+  font-weight: 300;
+  letter-spacing: -0.04em;
   line-height: 1;
+  color: var(--night-accent);
   font-variant-numeric: tabular-nums; /* 분이 바뀔 때 글자 폭이 흔들리지 않도록 */
+}
+
+/* 콜론은 숫자 높이 가운데로 살짝 올림 */
+.colon {
+  display: inline-block;
+  transform: translateY(-0.11em);
 }
 
 .clockSub {
   font-size: 14px;
   color: var(--night-text-sub);
+  font-variant-numeric: tabular-nums;
 }
 
-.offButton {
-  margin-top: 16px;
-  height: 48px;
-  border: none;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--night-text-sub);
-  font-size: 14px;
-}
-
-/* ---------- 13. 기상 알람 ---------- */
-.alarmArea {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-}
-
-.alarmTime {
+/* ---------- 8. 수면모드 ---------- */
+.clockArea {
+  margin-top: clamp(48px, 17vh, 130px);
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
 }
 
-.alarmClock {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  color: var(--night-accent);
+/* 수면 사운드 플레이어: 화면 아래쪽 (남는 공간은 위에) */
+.soundArea {
+  margin-top: auto;
+  padding-top: 24px;
+  flex-shrink: 0;
 }
 
-.alarmAmPm {
-  font-size: 18px;
+/* 수면모드 끄기: 테두리만 있는 보조 버튼 */
+.offButton {
+  margin-top: 16px;
+  height: 52px;
+  flex-shrink: 0;
+  border: 1px solid var(--night-border);
+  border-radius: 12px;
+  background: transparent;
+  color: #d5daf0;
+  font-size: 15px;
   font-weight: 500;
 }
 
-.alarmHour {
-  font-size: 64px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
+/* ---------- 13. 기상 알람 ---------- */
+.alarmTime {
+  margin-top: clamp(40px, 14vh, 104px);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
-.slept {
-  font-size: 13px;
+.alarmDate {
+  font-size: 15px;
   color: var(--night-text-sub);
 }
 
+/* 밤토리 한마디: 말풍선 상자 없이 얼굴 + 이름 + 문장 */
 .toryMessage {
-  max-width: 260px;
-  padding: 16px 18px;
-  border-radius: 20px;
-  background: var(--night-surface);
+  margin-top: 48px;
+  padding-top: 20px;
+  flex-shrink: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.toryMessage img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.toryText {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.toryName {
   font-size: 12px;
   color: var(--night-text-sub);
 }
 
-.toryMessage p {
+.toryText p {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.55;
   color: var(--night-text);
+  word-break: keep-all;
 }
 
 .alarmActions {
+  margin-top: auto;
+  padding-top: 24px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
+/* 5분 후 다시 알림: 버튼 상자 없이 밑줄 글자 (누르는 영역은 높이 52) */
 .snooze {
-  height: 48px;
-  border: 1px solid var(--night-border);
-  border-radius: 14px;
+  align-self: center;
+  height: 52px;
+  padding: 0 12px;
+  border: none;
   background: transparent;
-  color: var(--night-text);
-  font-size: 14px;
+  color: #d5daf0;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
+/* 밀어서 알람 끄기: 손으로 미는 조작이라 둥근 트랙 유지 */
 .slider {
   position: relative;
-  height: 64px;
-  border-radius: 32px;
+  height: 60px;
+  border-radius: 30px;
   background: var(--night-surface);
   touch-action: none;
   user-select: none;
@@ -180,10 +180,10 @@
 
 .sliderFill {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  height: 56px;
-  border-radius: 28px;
+  top: 6px;
+  left: 6px;
+  height: 48px;
+  border-radius: 24px;
   background: rgba(231, 184, 120, 0.18);
 }
 
@@ -196,26 +196,41 @@
   justify-content: center;
   font-size: 15px;
   font-weight: 500;
-  color: var(--night-text-sub);
+  color: #d5daf0;
   pointer-events: none;
 }
 
 .sliderKnob {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 56px;
-  height: 56px;
+  top: 6px;
+  left: 6px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: none;
-  border-radius: 28px;
+  border-radius: 24px;
   background: var(--night-accent);
-  color: var(--night-surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  color: var(--night-bg);
+  display: grid;
+  place-items: center;
   cursor: grab;
+}
+
+/* v4 마이크로 인터랙션: 손잡이가 오른쪽으로 살짝 밀렸다 돌아오며 '밀 수 있음'을 알려 줌 (만지는 동안은 멈춤) */
+@keyframes nudge {
+  0%, 70%, 100% { transform: translateX(0); }
+  80% { transform: translateX(10px); }
+  90% { transform: translateX(0); }
+}
+
+.nudge {
+  animation: nudge 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nudge {
+    animation: none;
+  }
 }
 
 /* ---------- 14. 수면 만족도 (메인 화면 위에 경계 없이) ----------

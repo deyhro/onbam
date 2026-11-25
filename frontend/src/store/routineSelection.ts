@@ -1,7 +1,13 @@
+/**
+ * [store/routineSelection.ts] 고른 루틴 · 직접 추가한 루틴 (계정마다 따로, 이 기기에 저장)
+ * - selectedIds: 실천하기 화면에 나오는 루틴 (고른 순서)
+ * - custom: 사용자가 직접 추가한 루틴 (이모지 포함)
+ * - useRoutineProgress: 메인 홈 수면 계획 줄에 보여줄 'N개 중 M개 완료'
+ */
 import { useSyncExternalStore } from 'react'
-import type { Routine, RoutineKind } from '../constants/routines'
+import { RECOMMENDED_ROUTINES, type Routine, type RoutineKind } from '../constants/routines'
 import { getAccessToken } from '../features/auth/tokenStorage'
-import { getRoutine } from './routine'
+import { getRoutine, useRoutine } from './routine'
 
 export type RoutineSelection = {
   custom: Routine[]
@@ -70,14 +76,6 @@ export function saveRoutineSelection(key: string, kind: RoutineKind, selection: 
   return true
 }
 
-export function saveRoutineOrder(key: string, kind: RoutineKind, orderedIds: string[]) {
-  const selection = read(key, kind)
-  // Read the current selection so a drag never restores an item removed in another tab.
-  const remaining = new Set(selection.selectedIds)
-  const selectedIds = [...orderedIds.filter(id => remaining.delete(id)), ...remaining]
-  return saveRoutineSelection(key, kind, { ...selection, selectedIds, manualOrder: true })
-}
-
 function subscribe(listener: () => void) {
   listeners.add(listener)
   window.addEventListener('storage', listener)
@@ -103,4 +101,25 @@ export function useRoutineSelection(key: string, kind: RoutineKind) {
 
 export function useRoutineSelectionKey(kind: RoutineKind) {
   return useSyncExternalStore(subscribe, () => selectionKey(kind))
+}
+
+/** 고르기 화면 목록: 직접 추가한 루틴(최근 것이 맨 위) → 추천 루틴 */
+export function routineList(kind: RoutineKind, custom: Routine[]) {
+  return [...[...custom].reverse(), ...RECOMMENDED_ROUTINES[kind]]
+}
+
+/** 고른 루틴만 (순서를 정해 저장했으면 그 순서, 아니면 목록 순서) */
+export function selectedRoutines(catalog: Routine[], selection: RoutineSelection) {
+  if (!selection.manualOrder) return catalog.filter(item => selection.selectedIds.includes(item.id))
+  const items = new Map(catalog.map(item => [item.id, item]))
+  return selection.selectedIds.flatMap(id => items.get(id) ?? [])
+}
+
+/** 메인 홈용: 고른 루틴 수(total)와 오늘 완료한 수(done). 값이 바뀌면 홈도 바로 다시 그려짐 */
+export function useRoutineProgress(kind: RoutineKind) {
+  const key = useRoutineSelectionKey(kind)
+  const selection = useRoutineSelection(key, kind)
+  const routine = useRoutine(kind)
+  const selected = selectedRoutines(routineList(kind, selection.custom), selection)
+  return { total: selected.length, done: selected.filter(item => routine.done.ids.includes(item.id)).length }
 }

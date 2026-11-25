@@ -9,18 +9,28 @@
  * - 서버 번호(serverId): 추천 루틴 1~20 은 constants/routines.ts 에 고정, 직접 추가 루틴은 POST 응답으로 받음
  * - 기기와 서버가 다르면 서버 값이 우선 (서버에 고른 루틴이 없을 때만 기기 선택을 서버로 올림)
  * - 서버가 꺼져 있어도 루틴 화면은 기기 저장값으로 그대로 동작 (trySync)
+ * - 날짜(date): 달력 날짜가 아니라 '루틴 하루' (store/routine 의 getRoutineDateKey, 그날 요일의 기상 시간 1시간 전에 바뀜)
+ *   예) 기상 07:00 이면 11/26 새벽 03:00 에 한 취침 루틴도 2026-11-25 로 저장
  */
 import { apiRequest, trySync } from '../../api/client'
 import { RECOMMENDED_ROUTINES, type Routine, type RoutineKind } from '../../constants/routines'
-import { getRoutine, setDone } from '../../store/routine'
+import { getRoutine, getRoutineDateKey, setDone } from '../../store/routine'
 import {
   getRoutineSelection,
   getRoutineSelectionKey,
   saveRoutineSelection,
   type RoutineSelection,
 } from '../../store/routineSelection'
-import { toDateKey } from '../../store/sleepScore'
 import { getUserId } from '../auth/tokenStorage'
+
+// TODO(백엔드 요청): 직접 추가 루틴의 이모지 저장
+// - 지금 DB routine_list 에 이모지 칸이 없어서, 이모지는 이 기기(localStorage)에만 저장됨
+//   → 다른 폰에서 로그인하거나 앱을 다시 설치하면 이모지가 사라지고 빈칸으로 보임
+// - 요청: routine_list 에 이모지 칸 추가 (예: routine_emoji VARCHAR(16) NULL, 추천 루틴은 NULL)
+//   · POST /routines body 에 "emoji" 추가 (없거나 빈 값이면 NULL)
+//   · RoutineResponseDto 에 "emoji" 추가 (GET / POST / PUT selection 응답)
+//   · 이모지는 1개만 (프론트에서 이미 1개로 제한, 국기·피부색 조합 이모지는 글자 수가 길어서 16 정도 여유)
+// - 서버가 추가되면 프론트는 createRoutine 의 body 와 toRoutine 에 emoji 만 넣으면 됨
 
 /** 서버의 루틴 한 건 (백엔드 RoutineResponseDto) */
 export type RoutineResponse = {
@@ -56,13 +66,25 @@ function rememberServerId(kind: RoutineKind, localId: string, serverId: number) 
   saveRoutineSelection(getRoutineSelectionKey(kind), kind, { ...selection, custom })
 }
 
+/** 지금 서버에 올리는 중인 직접 추가 루틴 (기기 id → 요청). 같은 루틴을 동시에 두 번 POST 하지 않도록 */
+const creating = new Map<string, Promise<void>>()
+
 /** 직접 추가 루틴 서버 저장: POST /routines */
-async function createRoutine(kind: RoutineKind, item: Routine) {
-  const saved = await apiRequest<RoutineResponse>(routinesPath(), {
-    method: 'POST',
-    body: JSON.stringify({ kind, label: item.label }),
-  })
-  rememberServerId(kind, item.id, saved.routineId)
+function createRoutine(kind: RoutineKind, item: Routine) {
+  // 이미 올리는 중이면 그 요청을 같이 기다림 (예: 화면 진입 때 올리는 중에 '시작하기'를 누른 경우)
+  const pending = creating.get(item.id)
+  if (pending) return pending
+  const request = (async () => {
+    // 다른 곳에서 먼저 올려서 서버 번호를 받았으면 다시 올리지 않음
+    if (getRoutineSelection(kind).custom.some((entry) => entry.id === item.id && entry.serverId != null)) return
+    const saved = await apiRequest<RoutineResponse>(routinesPath(), {
+      method: 'POST',
+      body: JSON.stringify({ kind, label: item.label }),
+    })
+    rememberServerId(kind, item.id, saved.routineId)
+  })().finally(() => creating.delete(item.id))
+  creating.set(item.id, request)
+  return request
 }
 
 /** 기기의 고른 루틴(글자 id, 순서대로) → 서버 번호 목록 (아직 서버 번호가 없는 루틴은 뺌) */
@@ -105,11 +127,6 @@ export function syncRoutineSelection(kind: RoutineKind, before: Routine[], after
   })
 }
 
-/** 실천 화면에서 드래그로 순서를 바꾼 뒤 서버에도 저장: PUT /selection */
-export function syncRoutineOrder(kind: RoutineKind) {
-  return trySync(() => putSelection(kind))
-}
-
 /**
  * 루틴 화면에 들어올 때 서버 루틴을 불러와 기기 저장값과 합침 (GET /routines?kind&date)
  * - 직접 추가 루틴(custom=true)만 기기 목록과 합침 (추천 루틴은 앱에 고정되어 있음)
@@ -122,7 +139,7 @@ export function syncRoutineOrder(kind: RoutineKind) {
  */
 export function loadRoutinesFromServer(kind: RoutineKind) {
   return trySync(async () => {
-    const date = toDateKey(new Date())
+    const date = getRoutineDateKey() // 루틴 하루 (기상 1시간 전에 바뀜)
     const items = await apiRequest<RoutineResponse[]>(`${routinesPath()}?kind=${kind}&date=${date}`)
     const serverCustom = items.filter((item) => item.custom)
     const selection = getRoutineSelection(kind)
@@ -172,7 +189,7 @@ export function loadRoutinesFromServer(kind: RoutineKind) {
 /** 완료 표시·취소 저장: PUT /routines/{routineId}/completions/{date} { done } (서버 번호가 있는 루틴만) */
 export function syncRoutineDone(item: Routine | undefined, done: boolean) {
   if (item?.serverId == null) return Promise.resolve(null)
-  const date = toDateKey(new Date())
+  const date = getRoutineDateKey() // 루틴 하루 (기기의 완료 표시가 지워지는 날짜와 같게)
   return trySync(() =>
     apiRequest<void>(`${routinesPath()}/${item.serverId}/completions/${date}`, {
       method: 'PUT',

@@ -1,82 +1,56 @@
 /**
- * [features/onboarding/components/BamtoriPicker.module.css] 밤토리 선택 카드 스타일
- * - 수치는 디자인 시트 "설문 – 밤토리 선택" 기준
- * - 캐릭터 영역·이미지는 기종 너비에 비례 (360px 에서 디자인 시트 크기, 넓은 화면에서 조금 커짐)
+ * [features/onboarding/components/BamtoriPicker.module.css] 밤토리 선택 스타일 (디자인 시트 v3)
+ * - 카드 상자 없이 얼굴 + 이름 + 두 줄 설명. 고른 밤토리만 남색 테두리
+ * - 설문 1/4 와 설정 '내 밤토리' 팝업이 같은 모양
  */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .tory {
+  padding: 14px 8px 16px;
   border-radius: 16px;
-  padding: 8px 8px 10px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--color-text);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  text-align: left;
-  background: var(--color-surface);
-  border: 2px solid var(--color-border);
-  color: var(--color-text);
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  transition: border-color 0.2s ease;
 }
 
 .picked {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-select-ring);
 }
 
 .image {
-  width: 100%;
-  height: clamp(72px, 21vw, 96px);
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  margin-bottom: 6px;
+  display: grid;
+  place-items: center;
 }
 
 .image img {
-  width: clamp(64px, 19.5vw, 88px); /* 기종 너비에 비례 (최소~최대), 원본 비율 유지 */
-  height: clamp(64px, 19.5vw, 88px);
+  width: 72px;
+  height: 72px;
   object-fit: contain;
 }
 
 .name {
-  margin-top: 4px;
-  padding-left: 4px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .wish {
-  padding-left: 4px;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.style {
-  padding-left: 4px;
-  font-size: 9px;
-  line-height: 1.4;
+  font-size: 13px;
   color: var(--color-text-sub);
 }
 
-/* 세로가 짧은 기종: 캐릭터 영역을 줄여 카드 두 줄과 버튼이 한 화면에 들어오게 */
-@media (max-height: 700px) {
-  .tory {
-    padding: 6px 8px 8px;
-    gap: 2px;
-  }
-
-  .image {
-    height: 58px;
-  }
-
-  .image img {
-    width: 54px;
-    height: 54px;
-  }
+.style {
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--color-text-faint);
 }

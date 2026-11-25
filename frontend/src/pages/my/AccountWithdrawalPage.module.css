@@ -1,71 +1,161 @@
+/* [pages/my/AccountWithdrawalPage.module.css] 회원탈퇴 · 탈퇴 최종 확인 (디자인 시트 v3)
+   카드 없이 선으로 나눈 줄. 글자를 크게 하면 가운데 내용이 스크롤 (아래 버튼과 겹치지 않게) */
+.page {
+  display: flex;
+  flex-direction: column;
+  padding: calc(4px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  margin-left: -12px;
+  flex-shrink: 0;
+}
+
+.back {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text);
+  display: grid;
+  place-items: center;
+}
+
+.headerTitle {
+  font-size: 17px;
+  font-weight: 500;
+}
+
 .content {
-  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
 }
 
-.intro {
-  padding: 10px 4px 0;
+.title {
+  margin: 16px 0 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-.intro h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
-}
-
-.content p {
-  margin: 0;
-  color: var(--color-text-sub);
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.content p + p {
-  margin-top: 8px;
-}
-
-.card {
-  padding: 14px;
-}
-
-.card h3 {
-  margin: 0 0 8px;
-  font-size: 15px;
-}
-
-.card ul {
+.lead {
   margin: 8px 0 0;
-  padding-inline-start: 20px;
-  font-size: 14px;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-sub);
+}
+
+.listTitle {
+  margin: 24px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-sub);
+}
+
+/* 줄 목록: 점 없이 얇은 선으로 나눔 */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  word-break: keep-all;
+}
+
+.list li + li {
+  border-top: 1px solid var(--color-border);
 }
 
 .notes {
-  padding-inline: 4px;
+  margin-top: 24px;
 }
 
-.actions {
-  margin-top: auto;
-}
-
-.checkbox {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin-bottom: 8px;
+.notes li {
+  align-items: flex-start;
+  padding: 12px 0;
   font-size: 14px;
+  line-height: 1.6;
+}
+
+.footnote {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* 확인 체크 */
+.checkbox {
+  margin-top: 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 22px;
   cursor: pointer;
+  word-break: keep-all;
 }
 
-.checkbox input {
+.checkbox:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
+}
+
+.box {
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--color-primary);
+  border-radius: 6px;
+  border: 1.5px solid var(--color-text-faint);
+  background: var(--color-surface);
+  color: var(--color-on-primary);
+  display: grid;
+  place-items: center;
 }
 
+.boxOn {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+/* 아래 버튼 */
+.actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.textButton {
+  width: 100%;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.textButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 최종 '회원탈퇴': 빨간 글자 */
 .danger {
-  background: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .status {
@@ -75,5 +165,5 @@
 }
 
 .status:not(:empty) {
-  margin-top: 10px;
+  margin-bottom: 8px;
 }

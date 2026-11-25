@@ -1,90 +1,106 @@
 /**
- * [features/onboarding/components/TimeWheel.module.css] 시간 선택 휠 스타일
- * - 수치는 디자인 시트 "설문 – 취침/기상 시간" 기준
+ * [features/onboarding/components/TimeWheel.module.css] 시간 선택 휠 스타일 (디자인 시트 v3)
+ * - 흰 카드 없이 한 줄: 이름표 + 휠. 선택 칸은 위아래 선과 칸을 같은 옅은 색으로
+ * - 크기는 변수로 바꿀 수 있음 (팝업 안에서는 조금 작게)
+ *   --wheel-side: 위아래 칸 높이 / --wheel-current: 가운데 칸 높이
+ *   --wheel-current-size: 가운데 글자 크기 / --wheel-band: 선택 칸 색
  */
-.card {
-  padding: var(--time-wheel-padding-block, 14px) 16px var(--time-wheel-padding-block, 14px) 0;
-  border-radius: 18px;
-  background: var(--color-surface);
+.row {
   display: flex;
   align-items: center;
+  gap: 12px;
 }
 
 .label {
-  width: 80px;
+  width: 52px;
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: var(--time-wheel-label-weight, 700);
+  gap: 6px;
+}
+
+.label b {
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .dot {
-  width: 28px;
-  height: 4px;
-  border-radius: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
 }
 
 .area {
   flex: 1;
+  min-width: 0;
   position: relative;
-  height: 116px;
 }
 
 .highlight {
   position: absolute;
   left: 0;
   right: 0;
-  top: 38px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--color-highlight);
+  top: var(--wheel-side, 36px);
+  height: var(--wheel-current, 48px);
+  background: var(--wheel-band, #e9ebf3);
+  pointer-events: none;
 }
 
 .cols {
   position: relative;
-  height: 116px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .col {
-  height: 116px;
+  position: relative;
+  width: 100%;
   padding: 0;
   border: none;
   background: transparent;
   color: var(--color-text);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  align-items: stretch;
+  font-variant-numeric: tabular-nums;
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
 }
 
 .side {
-  min-height: 18px;
-  font-size: var(--time-wheel-side-size, 13px);
-  font-weight: 400;
-  line-height: 18px;
+  height: var(--wheel-side, 36px);
+  display: grid;
+  place-items: center;
+  font-size: var(--wheel-side-size, 15px);
   color: var(--color-text-faint);
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .current {
-  font-size: 20px;
-  font-weight: var(--time-wheel-selected-weight, 700);
-  letter-spacing: -0.02em;
-  line-height: 28px;
+  height: var(--wheel-current, 48px);
+  display: grid;
+  place-items: center;
+  font-size: var(--wheel-current-size, 22px);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-/* 세로가 짧은 기종: 카드 위아래 여백만 줄임 (휠 높이는 그대로 → 스크롤 위치 계산이 바뀌지 않음) */
-@media (max-height: 700px) {
-  .card {
-    padding-top: var(--time-wheel-padding-block, 8px);
-    padding-bottom: var(--time-wheel-padding-block, 8px);
-  }
+/* 숫자 직접 입력칸: 가운데 칸 자리에 그대로, 아래 선 하나로 입력 중임을 표시 */
+.input {
+  height: var(--wheel-current, 48px);
+  width: 64%;
+  margin: 0 auto;
+  border: none;
+  border-bottom: 1.5px solid var(--color-primary);
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--wheel-current-size, 22px);
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }

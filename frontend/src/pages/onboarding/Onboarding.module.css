@@ -1,255 +1,224 @@
 /**
- * [pages/onboarding/Onboarding.module.css] 설문 4단계 화면 공통 스타일
+ * [pages/onboarding/Onboarding.module.css] 설문 4단계 화면 공통 스타일 (디자인 시트 v3)
  * - 밤토리 선택 / 취침·기상 시간 / 닉네임 / 사용법 화면에서 함께 사용
+ * - 카드 · 색 상자 없이 줄과 선, 여백으로만 구분
+ * - 글자를 크게 해서 화면이 모자라면 화면 전체가 스크롤 (글자 · 버튼이 겹치지 않게)
  */
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: calc(24px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
-  overflow: hidden; /* 스크롤 없음: 내용은 기종 높이에 맞춰 줄어듦 (아래 @media max-height) */
+  padding: calc(20px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  overflow-y: auto;
 }
 
-.card {
-  background: var(--color-surface);
-  border-radius: 18px;
-}
-
+/* 아래 버튼: 남는 세로 공간을 위에 두고 맨 아래에 붙음 */
 .bottom {
   margin-top: auto;
-}
-
-/* ---------- 2. 밤토리 선택 (카드는 features/onboarding/components/BamtoriPicker) ---------- */
-.toryPage {
-  gap: 24px;
-}
-
-.toryGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* 카드 두 줄은 붙여서 모아 둠 (위아래 사이 10px). 남는 세로 공간은 카드와 '다음' 버튼 사이로 감
-     (예전 space-between 은 세로가 긴 기종에서 두 줄 사이가 크게 벌어졌음) */
-  align-content: start;
+  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
 
-/* ---------- 3. 취침/기상 시간 (휠은 features/onboarding/components/TimeWheel) ---------- */
+/* ---------- 1/4 밤토리 선택 (카드는 features/onboarding/components/BamtoriPicker) ---------- */
+.toryGrid {
+  margin-top: 20px;
+}
+
+/* ---------- 2/4 취침/기상 시간 (휠은 features/onboarding/components/TimeWheel) ---------- */
 .wheels {
+  margin-top: 32px;
   display: flex;
   flex-direction: column;
+  gap: 20px;
+}
+
+/* 예상 수면 시간: 상자 없이 위 선 + 한 줄 */
+.summary {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
 }
 
-.summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-radius: 14px;
-  background: var(--color-soft);
-  font-size: 13px;
+.summary span {
+  font-size: 14px;
+  color: var(--color-text-sub);
 }
 
 .summary strong {
-  font-size: 15px;
-}
-
-/* ---------- 4. 닉네임 ---------- */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.fieldLabel {
-  font-size: 13px;
+  font-size: 20px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.inputWrap {
-  position: relative;
+/* ---------- 3/4 닉네임 ---------- */
+/* 입력칸: 상자 대신 아래 선 하나 */
+.field {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  border-bottom: 1.5px solid var(--color-primary);
 }
 
 .input {
-  width: 100%;
-  height: 52px;
-  padding: 0 64px 0 16px;
-  border: 2px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 16px;
+  flex: 1;
+  min-width: 0;
+  border: none;
   outline: none;
+  background: transparent;
+  padding: 0;
+  color: var(--color-text);
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .input::placeholder {
   color: var(--color-text-faint);
-}
-
-.inputValid {
-  border-color: var(--color-primary);
+  font-size: 16px;
+  font-weight: 400;
 }
 
 .counter {
-  position: absolute;
-  right: 16px;
-  top: 0;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  font-size: 12px;
-  color: var(--color-text-muted);
+  font-size: 13px;
+  color: var(--color-text-faint);
+  font-variant-numeric: tabular-nums;
 }
 
-.hint {
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.hintOk {
-  color: var(--color-success);
-}
-
+/* 조건에 안 맞을 때만 빨간 안내 한 줄 */
 .hintError {
+  margin: 8px 0 0;
+  font-size: 13px;
   color: var(--color-danger);
 }
 
+/* 밤토리 인사: 밤토리가 직접 말하는 말풍선 (이름표 + 꼬리) */
 .greet {
+  margin-top: 32px;
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 14px;
 }
 
 .greet img {
-  width: clamp(48px, 14.5vw, 60px); /* 기종 너비에 비례 (최소~최대), 원본 비율 유지 */
-  height: clamp(48px, 14.5vw, 60px);
-  padding: 3px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
-.bubble {
-  padding: 10px 14px;
-  border-radius: 4px 18px 18px 18px;
-  background: var(--color-surface);
-  font-size: 14px;
-  line-height: 1.5;
+/* 그림 아래 빈 여백(7.5px)만큼 올려 말풍선 아래선 = 밤토리 아래선 */
+.greetText {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 7.5px;
 }
 
-/* ---------- 5. 사용법 ---------- */
+.greetName {
+  display: block;
+  margin: 0 0 6px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-sub);
+}
+
+.bubble {
+  position: relative;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  font-size: 16px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+/* 말풍선 꼬리: 왼쪽 아래에서 밤토리 쪽으로 */
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  bottom: 14px;
+  border-style: solid;
+  border-width: 7px 9px 7px 0;
+  border-color: transparent var(--color-surface) transparent transparent;
+}
+
+/* ---------- 4/4 사용법 ---------- */
+/* 기능 두 개: 카드 · 색 아이콘 상자 없이 줄과 선. 아이콘은 선 아이콘에 색만 */
 .features {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  margin-top: 16px;
 }
 
 .feature {
-  padding: 14px 16px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
+  padding: 16px 0;
+}
+
+.feature + .feature {
+  border-top: 1px solid var(--color-border);
 }
 
 .featureIcon {
-  width: 44px;
-  height: 44px;
   flex-shrink: 0;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-on-accent);
-}
-
-.featureText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
 }
 
 .featureTitle {
-  font-size: 15px;
+  display: block;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .featureDesc {
-  word-break: keep-all; /* 단어 중간(예: 준/비)에서 줄이 바뀌지 않도록 */
-  font-size: 13px;
-  line-height: 1.5;
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--color-text-sub);
+  word-break: keep-all;
 }
 
-.example {
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* 하루 예시: 카드 없이 시간 줄 세 개 */
+.exampleTitle {
+  margin: 20px 0 6px;
   font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-sub);
 }
 
 .exampleRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-height: 36px;
+  font-size: 15px;
 }
 
 .exampleDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
 
 .exampleTime {
-  width: 72px;
+  width: 80px;
+  flex-shrink: 0;
   color: var(--color-text-sub);
+  font-variant-numeric: tabular-nums;
 }
 
-.guideBottom {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* 버튼 위 안내 문구: 항상 한 줄 (좁은 기종에서 두 줄이 되면 버튼이 내비게이션 바 쪽으로 밀림) */
 .guideNotice {
   margin: 0;
-  font-size: clamp(10.5px, 3.1vw, 12px);
-  letter-spacing: -0.02em;
+  font-size: 13px;
   text-align: center;
   color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ---------- 세로가 짧은 기종 (예: 360×640) ----------
- * 스크롤 없이 '다음'·'시작하기' 버튼까지 한 화면에 들어오도록 여백과 카드 안쪽 간격만 줄임 */
-@media (max-height: 700px) {
-  .page {
-    gap: 12px;
-    padding-top: calc(14px + var(--safe-top));
-    padding-bottom: calc(16px + var(--safe-bottom));
-  }
-
-  .toryPage {
-    gap: 14px;
-  }
-
-  .wheels {
-    gap: 8px;
-  }
-
-  .features {
-    gap: 8px;
-  }
-
-  .feature {
-    padding: 12px 14px;
-  }
-
-  .example {
-    padding: 12px 14px;
-    gap: 8px;
-  }
+  word-break: keep-all;
 }

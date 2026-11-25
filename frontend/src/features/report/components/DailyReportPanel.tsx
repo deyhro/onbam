@@ -1,10 +1,13 @@
 /**
- * [features/report/components/DailyReportPanel.tsx] 리포트 화면 아래에 나오는 '이날의 마음 기록'
- * - 캘린더에서 날짜를 누르면 (팝업 대신) 캘린더 아래 빈 공간에 바로 표시
+ * [features/report/components/DailyReportPanel.tsx] 리포트 화면 아래 '그날 기록' (디자인 시트 v3 · 마이 리포트 날짜 선택)
+ * - 캘린더에서 날짜를 누르면 캘린더 아래에 바로 표시 (카드 없이 선과 여백)
  * - 같은 주의 다른 날짜를 누르면 이 영역의 내용만 그날 것으로 바뀜
- * - 순서: 대화한 밤토리 → 감정 변화(각성도) + 수면 만족도 → 대화 요약 → AI 감정 분석(방사형 차트)
+ * - 값은 서버 리포트(GET /reports/daily, features/report/api.ts)가 오면 그 값, 아니면 기기 저장값
+ * - 순서: 날짜 제목 → 수면 만족도 · 대화 중 감정(각성도) → 채팅 요약(대화한 밤토리) → AI 감정 분석(방사형 차트)
+ * - 기록이 하나도 없는 날: 밤토리 + '이날은 남은 기록이 없어요' 안내 (디자인 시트 v3 · 기록 없는 날)
  */
 import { BAMTORI_BY_ID } from '../../../constants/bamtori'
+import { useBamtori } from '../../../store/bamtori'
 import { readDailySleepScore, toDateKey } from '../../../store/sleepScore'
 import type { Arousal, ReportDay, Sentiment } from '../reportDay'
 import { EMOTION_BY_ID, isReportEmotion } from '../reportEmotions'
@@ -17,123 +20,98 @@ type Props = {
 }
 
 const AROUSAL_LABEL: Record<Arousal, string> = { high: '높음', low: '낮음' }
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
-/** 감정 변화 카드 안의 감정 하나 (예: '시작 / 불안 / 각성도 높음') */
-function EmotionStep({ caption, emotion, arousal, tone }: {
-  caption: string
-  emotion: string | null
-  arousal?: Arousal
-  /** 긍정/부정 색. 모델 결과가 있는 '마지막 감정'에만 씀 */
-  tone?: Sentiment
-}) {
+/** 대화 중 감정 하나: 감정 이름(앞 동그라미 = 긍정 노랑 / 부정 보라) + 아래 작게 각성도 */
+function EmotionStep({ emotion, arousal, tone }: { emotion: string | null; arousal?: Arousal; tone?: Sentiment }) {
   return (
-    <div className={styles.step}>
-      <span className={styles.stepCaption}>{caption}</span>
-      <span className={`${styles.pill} ${tone ? styles[tone] : ''}`}>{emotion ?? '기록 없음'}</span>
-      {arousal && <span className={styles.arousal}>각성도 {AROUSAL_LABEL[arousal]}</span>}
-    </div>
+    <span className={styles.step}>
+      <b className={styles.stepName}>
+        {tone && <i className={`${styles.dot} ${styles[tone]}`} title={tone === 'positive' ? '긍정' : '부정'} />}
+        {emotion ?? '기록 없음'}
+      </b>
+      {arousal && <small className={styles.arousal}>각성도 {AROUSAL_LABEL[arousal]}</small>}
+    </span>
   )
 }
 
 export default function DailyReportPanel({ day, isToday }: Props) {
   const { date, emotion, score, source, isExampleScore, conversation } = day
-  const title = isToday ? '오늘의 마음 기록' : '이날의 마음 기록'
+  const myBamtori = BAMTORI_BY_ID[useBamtori()]
+  const heading = `${date.getMonth() + 1}월 ${date.getDate()}일 ${WEEKDAYS[date.getDay()]}요일`
   const { error } = readDailySleepScore(toDateKey(date))
   const start = conversation?.start ?? null
-  const keywords = conversation?.keywords?.slice(0, 3)
   const bamtori = conversation?.bamtori ? BAMTORI_BY_ID[conversation.bamtori] : null
   const hasConversation = emotion !== null || conversation !== undefined
   const hasScores = conversation?.startScores !== undefined || conversation?.endScores !== undefined
 
   return (
     // aria-live: 다른 날짜를 누르면 바뀐 내용을 화면 낭독기가 알려 줌
-    <section className={styles.panel} aria-label={title} aria-live="polite">
+    <section className={styles.panel} aria-label={`${heading} 기록`} aria-live="polite">
       <div className={styles.titleRow}>
-        <h2 className={styles.title}>{title}</h2>
+        <h2 className={styles.title}>{heading}</h2>
         {(source === 'example' || isExampleScore) && <span className={styles.exampleLabel}>예시</span>}
       </div>
 
-      {!hasConversation && (
-        <p className={`${styles.card} ${styles.note}`}>
-          {isToday
-            ? '아직 오늘의 마음 기록이 없어요. 오늘 밤, 밤토리와 이야기를 나눈 후 이곳에 기록이 채워질 거예요.'
-            : score === null ? '이날은 아직 기록이 없어요.' : '이날은 밤토리와 대화 기록이 없어요.'}
-        </p>
-      )}
-
-      {/* 1) 대화한 밤토리 */}
-      {bamtori && (
-        <div className={`${styles.card} ${styles.bamtori}`}>
-          <img className={styles.bamtoriImage} src={bamtori.image} alt="" />
-          <div className={styles.bamtoriText}>
-            <span className={styles.caption}>이날 대화한 밤토리</span>
-            <strong className={styles.bamtoriName}>{bamtori.name}</strong>
-            <span className={styles.bamtoriStyle}>{bamtori.style}</span>
+      {/* 기록이 하나도 없는 날: 상자 없이 가운데 안내 */}
+      {!hasConversation && score === null ? (
+        <div className={styles.empty} role="status">
+          <img src={myBamtori.image} alt="" className={styles.emptyImage} />
+          <p className={styles.emptyTitle}>{isToday ? '아직 오늘의 기록이 없어요' : '이날은 남은 기록이 없어요'}</p>
+          <p className={styles.emptyText} role={error ? 'alert' : undefined}>
+            {error ? '수면 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+              : isToday ? <>오늘 밤 밤토리와 이야기를 나누면<br />여기에 기록이 채워져요.</>
+              : <>밤토리와 대화하거나 아침에 수면 만족도를 남기면<br />여기에서 다시 볼 수 있어요.</>}
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* 수면 만족도 · 대화 중 감정: 이름표 + 값 한 줄씩 */}
+          <div>
+            <div className={styles.kv}>
+              <span>수면 만족도</span>
+              {score === null
+                ? <span className={styles.none} role={error ? 'alert' : undefined}>{error ? '불러오지 못했어요' : '기록 없음'}</span>
+                : <b className={styles.score}>{score}점</b>}
+            </div>
+            <div className={`${styles.kv} ${styles.kvTall}`}>
+              <span>대화 중 감정</span>
+              {isReportEmotion(start) || isReportEmotion(emotion) ? (
+                <span className={styles.change}>
+                  <EmotionStep emotion={isReportEmotion(start) ? EMOTION_BY_ID[start].label : null} arousal={conversation?.startArousal} />
+                  <span className={styles.arrow} aria-hidden="true">→</span>
+                  <EmotionStep
+                    emotion={isReportEmotion(emotion) ? EMOTION_BY_ID[emotion].label : null}
+                    arousal={conversation?.endArousal}
+                    tone={conversation?.sentiment}
+                  />
+                </span>
+              ) : <span className={styles.none}>기록 없음</span>}
+            </div>
           </div>
-        </div>
-      )}
 
-      {/* 2) 감정 변화(넓게) + 수면 만족도(좁게) */}
-      <div className={hasConversation ? styles.pair : undefined}>
-        {hasConversation && (
-          <div className={styles.card}>
-            <h3 className={styles.cardTitle}>감정 변화</h3>
-            {isReportEmotion(start) || isReportEmotion(emotion) ? (
-              <div className={styles.change}>
-                <EmotionStep
-                  caption="시작"
-                  emotion={isReportEmotion(start) ? EMOTION_BY_ID[start].label : null}
-                  arousal={conversation?.startArousal}
-                />
-                <span className={styles.arrow} aria-hidden="true">→</span>
-                <EmotionStep
-                  caption="마무리"
-                  emotion={isReportEmotion(emotion) ? EMOTION_BY_ID[emotion].label : null}
-                  arousal={conversation?.endArousal}
-                  tone={conversation?.sentiment}
-                />
-              </div>
-            ) : <p className={styles.empty}>감정 변화 기록이 없어요.</p>}
+          {/* 채팅 요약: 이름표 옆에 대화한 밤토리 */}
+          <div className={styles.block}>
+            <span className={styles.label}>
+              채팅 요약
+              {bamtori && (
+                <>
+                  <img src={bamtori.image} alt="" className={styles.labelTory} />
+                  <span className={styles.labelToryName}>{bamtori.name}와 대화</span>
+                </>
+              )}
+            </span>
+            <p className={styles.summary}>{conversation?.summary ?? '대화 요약 기록이 없어요.'}</p>
           </div>
-        )}
-        <div className={`${styles.card} ${styles.scoreCard}`}>
-          <h3 className={styles.cardTitle}>수면 만족도</h3>
-          {score === null ? (
-            <p className={styles.empty} role={error ? 'alert' : undefined}>
-              {error ? '수면 기록을 불러오지 못했어요.' : '기록 없음'}
-            </p>
-          ) : (
-            <p className={styles.score}>
-              {score}<span className={styles.scoreUnit}>점</span>
-            </p>
-          )}
-        </div>
-      </div>
 
-      {/* 3) 대화 요약 */}
-      {hasConversation && (
-        <div className={styles.card}>
-          <h3 className={styles.cardTitle}>대화 요약</h3>
-          <p className={styles.summary}>{conversation?.summary ?? '대화 요약 기록이 없어요.'}</p>
-          {keywords?.length ? (
-            <ul className={styles.keywords}>
-              {keywords.map((keyword) => <li key={keyword}>#{keyword}</li>)}
-            </ul>
-          ) : null}
-        </div>
-      )}
-
-      {/* 4) AI 감정 분석 */}
-      {hasConversation && (
-        <div className={styles.card}>
-          <h3 className={styles.cardTitle}>AI 감정 분석</h3>
-          {hasScores ? (
-            <>
-              <EmotionRadarChart startScores={conversation?.startScores} endScores={conversation?.endScores} />
-              <p className={styles.chartNote}>밤토리가 대화 내용을 바탕으로 분석한 감정이에요</p>
-            </>
-          ) : <p className={styles.empty}>감정 분석 기록이 없어요.</p>}
-        </div>
+          {/* AI 감정 분석 방사형 차트: 예전 그대로 (첫 감정 점선 → 마지막 감정 실선) */}
+          <div className={styles.block}>
+            <span className={styles.label}>AI 감정 분석</span>
+            {hasScores
+              ? <EmotionRadarChart startScores={conversation?.startScores} endScores={conversation?.endScores} />
+              : <p className={styles.none}>감정 분석 기록이 없어요.</p>}
+          </div>
+        </>
       )}
     </section>
   )

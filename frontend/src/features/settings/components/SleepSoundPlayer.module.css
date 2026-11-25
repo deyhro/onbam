@@ -1,21 +1,21 @@
+/* [features/settings/components/SleepSoundPlayer.module.css] 수면 사운드 플레이어 (디자인 시트 v3)
+   카드 없이 줄과 얇은 선 */
 .player {
   width: 100%;
-  max-width: 340px;
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: var(--night-surface);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--night-text);
 }
 
 .main {
+  min-height: 72px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .tori {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   object-fit: contain;
 }
@@ -27,7 +27,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: inherit;
+  color: #ffffff;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -40,25 +40,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
 }
 
-.hint,
-.timer {
+/* '사운드 변경': 밑줄 글자 */
+.hint {
+  font-size: 13px;
   color: var(--night-text-sub);
-  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
+/* 재생 / 일시정지: 상자 없이 달빛 아이콘 (누르는 영역 48px) */
 .control {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: none;
-  border-radius: 50%;
-  background: var(--night-accent);
-  color: var(--night-bg);
+  border-radius: 24px;
+  background: transparent;
+  color: var(--night-accent);
   display: grid;
   place-items: center;
 }
@@ -68,9 +71,18 @@
 }
 
 .timer {
+  min-height: 56px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 8px;
+  font-size: 13px;
+  color: var(--night-text-sub);
   font-variant-numeric: tabular-nums;
+}
+
+.timer span:last-child {
+  font-size: 14px;
+  color: #ffffff;
 }

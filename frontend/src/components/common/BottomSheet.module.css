@@ -96,3 +96,45 @@
   justify-content: center;
   cursor: grab;
 }
+
+/* ---------- 디자인 시트 v3 시트 (title 을 넘긴 시트) ----------
+ * 위쪽만 둥근 모서리 20, 그림자 없음, 얇은 손잡이. 제목 줄 오른쪽 위에 X 닫기 */
+.v3 {
+  border-radius: 20px 20px 0 0;
+  box-shadow: none;
+}
+
+.v3 .handle {
+  height: 4px;
+  border-radius: 2px;
+  background: #d9dbe7;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.closeButton {
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  display: grid;
+  place-items: center;
+}

@@ -1,7 +1,9 @@
 /**
  * [pages/onboarding] 4. 설문 3/4 – 닉네임 설정 화면
- * - 디자인 시트 "app 3-1 · 설문 – 닉네임 설정" 기준
- * - 2~10자, 한글/영문/숫자만 허용 (features/onboarding/nickname.ts). 조건에 맞으면 테두리와 안내 문구 색이 바뀜
+ * - 디자인 시트 v3 "설문 3/4 · 닉네임" 기준
+ * - 입력칸은 상자 없이 아래 선 하나. 2~10자, 한글/영문/숫자만 허용 (features/onboarding/nickname.ts)
+ *   조건에 안 맞을 때만 빨간 안내 한 줄
+ * - 아래: 1/4에서 고른 밤토리가 말풍선으로 인사
  * - '다음' → 사용법
  */
 import { useState } from 'react'
@@ -11,6 +13,7 @@ import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import { NICKNAME_MAX as MAX, validateNickname } from '../../features/onboarding/nickname'
+import { getBamtori } from '../../store/bamtori'
 import { getNickname, setNickname } from '../../store/nickname'
 import { syncNickname } from '../../features/settings/api'
 import styles from './Onboarding.module.css'
@@ -19,51 +22,53 @@ export default function NicknamePage() {
   const navigate = useNavigate()
   const [nick, setNick] = useState(getNickname)
   const { ok, hint, tone } = validateNickname(nick)
-  const bamtori = BAMTORI_BY_ID.DANBAM // TODO: 설문 1단계에서 고른 밤토리 (store)
+  const bamtori = BAMTORI_BY_ID[getBamtori()] // 1/4 에서 고른 밤토리
 
   return (
     <main className={`screen ${styles.page}`}>
       <SurveyHeader
         step={3}
         title={'온밤에서 불릴\n닉네임을 정해주세요'}
-        desc={'밤토리가 이 이름으로 불러드려요.\n마이페이지에서 언제든 바꿀 수 있어요.'}
+        desc={'밤토리가 이 이름으로 불러드려요.\n설정에서 언제든 바꿀 수 있어요.'}
       />
 
-      <div className={styles.field}>
-        <label htmlFor="nickname" className={styles.fieldLabel}>
-          닉네임
-        </label>
-        <div className={styles.inputWrap}>
-          <input
-            id="nickname"
-            type="text"
-            maxLength={MAX}
-            value={nick}
-            placeholder="2~10자로 입력해 주세요"
-            className={`${styles.input} ${ok ? styles.inputValid : ''}`}
-            onChange={(e) => setNick(e.target.value.slice(0, MAX))}
-          />
-          <span className={styles.counter}>
-            {Array.from(nick).length}/{MAX}
-          </span>
-        </div>
-        <span className={`${styles.hint} ${tone === 'ok' ? styles.hintOk : tone === 'error' ? styles.hintError : ''}`}>
-          {hint}
+      {/* 입력칸: 상자 없이 아래 선 + 오른쪽 글자 수 */}
+      <label className={styles.field}>
+        <input
+          type="text"
+          maxLength={MAX}
+          value={nick}
+          aria-label="닉네임"
+          placeholder="2~10자로 입력해 주세요"
+          className={styles.input}
+          onChange={(e) => setNick(e.target.value.slice(0, MAX))}
+        />
+        <span className={styles.counter}>
+          {Array.from(nick).length}/{MAX}
         </span>
-      </div>
+      </label>
+      {tone === 'error' && <p className={styles.hintError} role="alert">{hint}</p>}
 
+      {/* 밤토리 인사: 이름표 + 꼬리 달린 말풍선 */}
       <div className={styles.greet}>
-        <img src={bamtori.image} alt="" />
-        <div className={styles.bubble}>{ok ? `${nick}님, 반가워요! 오늘 밤도 함께할게요.` : '어떻게 불러드리면 좋을까요?'}</div>
+        <img src={bamtori.image} alt={bamtori.name} />
+        <div className={styles.greetText}>
+          <span className={styles.greetName}>{bamtori.name}</span>
+          <p className={styles.bubble} aria-live="polite">
+            {ok ? <>{nick}님, 반가워요!<br />오늘 밤도 함께할게요.</> : '어떻게 불러드리면 좋을까요?'}
+          </p>
+        </div>
       </div>
 
-      <PrimaryButton className={styles.bottom} disabled={!ok} onClick={() => {
-          setNickname(nick)
-          void syncNickname(nick) // PATCH /api/users/{userId} (서버에 아직 없으면 기기에만 저장)
-          navigate(ROUTES.GUIDE)
-        }}>
-        다음
-      </PrimaryButton>
+      <div className={styles.bottom}>
+        <PrimaryButton disabled={!ok} onClick={() => {
+            setNickname(nick)
+            void syncNickname(nick) // PATCH /api/users/{userId} (서버에 아직 없으면 기기에만 저장)
+            navigate(ROUTES.GUIDE)
+          }}>
+          다음
+        </PrimaryButton>
+      </div>
     </main>
   )
 }

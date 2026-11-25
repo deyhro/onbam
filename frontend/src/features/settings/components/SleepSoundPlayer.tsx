@@ -1,3 +1,10 @@
+/**
+ * [features/settings/components/SleepSoundPlayer.tsx] 수면 사운드 플레이어 (디자인 시트 v3 · 수면모드)
+ * - 카드 없이 줄과 얇은 선: [달밤토리 · 사운드 이름 · 사운드 변경 · 재생/일시정지] / [사운드 자동 종료 · 남은 시간]
+ * - 재생/일시정지 버튼은 실제 소리를 멈추고 이어 줌 (sleepSoundAudio → 안드로이드 SleepSoundService)
+ * - 남은 시간은 소리를 내는 쪽(안드로이드 서비스)이 세고, 화면은 1초마다 그 값을 받아 보여줌
+ *   (화면이 꺼졌다 켜지면 바로 다시 받아 옴 → 꺼진 동안에도 카운트가 이어진 값)
+ */
 import { App as CapacitorApp } from '@capacitor/app'
 import { useEffect } from 'react'
 import dalbamTori from '../../../assets/bamtori/dalbam_tori.png'
@@ -62,7 +69,7 @@ export default function SleepSoundPlayer({ sound, timer, onChange }: Props) {
             else void playSleepSound(sound)
           }}
         >
-          {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
+          {playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
         </button>
       </div>
       <div className={styles.timer}>
