@@ -6,6 +6,15 @@ import jakarta.persistence.*;
 // MySQL TIME 자료형과 연결하기 위한 Java 자료형
 import java.time.LocalTime;
 
+// 요일별 시각(7칸 목록)을 담기 위한 Java 자료형
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+// Hibernate: 자바 List ↔ DB JSON 컬럼 자동 변환에 사용 (EmotionEntity의 all_scores와 같은 방식)
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 // Lombok: getter와 기본 생성자를 자동으로 만들어 줌
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -69,6 +78,29 @@ public class UserSettingEntity {
     private LocalTime wakeupTime = LocalTime.of(7, 0);
 
 
+    // 요일별 취침 시각 (JSON, NOT NULL)
+    // 월~일 순서 7칸, 각 칸은 "HH:MM" 또는 null (null = 그 요일은 알람 안 울림)
+    // 예: ["23:30","23:30","23:30","23:30","23:30",null,null] → 월~금만 알람
+    //
+    // @JdbcTypeCode(SqlTypes.JSON) : 자바 List를 DB에 JSON 배열로 저장하고, 꺼낼 때 다시 List로 바꿔 줌
+    // columnDefinition = "json" : DB 컬럼이 JSON 자료형임을 알려 줌 (서버 켤 때 validate 검사용)
+    //
+    // 기본값 : 7일 모두 "23:00" (위의 bedTime 기본값과 같음)
+    //   Collections.nCopies(7, "23:00") : "23:00"을 7번 넣은 목록을 만듦
+    //   new ArrayList<>(...) : 나중에 값을 바꿀 수 있는 목록으로 감싸 줌
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "bed_times", nullable = false, columnDefinition = "json")
+    private List<String> bedTimes = new ArrayList<>(Collections.nCopies(7, "23:00"));
+
+
+    // 요일별 기상 시각 (JSON, NOT NULL)
+    // bedTimes와 같은 요일 칸이 null이어야 함 (취침·기상 알람은 같은 요일에 적용)
+    // 기본값 : 7일 모두 "07:00" (위의 wakeupTime 기본값과 같음)
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "wakeup_times", nullable = false, columnDefinition = "json")
+    private List<String> wakeupTimes = new ArrayList<>(Collections.nCopies(7, "07:00"));
+
+
     // 수면 사운드 종류 (기본 S004 : 차 안의 빗소리)
     // S001 강의실의 타이핑 소리 / S002 바스락 낙엽 소리 / S003 싱잉볼 울림
     // S004 차 안의 빗소리 / S005 처마 밑 빗소리 / S006 잔잔한 파도 소리
@@ -115,7 +147,8 @@ public class UserSettingEntity {
     // setter를 전부 열지 않고, 이 메서드 하나로만 바뀌게 해서 안전하게 관리
     public void update(String characterType, LocalTime bedTime, LocalTime wakeupTime,
                        String noiseType, Integer noiseVolume,
-                       String bedAlarmYn, String wakeupAlarmYn, String darkModeYn) {
+                       String bedAlarmYn, String wakeupAlarmYn, String darkModeYn,
+                       List<String> bedTimes, List<String> wakeupTimes) {
 
         if (characterType != null) this.characterType = characterType;
         if (bedTime != null)       this.bedTime = bedTime;
@@ -125,5 +158,8 @@ public class UserSettingEntity {
         if (bedAlarmYn != null)    this.bedAlarmYn = bedAlarmYn;
         if (wakeupAlarmYn != null) this.wakeupAlarmYn = wakeupAlarmYn;
         if (darkModeYn != null)    this.darkModeYn = darkModeYn;
+        // 요일별 시각 : 규칙 검사(7칸, 같은 요일 null 등)는 Service에서 끝내고 들어옴
+        if (bedTimes != null)      this.bedTimes = bedTimes;
+        if (wakeupTimes != null)   this.wakeupTimes = wakeupTimes;
     }
 }
