@@ -68,9 +68,9 @@ export default function SleepModePage() {
     void startSleepMode()
   }, [])
 
-  // '수면모드 끄기': 휴식모드 종료 사유 USER_OFF 로 저장하고 홈으로
+  // '수면모드 끄기': 휴식모드 끝난 시각을 저장하고 홈으로
   const turnOff = () => {
-    void endRestSession('USER_OFF')
+    void endRestSession()
     navigate(ROUTES.HOME)
   }
 

@@ -81,6 +81,7 @@ export default function SettingsPage() {
     void loadSettingsFromServer().then((settings) => {
       if (cancelled || !settings) return
       setOn({ bedAlert: getBedAlert(), wakeAlarm: getWakeAlarmOn() })
+      setNoise(getWhiteNoise()) // 서버에서 받은 수면 사운드가 반영됐을 수 있으니 화면도 갱신
     })
     return () => {
       cancelled = true
@@ -251,6 +252,7 @@ export default function SettingsPage() {
             setNoise(n)
             setSoundTimer(minutes)
             setPopup(null)
+            syncSettings() // 수면 사운드를 서버에도 저장 (코드 S001~S006, 끄기는 보내지 않음)
           }}
         />
       )}
