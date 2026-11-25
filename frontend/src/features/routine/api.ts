@@ -2,7 +2,7 @@
  * [features/routine/api.ts] 루틴 기능 API
  * - 백엔드 RoutineController (주소 앞부분 /api/users/{userId}/routines)
  *   GET    ?kind=bed&date=YYYY-MM-DD                → RoutineResponse[] (추천 + 직접 추가 루틴, 고른 순서, 완료 여부)
- *   POST   { kind, label }                          → RoutineResponse (직접 추가, 서버가 고른 목록 맨 뒤에 넣음)
+ *   POST   { kind, label, emoji }                   → RoutineResponse (직접 추가, 서버가 고른 목록 맨 뒤에 넣음)
  *   DELETE /{routineId}                             (직접 추가한 루틴만)
  *   PUT    /selection?kind=bed { routineIds }       → RoutineResponse[] (고른 루틴·순서를 통째로 저장, 최소 1개)
  *   PUT    /{routineId}/completions/{date} { done } (완료 표시·취소)
@@ -23,20 +23,16 @@ import {
 } from '../../store/routineSelection'
 import { getUserId } from '../auth/tokenStorage'
 
-// TODO(백엔드 요청): 직접 추가 루틴의 이모지 저장
-// - 지금 DB routine_list 에 이모지 칸이 없어서, 이모지는 이 기기(localStorage)에만 저장됨
-//   → 다른 폰에서 로그인하거나 앱을 다시 설치하면 이모지가 사라지고 빈칸으로 보임
-// - 요청: routine_list 에 이모지 칸 추가 (예: routine_emoji VARCHAR(16) NULL, 추천 루틴은 NULL)
-//   · POST /routines body 에 "emoji" 추가 (없거나 빈 값이면 NULL)
-//   · RoutineResponseDto 에 "emoji" 추가 (GET / POST / PUT selection 응답)
-//   · 이모지는 1개만 (프론트에서 이미 1개로 제한, 국기·피부색 조합 이모지는 글자 수가 길어서 16 정도 여유)
-// - 서버가 추가되면 프론트는 createRoutine 의 body 와 toRoutine 에 emoji 만 넣으면 됨
+// 직접 추가 루틴의 이모지: 서버 routine_list.routine_emoji (VARCHAR(16), 추천 루틴은 NULL)
+// - POST 로 보내고(없으면 null), GET 으로 받아 다른 폰에서 로그인해도 같은 이모지가 보임
+// - 이모지는 1개만 (AddRoutineSheet 의 pickEmoji 가 1개로 제한, 서버는 16칸 넘으면 400)
 
 /** 서버의 루틴 한 건 (백엔드 RoutineResponseDto) */
 export type RoutineResponse = {
   routineId: number
   kind: RoutineKind // 'bed' 취침 / 'wake' 기상
   label: string // 루틴 문구 (직접 추가는 최대 20자, CUSTOM_ROUTINE_MAX)
+  emoji: string | null // 직접 추가 루틴의 이모지 (추천 루틴·이모지를 안 고른 루틴은 null)
   custom: boolean // 직접 추가한 루틴이면 true (false 면 추천 루틴)
   selected: boolean // 고른 루틴이면 true
   order: number | null // 고른 순서 (1부터), 안 골랐으면 null
@@ -51,7 +47,12 @@ function routinesPath() {
 
 /** 서버에서 받은 직접 추가 루틴을 기기용 루틴으로 (id 는 기존 직접 추가 루틴과 같은 규칙) */
 function toRoutine(kind: RoutineKind, item: RoutineResponse): Routine {
-  return { id: `${kind}-custom-server-${item.routineId}`, label: item.label, serverId: item.routineId }
+  return {
+    id: `${kind}-custom-server-${item.routineId}`,
+    label: item.label,
+    ...(item.emoji ? { emoji: item.emoji } : {}), // 이모지가 있을 때만 넣음 (없으면 화면에 빈칸, 기기에서 직접 추가할 때와 같음)
+    serverId: item.routineId,
+  }
 }
 
 /** 서버 번호로 기기 루틴(추천 + 직접 추가) 찾기 */
@@ -79,7 +80,7 @@ function createRoutine(kind: RoutineKind, item: Routine) {
     if (getRoutineSelection(kind).custom.some((entry) => entry.id === item.id && entry.serverId != null)) return
     const saved = await apiRequest<RoutineResponse>(routinesPath(), {
       method: 'POST',
-      body: JSON.stringify({ kind, label: item.label }),
+      body: JSON.stringify({ kind, label: item.label, emoji: item.emoji ?? null }),
     })
     rememberServerId(kind, item.id, saved.routineId)
   })().finally(() => creating.delete(item.id))
