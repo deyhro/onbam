@@ -109,13 +109,6 @@ public class UserSettingEntity {
     private String noiseType = "S004";
 
 
-    // 수면 사운드 음량 (기본 50)
-
-    // MySQL TINYINT와 Java Byte 연결
-    @Column(name = "noise_volume", nullable = false)
-    private Byte noiseVolume = 50;
-
-
     // 취침 알림 토글 (Y = 켜짐, N = 꺼짐, 기본 N)
     // columnDefinition = "CHAR(1)" :
     //   자바 String은 기본적으로 VARCHAR로 취급됨
@@ -127,11 +120,6 @@ public class UserSettingEntity {
     // 기상 알림 토글 (기본 N)
     @Column(name = "wakeup_alarm_yn", nullable = false, columnDefinition = "CHAR(1)")
     private String wakeupAlarmYn = "N";
-
-
-    // 다크모드 토글 (기본 N)
-    @Column(name = "dark_mode_yn", nullable = false, columnDefinition = "CHAR(1)")
-    private String darkModeYn = "N";
 
 
     // ===== 처음 설정을 만들 때 쓰는 생성자 =====
@@ -146,18 +134,16 @@ public class UserSettingEntity {
     // 값이 들어온 것(null이 아닌 것)만 바꿈 → 토글 하나만 바꾸는 요청도 처리 가능
     // setter를 전부 열지 않고, 이 메서드 하나로만 바뀌게 해서 안전하게 관리
     public void update(String characterType, LocalTime bedTime, LocalTime wakeupTime,
-                       String noiseType, Integer noiseVolume,
-                       String bedAlarmYn, String wakeupAlarmYn, String darkModeYn,
+                       String noiseType,
+                       String bedAlarmYn, String wakeupAlarmYn,
                        List<String> bedTimes, List<String> wakeupTimes) {
 
         if (characterType != null) this.characterType = characterType;
         if (bedTime != null)       this.bedTime = bedTime;
         if (wakeupTime != null)    this.wakeupTime = wakeupTime;
         if (noiseType != null)     this.noiseType = noiseType;
-        if (noiseVolume != null)   this.noiseVolume = noiseVolume.byteValue(); // Integer → Byte 변환
         if (bedAlarmYn != null)    this.bedAlarmYn = bedAlarmYn;
         if (wakeupAlarmYn != null) this.wakeupAlarmYn = wakeupAlarmYn;
-        if (darkModeYn != null)    this.darkModeYn = darkModeYn;
         // 요일별 시각 : 규칙 검사(7칸, 같은 요일 null 등)는 Service에서 끝내고 들어옴
         if (bedTimes != null)      this.bedTimes = bedTimes;
         if (wakeupTimes != null)   this.wakeupTimes = wakeupTimes;

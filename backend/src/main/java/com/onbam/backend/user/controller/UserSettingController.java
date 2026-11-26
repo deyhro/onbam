@@ -38,7 +38,7 @@ public class UserSettingController {
         return ResponseEntity.ok(userSettingService.get(userId));
     }
 
-    // 설정 수정 : PATCH /api/users/1/settings   body { "darkModeYn": "Y" }
+    // 설정 수정 : PATCH /api/users/1/settings   body { "bedAlarmYn": "Y" }
     // PATCH : 일부만 바꿀 때 쓰는 방식 (토글 하나만 바꾸는 데 딱 맞음)
     @PatchMapping
     public ResponseEntity<UserSettingResponseDto> update(
