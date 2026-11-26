@@ -9,16 +9,10 @@ import lombok.Getter;          // ★ 이 줄 추가
 
 
 
+// 하루(기준 날짜)에 수면 기록을 여러 개 가질 수 있음 (예: 낮잠 + 밤잠)
+//   예전 UNIQUE(uk_sleep_user_date : 회원 + 날짜 1건) 제약은 DB에서 삭제함
 @Entity
-@Table(
-    name = "sleep_records",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_sleep_user_date",
-            columnNames = {"user_id", "sleep_date"}
-        )
-    }
-)
+@Table(name = "sleep_records")
 @Getter                        // ★ 이 줄 추가 (public class 바로 위)
 public class SleepRecordEntity {
 

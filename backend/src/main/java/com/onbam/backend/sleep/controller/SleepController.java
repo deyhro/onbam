@@ -56,7 +56,7 @@ public class SleepController {
     // 아래 주소들은 {userId} 가 없음 → 토큰의 회원 번호(loginUserId)로 "내 기록"을 다룸
 
     // 취침 기록 저장 : POST /api/sleep-records   (본문 없이 보내도 됨, 기준 날짜는 서버가 계산)
-    // 201 : 새로 만들어짐 / 409 : 오늘 밤 기록이 이미 있음
+    // 201 : 새로 만들어짐 (같은 날짜에 기록이 있어도 새로 만듦)
     @PostMapping("/api/sleep-records")
     public ResponseEntity<SleepResponseDto> createSleepRecord(
             @AuthenticationPrincipal Long loginUserId) {
