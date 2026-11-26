@@ -1,9 +1,11 @@
 /**
  * [features/sleep/api.ts] 홈·수면모드·아침 체크인 서버 요청 함수 모음
- * - 백엔드에 이미 있는 API: GET /api/users/{userId}/home (SleepController)
- * - 명세(PDF)에만 있는 API (백엔드 구현 필요, 요청 본문은 테이블 명세서 컬럼을 camelCase 로 맞춤):
- *   POST·PATCH·GET /api/sleep-records, POST·PATCH /api/rest-sessions,
+ * - 백엔드 API (SleepController, docs/API_SPEC.md 6~8장):
+ *   GET /api/users/{userId}/home, POST·PATCH·GET /api/sleep-records, POST·PATCH /api/rest-sessions,
  *   PUT /api/sleep-records/{sleepId}/morning-checkin
+ * - 수면 기록은 하루에 여러 개 가능 (2026-11-26 변경, 서버가 409 로 막지 않음)
+ *   → 앱이 '진행 중 기록'(아침 만족도 저장 전) 번호를 기억해 두고, 있으면 이어 쓰고 없을 때만 새로 만듦
+ *   → 아침 만족도를 저장하면 그 기록은 끝남
  * - 서버가 꺼져 있거나 아직 API 가 없어도 화면은 기기 저장값으로 그대로 동작 (trySync)
  */
 import { ApiError, apiRequest, trySync } from '../../api/client'
@@ -109,7 +111,10 @@ export function getSleepRecords(from: string, to: string) {
 }
 
 /**
- * 그날 밤 수면 기록을 찾고, 없으면 새로 만듦 (회원·날짜당 1건 → 이미 있으면 409)
+ * 새 수면 기록 만들기 (POST /api/sleep-records)
+ * - 서버는 이제 같은 날짜여도 매번 새 기록을 만듦 (409 없음)
+ *   → '진행 중 기록'이 없을 때만 부를 것 (startSleepMode, saveMorningCheckin 에서 확인 후 호출)
+ * - 409 처리는 예전 서버(하루 1건)로 테스트할 때를 위해 남겨 둠: 409 면 그날 기록을 찾아 씀
  * - 보내는 값은 sleepDate 하나 (alarmResponse 는 11/20 DB에서 삭제되어 보내지 않음)
  */
 async function findOrCreateSleepRecord(sleepDate: string): Promise<{ record: SleepRecord; created: boolean }> {
@@ -127,50 +132,78 @@ async function findOrCreateSleepRecord(sleepDate: string): Promise<{ record: Sle
   }
 }
 
+// 지금 실행 중인 수면모드 시작 요청 (같은 순간에 두 번 불려도 기록이 하나만 생기도록)
+//   예) 개발 모드(StrictMode)에서는 화면 처음 실행이 두 번 일어남
+//   → 예전에는 서버의 '하루 1건' 제약이 두 번째 기록을 막았지만, 이제는 앱이 직접 막아야 함
+let startingSleepMode: Promise<SleepSession | null> | null = null
+
 /**
  * 수면모드 시작
- * 1) 그날 밤 수면 기록 찾기/만들기 (POST /api/sleep-records)
- * 2) 처음 만든 기록이면 잠든 시각 저장 (PATCH /api/sleep-records/{sleepId} { sleepStartedAt })
- * 3) 휴식모드 기록 만들기 (POST /api/rest-sessions)
+ * 1) 진행 중 기록(아침 만족도 저장 전)이 있으면 그 기록을 이어 씀
+ *    없으면 새 수면 기록 만들기 (POST /api/sleep-records) + 잠든 시각 저장 (PATCH { sleepStartedAt })
+ * 2) 휴식모드 기록 만들기 (POST /api/rest-sessions)
  *    noiseType: 고른 수면 사운드를 서버 코드(S001~S006)로 바꿔 보냄, 끄기는 null
  *    (startTrigger 는 11/20 DB에서 삭제되어 보내지 않음)
+ * - 이미 실행 중이면 새로 요청하지 않고 실행 중인 결과를 그대로 돌려줌
  */
 export function startSleepMode() {
-  return trySync(async () => {
+  if (startingSleepMode) return startingSleepMode
+  startingSleepMode = trySync(async () => {
     const current = readSession()
-    if (current?.restId) return current // 이미 진행 중이면 새로 만들지 않음 (화면이 두 번 그려져도 1건)
+    if (current?.restId) return current // 이미 휴식 진행 중이면 새로 만들지 않음
 
     const now = new Date()
     const sleepDate = sleepDateOf(now)
-    const { record, created } = await findOrCreateSleepRecord(sleepDate)
-    if (created) {
-      await apiRequest<SleepRecord>(`/api/sleep-records/${record.sleepId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ sleepStartedAt: toLocalDateTime(now) }),
-      })
+    let sleepId: number
+    if (current) {
+      // 진행 중 기록이 있음 (수면모드를 껐다가 다시 켠 경우) → 같은 기록에 휴식만 추가
+      sleepId = current.sleepId
+    } else {
+      // 진행 중 기록이 없음 → 새 기록을 만들고 잠든 시각 저장
+      const { record, created } = await findOrCreateSleepRecord(sleepDate)
+      if (created) {
+        await apiRequest<SleepRecord>(`/api/sleep-records/${record.sleepId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ sleepStartedAt: toLocalDateTime(now) }),
+        })
+      }
+      sleepId = record.sleepId
     }
     const rest = await apiRequest<RestSession>('/api/rest-sessions', {
       method: 'POST',
-      body: JSON.stringify({ sleepId: record.sleepId, noiseType: toNoiseCode(getWhiteNoise()) }),
+      body: JSON.stringify({ sleepId, noiseType: toNoiseCode(getWhiteNoise()) }),
     })
-    const session = { sleepId: record.sleepId, sleepDate, restId: rest.restId }
+    const session = { sleepId, sleepDate, restId: rest.restId }
     saveSession(session)
     return session
+  }).finally(() => {
+    startingSleepMode = null // 끝나면(성공·실패 모두) 다음 요청을 받을 수 있게 비움
   })
+  return startingSleepMode
 }
 
 /**
  * 휴식모드 끝내기: PATCH /api/rest-sessions/{restId} { endedAt }
  * - 수면모드 끄기·아침 기상 모두 같은 요청 (endReason 은 11/20 DB에서 삭제되어 보내지 않음)
+ * - 수면모드 시작 요청이 아직 진행 중이면 끝날 때까지 기다린 뒤 끝냄
+ *   (들어가자마자 끄면 휴식 번호가 아직 기기에 없어서, 끝내기 요청이 안 나가고 휴식이 '진행 중'으로 남던 문제)
  */
-export function endRestSession() {
+export async function endRestSession() {
+  // 끝 시각 : 보통은 '끄기를 누른 순간'
+  let endedAt = toLocalDateTime(new Date())
+  if (startingSleepMode) {
+    await startingSleepMode // 시작이 끝나야 휴식 번호(restId)가 기기에 저장됨
+    // 시작을 기다린 경우에는 기다린 뒤 시각으로 저장
+    //   (누른 순간을 쓰면 서버가 휴식을 만든 시각보다 빨라져서 휴식 시간이 마이너스가 됨)
+    endedAt = toLocalDateTime(new Date())
+  }
   const session = readSession()
-  if (!session?.restId) return Promise.resolve(null)
+  if (!session?.restId) return null
   saveSession({ sleepId: session.sleepId, sleepDate: session.sleepDate }) // 휴식만 끝, 수면 기록 번호는 아침까지 유지
   return trySync(() =>
     apiRequest<RestSession>(`/api/rest-sessions/${session.restId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ endedAt: toLocalDateTime(new Date()) }),
+      body: JSON.stringify({ endedAt }),
     }),
   )
 }
@@ -190,8 +223,10 @@ export async function markWokeUp() {
 
 /**
  * 수면 만족도 저장: PUT /api/sleep-records/{sleepId}/morning-checkin { satisfaction }
- * - 수면모드를 안 켰던 날이면 어젯밤 수면 기록을 찾거나 만들어서 저장
- * - 저장 후 진행 중 기록 번호를 지움 (하룻밤 끝)
+ * - 진행 중 기록이 있으면 그 기록에 저장
+ * - 진행 중 기록이 없으면(수면모드를 안 켰던 날, 또는 낮 12시가 지나 기준 날짜가 바뀐 경우)
+ *   새 수면 기록을 하나 만들어서 저장
+ * - 저장 후 진행 중 기록 번호를 지움 (이 기록은 끝 → 다음 수면모드는 새 기록)
  */
 export function saveMorningCheckin(satisfaction: number) {
   return trySync(async () => {
