@@ -22,8 +22,8 @@ public class UserSettingService {
     private final UserSettingRepository userSettingRepository;
 
     // ===== 1. 설정 처음 만들기 =====
-    // 밤토리 선택 화면에서 캐릭터를 고르면 호출
-    // 캐릭터만 받고 나머지는 기본값(23:00, 07:00, S004, 50, N, N, N)
+    // 설문 마지막 '시작하기'에서 호출 (밤토리, 취침·기상 시간, 알림 등을 함께 보냄)
+    // 보낸 값은 그대로 저장하고, 안 보낸 값만 기본값(23:00, 07:00, S004, 50, N, N, N)
 
     @Transactional
     public UserSettingResponseDto create(Long userId, UserSettingRequestDto request) {
@@ -34,7 +34,10 @@ public class UserSettingService {
         }
 
         // 회원이 실제로 있는지 확인 → 없으면 404
-        UserEntity user = userRepository.findById(userId)
+        // findByIdForUpdate : 회원 줄을 잠금 → '시작하기'를 연타해도 차례대로 실행되어
+        //   두 번째 요청은 아래 검사에서 409 가 됨 (잠금이 없으면 둘 다 통과해서 UNIQUE 에러 500)
+        //   (이 줄이 첫 DB 조회여야 함 : 잠금을 기다린 뒤에 조회해야 먼저 끝난 요청의 결과가 보임)
+        UserEntity user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
 
@@ -43,8 +46,26 @@ public class UserSettingService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 설정이 있습니다.");
         }
 
-        // 저장 (INSERT)
+        // 요일별 시각 규칙 검사 (수정 API 와 같은 검사, 어기면 400)
+        validateDayTimes(request.getBedTimes(), request.getWakeupTimes());
+
+        // 기본값으로 만든 뒤, 보낸 값만 덮어씀 (수정 API 와 같은 update 메서드 사용)
+        //   null(안 보낸 값)은 update 안에서 건너뛰므로 기본값이 그대로 남음
         UserSettingEntity setting = new UserSettingEntity(user, request.getCharacterType());
+        setting.update(
+                request.getCharacterType(),
+                request.getBedTime(),
+                request.getWakeupTime(),
+                request.getNoiseType(),
+                request.getNoiseVolume(),
+                request.getBedAlarmYn(),
+                request.getWakeupAlarmYn(),
+                request.getDarkModeYn(),
+                request.getBedTimes(),
+                request.getWakeupTimes()
+        );
+
+        // 저장 (INSERT)
         userSettingRepository.save(setting);
 
         return new UserSettingResponseDto(setting);
