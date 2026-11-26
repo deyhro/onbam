@@ -86,10 +86,10 @@ public class SleepService {
                 satisfaction, satisfactionDate, bedTime, wakeupTime);
     }
 
-    // ===== ★ 추가: 취침 기록 저장 (하룻밤 기록 만들기) =====
+    // ===== ★ 추가: 취침 기록 저장 (수면 기록 만들기) =====
     // POST /api/sleep-records
     // - 기준 날짜는 서버가 계산 (정오 전이면 전날)  예) 11/24 03:00 에 자면 → 11/23 기록
-    // - 같은 회원·같은 날짜 기록이 이미 있으면 409 (프론트는 409를 받으면 기간 조회로 기존 기록을 찾음)
+    // - 같은 날짜에 기록이 이미 있어도 새로 만듦 (하루에 여러 기록 가능, 예: 낮잠 + 밤잠)
     @Transactional
     public SleepResponseDto createSleepRecord(Long loginUserId) {
 
@@ -98,11 +98,6 @@ public class SleepService {
                         HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
 
         LocalDate sleepDate = sleepDateOf(LocalDateTime.now());
-
-        // 회원·날짜당 1건 (DB UNIQUE uk_sleep_user_date 와 같은 규칙을 먼저 확인)
-        if (sleepRepository.existsByUser_UserIdAndSleepDate(loginUserId, sleepDate)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "오늘 밤 수면 기록이 이미 있습니다.");
-        }
 
         SleepRecordEntity record = new SleepRecordEntity(user, sleepDate);
         sleepRepository.save(record);   // INSERT → sleepId 가 채워짐
@@ -128,6 +123,7 @@ public class SleepService {
     // ===== ★ 추가: 수면 기록 기간 조회 =====
     // GET /api/sleep-records?from=2026-11-01&to=2026-11-30
     // 로그인한 회원 본인의 기록만 조회 (토큰의 회원 번호로 찾으므로 남의 기록은 나오지 않음)
+    // 같은 날짜에 기록이 여러 개면 만든 순서(기록 번호순)로 나옴
     @Transactional(readOnly = true)
     public List<SleepResponseDto> getSleepRecords(Long loginUserId, LocalDate from, LocalDate to) {
 
@@ -136,7 +132,7 @@ public class SleepService {
         }
 
         return sleepRepository
-                .findByUser_UserIdAndSleepDateBetweenOrderBySleepDateAsc(loginUserId, from, to)
+                .findByUser_UserIdAndSleepDateBetweenOrderBySleepDateAscSleepIdAsc(loginUserId, from, to)
                 .stream()
                 .map(SleepResponseDto::new)   // Entity 하나하나를 DTO 로 바꿈
                 .toList();

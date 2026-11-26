@@ -18,16 +18,13 @@ import java.util.List;
 //   deleteById(번호) → DELETE
 public interface SleepRepository extends JpaRepository<SleepRecordEntity, Long> {
 
-    // ★ 추가: 이 회원이 이 날짜에 이미 수면 기록이 있는지 (취침 기록 저장 때 중복 확인 → 있으면 409)
-    //   메서드 이름 → SQL : SELECT COUNT(*) > 0 FROM sleep_records WHERE user_id = ? AND sleep_date = ?
-    //   exists : 있으면 true, 없으면 false
-    //   User_UserId : 수면 기록 → 회원(user) → 회원 번호(userId)
-    boolean existsByUser_UserIdAndSleepDate(Long userId, LocalDate sleepDate);
-
     // ★ 추가: 이 회원의 기간 안 수면 기록 목록 (수면 기록 기간 조회 API)
     //   메서드 이름 → SQL :
-    //   SELECT * FROM sleep_records WHERE user_id = ? AND sleep_date BETWEEN ? AND ? ORDER BY sleep_date ASC
-    //   (user_id + sleep_date 로 찾으므로 UNIQUE 인덱스 uk_sleep_user_date 를 그대로 사용)
-    List<SleepRecordEntity> findByUser_UserIdAndSleepDateBetweenOrderBySleepDateAsc(
+    //   SELECT * FROM sleep_records WHERE user_id = ? AND sleep_date BETWEEN ? AND ?
+    //   ORDER BY sleep_date ASC, sleep_id ASC
+    //   User_UserId : 수면 기록 → 회원(user) → 회원 번호(userId)
+    //   SleepIdAsc : 하루에 기록이 여러 개일 수 있어서, 같은 날짜면 만든 순서(기록 번호순)로 정렬
+    //   (user_id + sleep_date 로 찾으므로 일반 인덱스 idx_sleep_user_date 를 사용)
+    List<SleepRecordEntity> findByUser_UserIdAndSleepDateBetweenOrderBySleepDateAscSleepIdAsc(
             Long userId, LocalDate from, LocalDate to);
 }
