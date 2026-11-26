@@ -29,6 +29,7 @@ Thumbs.db
 *.pth
 *.safetensors
 checkpoints/
+ai-server/.models/
 
 # Local Spring Boot configuration
 backend/src/main/resources/application-local.properties
