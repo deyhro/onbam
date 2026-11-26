@@ -1,7 +1,5 @@
 package com.onbam.backend.user.dto;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -11,9 +9,9 @@ import java.time.LocalTime;
 import java.util.List;
 
 // 설정 생성/수정 요청에 같이 사용
-// 수정할 때는 바꾸고 싶은 값만 보내면 됨 (예: { "darkModeYn": "Y" })
+// 수정할 때는 바꾸고 싶은 값만 보내면 됨 (예: { "bedAlarmYn": "Y" })
 //
-// @Pattern, @Min, @Max는 값이 "들어왔을 때만" 검사함 (null이면 통과)
+// @Pattern, @Size는 값이 "들어왔을 때만" 검사함 (null이면 통과)
 @Getter
 @NoArgsConstructor
 public class UserSettingRequestDto {
@@ -51,18 +49,10 @@ public class UserSettingRequestDto {
     
     private String noiseType;
 
-    // 음량: 0~100
-    @Min(value = 0, message = "음량은 0 이상입니다.")
-    @Max(value = 100, message = "음량은 100 이하입니다.")
-    private Integer noiseVolume;
-
-    // 토글 3개: Y 또는 N만 허용
+    // 토글 2개: Y 또는 N만 허용
     @Pattern(regexp = "Y|N", message = "취침 알림은 Y 또는 N입니다.")
     private String bedAlarmYn;
 
     @Pattern(regexp = "Y|N", message = "기상 알림은 Y 또는 N입니다.")
     private String wakeupAlarmYn;
-
-    @Pattern(regexp = "Y|N", message = "다크모드는 Y 또는 N입니다.")
-    private String darkModeYn;
 }

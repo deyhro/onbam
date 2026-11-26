@@ -18,10 +18,8 @@ public class UserSettingResponseDto {
     private final List<String> bedTimes;     // 요일별 취침 시각 (월~일 7칸, null = 알람 없음)
     private final List<String> wakeupTimes;  // 요일별 기상 시각 (월~일 7칸, null = 알람 없음)
     private final String noiseType;
-    private final Byte noiseVolume;
     private final String bedAlarmYn;
     private final String wakeupAlarmYn;
-    private final String darkModeYn;
 
     // Entity → DTO 변환
     // 주의: setting.getUser()는 이때 DB에서 회원을 조회함 (LAZY)
@@ -36,10 +34,8 @@ public class UserSettingResponseDto {
         this.bedTimes = setting.getBedTimes();
         this.wakeupTimes = setting.getWakeupTimes();
         this.noiseType = setting.getNoiseType();
-        this.noiseVolume = setting.getNoiseVolume();
         this.bedAlarmYn = setting.getBedAlarmYn();
         this.wakeupAlarmYn = setting.getWakeupAlarmYn();
-        this.darkModeYn = setting.getDarkModeYn();
     }
 }
 
