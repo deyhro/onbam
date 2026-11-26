@@ -71,6 +71,25 @@ public class ChatSessionEntity {
     @Column(name = "end_reason", length = 20)
     private String endReason;
 
+        /**
+     * 대화 요약 (대화 시작 ~ 종료까지 1번 요약한 글).
+     * AI 서버가 대화가 끝난 뒤 보내 주는 값을 저장합니다.
+     * 대화 중에는 아직 요약이 없으므로 NULL 입니다.
+     * columnDefinition = "TEXT" : DB 컬럼이 TEXT(긴 글) 라고 알려 줌 (content 컬럼과 같은 방식)
+     */
+    @Column(name = "summary", columnDefinition = "TEXT")
+    private String summary;
+
+    /**
+     * 회복 정도 (0 ~ 100 정수).
+     * 대화 전 감정에서 대화 후 얼마나 회복됐는지를 AI 서버가 계산해 보내 주는 값을 그대로 저장합니다.
+     * DB 자료형 TINYINT 와 짝이 되는 Java 자료형은 byte 입니다.
+     * byte(소문자)가 아니라 Byte(대문자)를 쓴 이유 : 대화 중에는 값이 없어서 NULL 을 담아야 하기 때문
+     *   (byte 는 NULL 을 담을 수 없고, Byte 는 담을 수 있음)
+     */
+    @Column(name = "recovery_score")
+    private Byte recoveryScore;
+
     /**
      * 객체를 만드는 "빌더" 입니다. 사용 예:
      *   ChatSessionEntity.builder()
