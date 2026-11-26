@@ -235,7 +235,7 @@ export default function SettingsPage() {
           onClose={() => setPopup(null)}
           onSave={(bed, wake, wakeDays, bedDays, selectedDays) => {
             setSleepPlan({ bed, wake, wakeDays, bedDays, selectedDays })
-            syncSettings() // 서버에는 대표 취침·기상 시간만 저장 (요일별 시간은 받을 필드가 없음)
+            syncSettings() // 서버에도 저장 (대표 취침·기상 시간 + 요일별 시간, 편집용 고른 요일은 기기에만)
             setPopup(null)
           }}
         />
