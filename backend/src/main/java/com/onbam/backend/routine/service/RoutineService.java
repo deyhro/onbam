@@ -91,7 +91,8 @@ public class RoutineService {
         String routineType = toRoutineType(request.getKind());
 
         // 회원이 실제로 있는지 확인 → 없으면 404
-        UserEntity user = userRepository.findById(userId)
+        // findByIdForUpdate : 회원 줄을 잠금 → 동시에 추가해도 순서 번호가 겹치지 않음 (반드시 첫 DB 조회)
+        UserEntity user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
 
@@ -150,7 +151,9 @@ public class RoutineService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "같은 루틴이 두 번 들어 있습니다.");
         }
 
-        UserEntity user = userRepository.findById(userId)
+        // findByIdForUpdate : 회원 줄을 잠금 → 동시에 저장해도 차례대로 실행되어 중복 INSERT(500)가 안 생김
+        //   (이 줄이 첫 DB 조회여야 함 : 잠금을 기다린 뒤에 조회해야 먼저 끝난 요청의 결과가 보임)
+        UserEntity user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
 
@@ -201,6 +204,12 @@ public class RoutineService {
     // done = false → completed_date = NULL
     @Transactional
     public void setDone(Long userId, Long routineId, LocalDate date, boolean done) {
+        // 회원 줄을 맨 먼저 잠금 → 완료 버튼을 연타해도 차례대로 실행되어 중복 INSERT(500)가 안 생김
+        //   (이 줄이 첫 DB 조회여야 함 : 잠금을 기다린 뒤에 조회해야 먼저 끝난 요청의 결과가 보임)
+        UserEntity user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+
         RoutineListEntity routine = routineListRepository.findById(routineId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "루틴을 찾을 수 없습니다."));
@@ -221,10 +230,7 @@ public class RoutineService {
                 completion.cancel();
             }
         } else if (done) {
-            // 처음 완료하는 루틴이면 새로 저장 (INSERT)
-            UserEntity user = userRepository.findById(userId)
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+            // 처음 완료하는 루틴이면 새로 저장 (INSERT) - user 는 맨 위에서 잠그며 조회한 회원
             routineCompletionRepository.save(new RoutineCompletionEntity(user, routine, date));
         }
         // 기록이 없는데 취소(false) → 할 일 없음
