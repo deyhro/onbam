@@ -4,9 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-vad-assets.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-vad-assets.mjs",
     "build": "tsc -b && vite build",
+    "prebuild:android": "node scripts/copy-vad-assets.mjs",
     "build:android": "tsc -b && vite build --mode android",
+    "prebuild:device": "node scripts/copy-vad-assets.mjs",
     "build:device": "tsc -b && vite build --mode device",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -17,6 +21,7 @@
     "@capacitor/core": "^8.6.2",
     "@capacitor/local-notifications": "^8.3.1",
     "@capgo/capacitor-social-login": "^8.7.11",
+    "@ricky0123/vad-web": "^0.0.31",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5"

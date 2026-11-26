@@ -17,12 +17,23 @@
 
 .listening {
   margin-top: 14px;
+  flex-shrink: 0;
   font-size: 13px;
   color: var(--color-text-sub);
 }
 
+.retry {
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .tory {
   flex: 1;
+  min-height: 0;
   padding: 0;
   border: none;
   background: transparent;
@@ -39,6 +50,7 @@
 .tory img {
   width: clamp(96px, 29vw, 116px); /* 기종 너비에 비례 (최소~최대), 원본 비율 유지 */
   height: clamp(96px, 29vw, 116px);
+  max-height: 100%;
   object-fit: contain;
   transition: transform 0.15s ease;
 }
@@ -46,16 +58,32 @@
 .line {
   margin: 0 0 14px;
   max-width: 280px;
+  min-height: 45px;
+  max-height: 72px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
   font-size: 15px;
   font-weight: 500;
   line-height: 1.5;
   text-align: center;
+  scrollbar-width: none;
+}
+
+.line::-webkit-scrollbar {
+  display: none;
+}
+
+.speaker {
+  font-weight: 700;
 }
 
 .controls {
   position: relative;
   width: 100%;
   height: 72px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;

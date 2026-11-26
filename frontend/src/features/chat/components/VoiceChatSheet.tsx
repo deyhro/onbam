@@ -6,13 +6,23 @@
  * - 마이크 왼쪽 달 버튼 → onSleepMode (수면모드), 오른쪽 키보드 버튼 → onSwitchToText (텍스트 대화)
  * - 밤토리 이미지를 누르면 onPickBamtori (밤토리 선택 팝업)
  * - 뒤 배경 누르기 / 상단 터치 바를 끌어내리기 → onClose
- * - TODO: 음성 인식/재생은 features/chat 과 STT 기능(pages/stt)에 연결 (muted 일 때 마이크 입력 중지)
+ * - 음성 시트가 열려 있는 동안 VAD가 발화를 감지하고 AI 서버에서 STT를 수행
  */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import BottomSheet from '../../../components/common/BottomSheet'
 import { KeyboardIcon, MicIcon, MicOffIcon, MoonIcon } from '../../../components/common/icons'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../../constants/bamtori'
+import { useVoiceRecognition, type VoiceStatus } from '../useVoiceRecognition'
 import styles from './VoiceChatSheet.module.css'
+
+const statusText: Record<VoiceStatus, string> = {
+  starting: '마이크를 준비하고 있어요',
+  listening: '듣고 있어요. 편하게 말해 주세요',
+  speaking: '말씀을 듣고 있어요',
+  transcribing: '말씀을 글로 바꾸고 있어요',
+  muted: '음소거 중이에요. 마이크를 누르면 다시 들어요',
+  error: '마이크 또는 음성 인식에 문제가 생겼어요',
+}
 
 type Props = {
   bamtoriId: BamtoriId
@@ -26,11 +36,17 @@ type Props = {
 export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchToText, onSleepMode, onPickBamtori }: Props) {
   const bamtori = BAMTORI_BY_ID[bamtoriId]
   const [muted, setMuted] = useState(false)
+  const [currentLine, setCurrentLine] = useState<{ speaker: 'bot' | 'user'; text: string } | null>(null)
+  const displayLine = currentLine ?? { speaker: 'bot', text: `${nickname}, 오늘 하루는 어땠어?\n천천히 이야기해 줘.` }
+  const onTranscript = useCallback((text: string) => {
+    setCurrentLine({ speaker: 'user', text })
+  }, [])
+  const { status, error, retry } = useVoiceRecognition(muted, onTranscript)
 
   return (
     <BottomSheet label={`${bamtori.name}와 음성 대화`} height={325} onClose={onClose} className={styles.sheet}>
       <span className={styles.listening} aria-live="polite">
-        {muted ? '음소거 중이에요. 마이크를 누르면 다시 들어요' : '듣고 있어요. 편하게 말해 주세요'}
+        {statusText[status]}
       </span>
 
       <button type="button" aria-label={`${bamtori.name}, 밤토리 바꾸기`} className={styles.tory} onClick={onPickBamtori}>
@@ -38,10 +54,15 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
       </button>
 
       <p aria-live="polite" className={styles.line}>
-        {nickname}, 오늘 하루는 어땠어?
-        <br />
-        천천히 이야기해 줘.
+        {displayLine.speaker === 'user' && <strong className={styles.speaker}>나: </strong>}
+        {displayLine.text}
       </p>
+
+      {error && !muted && (
+        <button type="button" className={styles.retry} onClick={retry}>
+          다시 시도하기
+        </button>
+      )}
 
       <div className={styles.controls}>
         <button type="button" aria-label="수면모드로 전환" className={`${styles.side} ${styles.sleep}`} onClick={onSleepMode}>
@@ -51,8 +72,11 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
           type="button"
           aria-label={muted ? '음소거 해제' : '음소거'}
           aria-pressed={muted}
-          className={`${styles.mic} ${muted ? styles.muted : ''}`}
-          onClick={() => setMuted((m) => !m)}
+          className={`${styles.mic} ${status !== 'listening' && status !== 'speaking' ? styles.muted : ''}`}
+          onClick={() => {
+            if (muted) retry()
+            setMuted((m) => !m)
+          }}
         >
           {muted ? <MicOffIcon size={30} /> : <MicIcon size={30} />}
         </button>
