@@ -5,9 +5,12 @@
  *   · 같은 화면 안에서 주소만 바뀌므로 체크해 둔 값은 그대로 남음
  *   · 세부 화면의 '동의하기' → 그 항목을 체크하고 동의 화면으로 돌아감
  *   · 안드로이드 뒤로가기 / 왼쪽 위 화살표 → 체크 없이 동의 화면으로 돌아감
+ * - 설정의 '서비스 이용약관' → /consent?doc=terms (state.readOnly) : 약관 전문을 읽기만 (동의 버튼 없음)
+ * - 설정 '화면 테스트'의 '약관 동의 화면' → /consent (state.test) : 화면 · 체크 · 세부 내용은 가입 때와 똑같고,
+ *   '동의하고 계속하기'와 왼쪽 위 화살표는 저장 없이 설정으로 돌아감 (초기설정으로 이어지지 않음)
  */
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/common/icons'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import { ROUTES } from '../../constants/routes'
@@ -23,8 +26,22 @@ const agreements = [
     id: 'terms', required: true, title: '서비스 이용약관',
     description: '온밤의 서비스 이용에 관한 안내예요.',
     detail: '온밤은 감정 기록, AI와의 대화, 취침 전 휴식 활동을 통해 하루를 돌아보는 서비스입니다. AI의 응답은 부정확할 수 있으며, 온밤은 의료 진단이나 치료를 제공하지 않습니다.',
-    items: [] as DetailItem[],
-    footnote: '',
+    // 서비스 이용약관 초안 (정식 약관이 확정되면 이 내용을 바꾸면 됨)
+    items: [
+      { term: '제1조 (목적)', text: '이 약관은 온밤(이하 "서비스")을 이용하는 회원과 서비스 운영자 사이의 권리, 의무 및 책임 사항을 정하는 것을 목적으로 합니다.' },
+      { term: '제2조 (용어의 뜻)', text: '"회원"은 이 약관에 동의하고 카카오 또는 구글 계정으로 가입해 서비스를 이용하는 사람을 말합니다. "밤토리"는 서비스 안에서 회원과 대화하는 AI 캐릭터를 말합니다. "기록"은 회원이 남긴 수면 시간, 수면 만족도, 루틴 실천, 대화 내용과 감정 분석 결과를 말합니다.' },
+      { term: '제3조 (약관의 효력과 변경)', text: '이 약관은 회원이 동의한 때부터 효력이 생깁니다. 약관을 바꿀 때에는 바뀌는 내용과 적용일을 적용일 7일 전부터 앱 안에서 알립니다. 회원에게 불리하게 바뀌는 경우에는 30일 전부터 알립니다.' },
+      { term: '제4조 (제공하는 서비스)', text: '서비스는 취침 · 기상 시간 설정과 알림, 취침 · 기상 루틴, 밤토리와의 음성 · 텍스트 대화, 수면 사운드, 감정 · 수면 리포트를 제공합니다. 서비스의 내용은 운영 상황에 따라 바뀔 수 있습니다.' },
+      { term: '제5조 (회원 가입과 계정)', text: '회원은 카카오 또는 구글 계정으로 가입합니다. 회원은 자신의 계정을 다른 사람이 쓰지 않도록 관리해야 하며, 다른 사람의 계정으로 서비스를 이용해서는 안 됩니다.' },
+      { term: '제6조 (AI 대화와 감정 분석)', text: '밤토리의 응답과 감정 분석 결과는 AI가 만든 것으로, 정확하지 않거나 회원의 실제 상태와 다를 수 있습니다. 서비스는 의료 행위가 아니며 진단, 치료, 상담을 대신하지 않습니다. 건강에 관한 결정은 반드시 전문가와 상의해 주세요.' },
+      { term: '제7조 (위기 상황 안내)', text: '스스로를 해치고 싶은 생각이 들거나 위험한 상황이라면 서비스 대신 바로 도움을 요청해 주세요. 자살예방상담전화 109, 정신건강위기상담전화 1577-0199에서 24시간 상담할 수 있으며, 긴급한 경우 112 또는 119에 연락해 주세요.' },
+      { term: '제8조 (회원의 의무)', text: '회원은 법령과 이 약관을 지켜야 합니다. 서비스를 정상적으로 운영하지 못하게 하거나, 다른 사람의 정보를 몰래 쓰거나, 밤토리에게 불법적인 내용을 만들도록 요구해서는 안 됩니다.' },
+      { term: '제9조 (서비스의 변경과 중단)', text: '점검, 장애, 운영상의 이유로 서비스의 전부 또는 일부를 잠시 멈추거나 바꿀 수 있습니다. 미리 알릴 수 있는 경우에는 앱 안에서 먼저 알립니다.' },
+      { term: '제10조 (탈퇴와 이용 제한)', text: '회원은 언제든지 설정의 회원탈퇴에서 탈퇴할 수 있으며, 탈퇴하면 회원의 기록은 바로 삭제됩니다. 회원이 제8조를 어기면 서비스 이용을 제한할 수 있습니다.' },
+      { term: '제11조 (책임의 제한)', text: '천재지변, 회원의 잘못, 회원의 기기 · 통신 환경 문제로 생긴 손해에 대해서는 책임지지 않습니다. AI 응답과 리포트를 참고해 회원이 내린 결정에 대해서도 책임지지 않습니다. 다만 서비스 운영자의 고의나 중대한 잘못으로 생긴 손해는 예외입니다.' },
+      { term: '제12조 (분쟁 해결)', text: '서비스 이용과 관련해 분쟁이 생기면 서로 성실하게 협의해 해결합니다. 협의가 되지 않으면 대한민국 법을 따르며, 관할 법원은 민사소송법에서 정한 법원으로 합니다.' },
+    ] as DetailItem[],
+    footnote: '이 약관은 초안이며, 정식 서비스 시작 전에 확정된 내용으로 바뀔 수 있어요.',
   },
   {
     id: 'privacy', required: true, title: '개인정보 수집 및 이용',
@@ -77,6 +94,9 @@ export default function ConsentPage() {
   const canContinue = agreements.every((item) => !item.required || checked.includes(item.id))
   // 주소의 ?doc= 값으로 지금 보고 있는 세부 내용을 찾음 (없으면 동의 목록 화면)
   const openDoc = agreements.find((item) => item.id === params.get('doc'))
+  const location = useLocation()
+  const readOnly = location.state?.readOnly === true // 설정에서 약관만 보러 들어온 경우
+  const [fromTest] = useState(location.state?.test === true) // 설정 '화면 테스트'로 들어온 경우 (세부 내용을 봤다 와도 유지)
 
   function toggle(id: string) {
     setChecked((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id])
@@ -85,6 +105,11 @@ export default function ConsentPage() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canContinue) return
+    // 설정 '화면 테스트'면 저장하지 않고 설정으로 돌아감 (초기설정으로 이어지지 않음)
+    if (fromTest) {
+      navigate(-1)
+      return
+    }
     // 동의 내용 서버 저장 (POST /consents). 기다리지 않고 바로 다음 화면
     void saveConsents({
       termsAgreed: checked.includes('terms'),
@@ -96,16 +121,17 @@ export default function ConsentPage() {
   }
 
   // ── 세부 내용 화면 ──
+  // 설정의 '서비스 이용약관'으로 들어오면(state.readOnly) 읽기만: '필수 동의' 표시와 '동의하기' 버튼 없음
   if (openDoc) {
     return (
       <main className={`screen ${styles.page}`}>
         <header className={styles.header}>
-          <button type="button" className={styles.back} aria-label="약관 동의로 돌아가기" onClick={() => navigate(-1)}>
+          <button type="button" className={styles.back} aria-label={readOnly ? '설정으로 돌아가기' : '약관 동의로 돌아가기'} onClick={() => navigate(-1)}>
             <ChevronLeftIcon size={22} />
           </button>
         </header>
         <section className={styles.docHead}>
-          <span className={openDoc.required ? styles.required : styles.optional}>{openDoc.required ? '필수 동의' : '선택 동의'}</span>
+          {!readOnly && <span className={openDoc.required ? styles.required : styles.optional}>{openDoc.required ? '필수 동의' : '선택 동의'}</span>}
           <h1>{openDoc.title}</h1>
         </section>
         {/* 본문: 길어지면 이 부분만 스크롤 */}
@@ -120,11 +146,13 @@ export default function ConsentPage() {
           )}
           {openDoc.footnote && <p className={styles.footnote}>{openDoc.footnote}</p>}
         </article>
-        <PrimaryButton onClick={() => {
-          // 이 항목을 체크하고 동의 화면으로 (이미 체크돼 있으면 그대로)
-          setChecked((current) => current.includes(openDoc.id) ? current : [...current, openDoc.id])
-          navigate(-1)
-        }}>동의하기</PrimaryButton>
+        {!readOnly && (
+          <PrimaryButton onClick={() => {
+            // 이 항목을 체크하고 동의 화면으로 (이미 체크돼 있으면 그대로)
+            setChecked((current) => current.includes(openDoc.id) ? current : [...current, openDoc.id])
+            navigate(-1)
+          }}>동의하기</PrimaryButton>
+        )}
       </main>
     )
   }
@@ -133,7 +161,9 @@ export default function ConsentPage() {
   return (
     <main className={`screen ${styles.page}`}>
       <header className={styles.header}>
-        <button type="button" className={styles.back} aria-label="로그인 화면으로 돌아가기" onClick={() => navigate(ROUTES.LOGIN)}>
+        {/* 설정 '화면 테스트'로 들어왔으면 설정으로, 아니면(가입 중) 로그인 화면으로 */}
+        <button type="button" className={styles.back} aria-label={fromTest ? '설정으로 돌아가기' : '로그인 화면으로 돌아가기'}
+          onClick={() => (fromTest ? navigate(-1) : navigate(ROUTES.LOGIN))}>
           <ChevronLeftIcon size={22} />
         </button>
       </header>
