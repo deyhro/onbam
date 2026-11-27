@@ -24,11 +24,6 @@
   font-weight: 700;
 }
 
-.exampleLabel {
-  font-size: 11px;
-  color: var(--color-text-faint);
-}
-
 /* 이름표 + 값 한 줄 */
 .kv {
   min-height: 40px;
@@ -49,12 +44,9 @@
   color: var(--color-text-sub);
 }
 
-.kvTall {
-  min-height: 56px;
-  padding: 6px 0;
-}
-
 .score {
+  font-size: 17px;
+  color: var(--color-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -65,51 +57,278 @@
   color: var(--color-text-faint);
 }
 
-/* 대화 중 감정: 처음 → 마지막. 감정 이름 바로 아래에 각성도를 작게 */
-.change {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  text-align: center;
+/* ---------- 공통: 꺾쇠 ---------- */
+.chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
 }
 
-.step {
+/* ---------- 실천한 루틴 ---------- */
+/* 취침 · 기상 한 줄씩: 점 + 이름 + '실천 수 / 고른 수' + 꺾쇠 */
+.routineList {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.routineRow {
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  text-align: left;
+}
+
+.routineRow b {
+  font-weight: 500;
+}
+
+.routineDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.bed {
+  background: var(--color-accent);
+}
+
+.wake {
+  background: #8f9ad0;
+}
+
+.routineCount {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.routineCount em {
+  font-style: normal;
+  color: var(--color-text-muted);
+}
+
+.routineCount + .chevron {
+  margin-left: 0;
+}
+
+/* 펼친 세부 루틴: 이모지 + 이름 + (실천했으면) 체크. 안 한 루틴은 흐린 글자만, 오른쪽은 비워 둠 */
+.routineItems {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.routineItem {
+  min-height: 38px;
+  padding-left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.routineEmoji {
+  width: 22px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 16px;
+}
+
+.routineLabel {
+  flex: 1;
+  min-width: 0;
+  word-break: keep-all;
+}
+
+.routineSkipped {
+  color: var(--color-text-faint);
+}
+
+.routineSkipped .routineEmoji {
+  opacity: 0.5;
+}
+
+.routineCheck {
+  flex-shrink: 0;
+  color: var(--report-good);
+}
+
+/* ---------- 대화 기록 ---------- */
+/* 제목 줄은 항상 한데 모아 둠. 고른 줄은 진한 글자, 나머지는 흐린 글자 */
+.conversationList {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.conversationRow {
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-sub);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.conversationTitle {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 2px;
+  min-width: 0;
 }
 
-.stepName {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.conversationTitle b {
   font-size: 15px;
   font-weight: 500;
 }
 
-.arrow {
-  font-size: 15px;
-}
-
-.arousal {
-  font-size: 11px;
+.conversationTitle small {
+  font-size: 12px;
   color: var(--color-text-muted);
 }
 
-/* 긍정 · 부정 동그라미 */
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
+.conversationOpen {
+  color: var(--color-text);
 }
 
-.positive {
-  background: var(--color-accent);
+.conversationOpen .conversationTitle b {
+  font-weight: 700;
 }
 
-.negative {
-  background: #8f9ad0;
+/* 고른 대화의 내용 (목록 바로 아래) */
+.conversationDetail {
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+/* ---------- 감정 회복 차트 ---------- */
+/* 결론 색: 도달 · 가까워짐 = 초록, 멀어짐 · 그대로 = 회청색 (빨간 계열은 쓰지 않음) */
+.toneGood {
+  color: var(--report-good);
+  fill: var(--report-good);
+}
+
+.toneNeutral {
+  color: var(--color-text-sub);
+  fill: var(--color-text-sub);
+}
+
+.recoveryMessage {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.recoverySub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-sub);
+  word-break: keep-all;
+}
+
+/* 가로는 화면 너비에 맞춰 늘고 줄어듦 (최대 360px) */
+.recoveryChart {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin-top: 16px;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.recoveryBand {
+  fill: var(--report-good-band);
+}
+
+.recoveryBandLabel {
+  font-size: 11px;
+  fill: var(--report-good);
+}
+
+.recoveryAxis {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.recoveryTick {
+  font-size: 11px;
+  fill: var(--color-text-muted);
+}
+
+.recoveryLine {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+
+.recoveryStart {
+  fill: var(--color-bg);
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+}
+
+.recoveryValue {
+  font-size: 13px;
+  fill: var(--color-text);
+}
+
+.recoveryValueEnd {
+  font-weight: 600;
+}
+
+.recoveryCaption {
+  font-size: 12px;
+  fill: var(--color-text-sub);
+}
+
+.recoveryDistance {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}
+
+.recoveryDistanceValues {
+  margin-left: auto;
+}
+
+.recoveryDistanceValues b {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.recoveryDistanceValues b.toneGood {
+  color: var(--report-good);
+}
+
+.recoveryDistanceValues b.toneNeutral {
+  color: var(--color-text-sub);
+}
+
+.recoveryArrow {
+  margin: 0 10px;
+  color: var(--color-text-muted);
 }
 
 /* 채팅 요약 · AI 감정 분석 묶음 */

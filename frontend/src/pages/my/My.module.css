@@ -40,7 +40,7 @@
   margin-top: 8px;
 }
 
-/* 날짜 버튼: (주간이면 요일) + 숫자 동그라미 + 그 아래 긍정/부정 점 */
+/* 날짜 버튼: (주간이면 요일) + 숫자 동그라미 + 바로 아래(1px) 심화 · 유지 · 완화 점 */
 .dayButton {
   height: 60px;
   padding: 0;
@@ -51,14 +51,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 1px;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
 .calendar:not(.monthCalendar) .dayButton {
   height: 64px;
-  gap: 4px;
 }
 
 .dayButton:disabled {
@@ -73,6 +72,7 @@
 }
 
 .dayName {
+  margin-bottom: 3px;
   font-size: 11px;
   color: var(--color-text-muted);
 }
@@ -104,22 +104,27 @@
   font-weight: 700;
 }
 
-/* 긍정/부정 점 (기록이 없으면 자리만 차지하고 보이지 않음 → 줄 높이가 일정) */
-.sentimentDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
+/* 심화 · 유지 · 완화 점 (기록이 없으면 자리만 차지하고 보이지 않음 → 줄 높이가 일정)
+ * 다홍(심화) · 회색(유지) · 연두(완화), 색은 tokens.css 의 --report-... */
+.changeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
 }
 
-.positive {
-  background: var(--color-accent);
+.worse {
+  background: var(--report-worse);
 }
 
-.negative {
-  background: #8f9ad0;
+.same {
+  background: var(--report-same);
 }
 
-/* 점 색 안내 + 이번 달 긍정 · 부정 날 수 */
+.better {
+  background: var(--report-better);
+}
+
+/* 점 색 안내 + 이번 달 심화 · 유지 · 완화 날 수 */
 .calendarLegend {
   margin-top: 4px;
   padding: 12px 8px 0;

@@ -32,6 +32,13 @@
   --color-handle: #d3d6e6;        /* 바텀시트 손잡이 */
   --color-line: #aeb8e8;          /* 장식 선 */
 
+  /* 리포트 색 (디자인 시트 11/27 · 10번 색 정리): 뜻이 있는 곳에만 */
+  --report-good: #3f7a5f;                     /* 회복: 회복 구간 · 회복 결론 문장 · 실천 체크 */
+  --report-good-band: rgba(127, 184, 154, 0.2); /* 감정 회복 차트의 40~60 회복 구간 띠 */
+  --report-worse: #e0623f;                    /* 달력 점 · 심화 (채팅 뒤 감정이 더 강해짐) */
+  --report-same: #a3a8ba;                     /* 달력 점 · 유지 */
+  --report-better: #8fb46f;                   /* 달력 점 · 완화 (채팅 뒤 감정이 누그러짐) */
+
   /* 주요 버튼 / 강조 */
   --color-primary: #303b60;       /* 다음/시작 버튼, 진행바, 내 말풍선, 토글 ON */
   --color-on-primary: #ffffff;    /* primary 위 글자 */

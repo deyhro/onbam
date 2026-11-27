@@ -51,13 +51,28 @@ export function ReportHelp({ onClose }: { onClose: () => void }) {
         </button>
       </div>
       <dl className={styles.helpList}>
+        {/* 달력 점: 채팅을 통해 달라진 감정 상태 (그날 마지막 대화 기준) */}
         <div>
-          <dt>긍정 · 부정</dt>
-          <dd><i className={`${styles.helpDot} ${styles.positive}`} />노랑은 긍정, <i className={`${styles.helpDot} ${styles.negative}`} />보라는 부정이에요. 달력의 점은 그날 마지막 감정이 긍정인지 부정인지에 따라 색이 달라져요.</dd>
+          <dt>심화 · 유지 · 완화</dt>
+          <dd>
+            달력의 점은 그날 밤토리와 채팅한 뒤 감정 상태가 어떻게 달라졌는지 보여줘요.
+            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.worse}`} />심화</b>채팅 전보다 감정이 더 강해졌어요.</span>
+            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.same}`} />유지</b>채팅 전과 비슷해요.</span>
+            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.better}`} />완화</b>채팅 전보다 감정이 누그러졌어요.</span>
+          </dd>
         </div>
         <div><dt>수면 만족도</dt><dd>아침에 직접 매긴 지난밤 수면 점수예요.</dd></div>
-        <div><dt>대화 중 감정</dt><dd>밤토리와 대화를 시작할 때와 마칠 때의 감정이에요. 각성도는 그 감정이 들뜬 상태(높음)인지 가라앉은 상태(낮음)인지를 나타내요.</dd></div>
-        <div><dt>채팅 요약</dt><dd>그날 밤토리와 나눈 이야기를 짧게 정리했어요.</dd></div>
+        <div><dt>실천한 루틴</dt><dd>그날 실천한 취침 · 기상 루틴 수예요. 꺾쇠를 누르면 어떤 루틴을 했는지 볼 수 있어요.</dd></div>
+        {/* 감정 회복 차트 읽는 법: 40~60 회복 구간 */}
+        <div>
+          <dt>감정 회복</dt>
+          <dd>
+            대화를 시작할 때와 마칠 때, 가장 크게 느낀 감정의 세기를 0~100으로 이어 보여줘요.{' '}
+            <b className={styles.helpGood}>40~60은 회복 구간</b>이에요. 감정이 너무 강하지도 가라앉지도 않은 상태라, 이 구간에 가까울수록 잠들기에 도움이 돼요.
+            예를 들어 '불안 80 → 슬픔 52'라면 채팅을 하며 감정이 누그러져 회복 구간에 들어왔다는 뜻이에요.
+          </dd>
+        </div>
+        <div><dt>채팅 요약</dt><dd>그날 밤토리와 나눈 이야기를 짧게 정리했어요. 여러 번 대화했다면 대화마다 따로 남아요.</dd></div>
         <div><dt>AI 감정 분석</dt><dd>대화 속 감정 6가지를 처음(점선)과 마지막(실선)으로 비교해 마음이 어떻게 바뀌었는지 보여줘요.</dd></div>
       </dl>
     </div>

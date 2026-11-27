@@ -7,9 +7,10 @@
  * - intro: true 면 열릴 때 해가 아래에서 제자리로 1.8초 동안 떠오르고, 흐린 새벽빛이 걷힘
  *   (메인 홈에서 사용. 점수 숫자가 0부터 올라가는 건 HomePage 가 맞춰서 처리)
  * - 움직임 줄이기 설정이면 해 떠오르기·빛 입자 움직임 없음
+ * - 하늘 색은 화면에 꽉 차게 늘리고, 해 · 빛 번짐은 따로 그려서 가로 · 세로 비율을 지킴 (화면이 길어도 해가 둥근 원)
  * - 부모 요소가 position: relative 여야 함 (.screen 클래스가 이미 relative)
  */
-import { useId, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { MORNING_MOTES_PER_POINT, MORNING_SKY_KEYS, type MorningSkyKey } from '../../constants/morningSky'
 import styles from './MorningSky.module.css'
 
@@ -79,13 +80,28 @@ type Props = {
 
 export default function MorningSky({ score, intro = false, className = '' }: Props) {
   const id = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  // 해를 그리는 칸의 높이 (가로 360 기준). 화면 크기가 바뀌면(회전 · 키보드 · 창 크기) 바로 다시 계산
+  const [sunHeight, setSunHeight] = useState(HEIGHT)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const { width, height } = el.getBoundingClientRect()
+      if (width > 0 && height > 0) setSunHeight(Math.round((WIDTH * height) / width))
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   const p = skyAt(score)
   const cx = WIDTH / 2
-  const cy = HEIGHT * p.sunY
+  const cy = sunHeight * p.sunY // 해 높이: 화면 높이 대비 비율 (예전과 같은 자리)
   const motes = Math.round(Math.min(100, Math.max(0, score)) * MORNING_MOTES_PER_POINT)
 
   return (
-    <div className={`${styles.sky} ${className}`} aria-hidden="true">
+    <div ref={ref} className={`${styles.sky} ${className}`} aria-hidden="true">
       <svg className={styles.svg} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
         <defs>
           <linearGradient id={`${id}k`} x1="0" y1="0" x2="0" y2="1">
@@ -109,8 +125,13 @@ export default function MorningSky({ score, intro = false, className = '' }: Pro
           </filter>
         </defs>
         <rect width={WIDTH} height={HEIGHT} fill={`url(#${id}k)`} />
+      </svg>
+
+      {/* 해 · 빛 번짐: 하늘과 따로 그림. 가로 360 기준으로 가로 · 세로를 같은 비율로 늘려서 화면이 길어져도 둥근 원 그대로
+          (viewBox 높이를 화면 비율에 맞춰 실시간으로 바꿈 → 해 높이는 예전처럼 화면 높이의 sunY 비율) */}
+      <svg className={styles.svg} viewBox={`0 0 ${WIDTH} ${sunHeight}`}>
         <g className={intro ? styles.glowIntro : ''}>
-          <g className={intro ? styles.sunIntro : ''} style={{ '--rise': `${HEIGHT * 0.45}px` } as CSSProperties}>
+          <g className={intro ? styles.sunIntro : ''} style={{ '--rise': `${sunHeight * 0.45}px` } as CSSProperties}>
             <circle cx={cx} cy={cy} r={p.glowR} fill={`url(#${id}g)`} />
             <circle cx={cx} cy={cy} r={p.sunR} fill={`url(#${id}d)`} filter={`url(#${id}b)`} opacity={0.75 + score / 400} />
           </g>

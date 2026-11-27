@@ -127,12 +127,35 @@
   vertical-align: 1px;
 }
 
-.positive {
-  background: var(--color-accent);
+.worse {
+  background: var(--report-worse);
 }
 
-.negative {
-  background: #8f9ad0;
+.same {
+  background: var(--report-same);
+}
+
+.better {
+  background: var(--report-better);
+}
+
+/* 심화 · 유지 · 완화 한 줄씩: 굵은 이름 + 설명 */
+.helpKey {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.helpKey b {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* '40~60은 회복 구간' 강조 (회복 초록) */
+.helpGood {
+  font-weight: 600;
+  color: var(--report-good);
 }
 
 /* ---------- 달 이동: '11월 2026' + 오른쪽 화살표 두 개 ---------- */

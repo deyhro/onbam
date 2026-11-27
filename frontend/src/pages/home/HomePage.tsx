@@ -13,7 +13,8 @@
  * - 화면 하단의 떠 있는 채팅 버튼 → 음성 대화 시트가 이 화면 위로 올라옴 (채팅 버튼 · 채팅창은 예전 그대로)
  *   취침 루틴의 '밤토리와 대화하기'로 들어오면 (state.openChat) 채팅창이 바로 올라옴
  * - 수면모드는 채팅창의 수면모드 버튼으로 들어감 (v3: 홈의 '수면모드 시작' 버튼 없음)
- * - '시간 변경' → 시간 변경 팝업(SleepTimeSheet). 바꾼 시간은 store/sleepPlan 에 저장
+ * - '시간 변경' → 설정과 같은 '수면 시간 설정' 팝업(SleepTimeSheet, 요일별). 바꾼 시간은 store/sleepPlan 에 저장
+ * - 루틴 줄 오른쪽: 진척 도넛(RoutineDonut). 전부 실천하면 체크
  * - ratingScore: 수면 만족도 화면이 이 화면을 뒷배경으로 쓸 때 슬라이더 점수 (pages/sleep/SleepRatingSheetPage)
  *   → 하늘 · 점수가 슬라이더를 따라 바뀌고, 수면 계획 · 채팅 버튼은 숨김 (만족도 팝업과 겹치지 않도록)
  */
@@ -66,6 +67,36 @@ function useCountUp(score: number, enabled: boolean) {
   return animate ? shown : score
 }
 
+/**
+ * 루틴 진척 도넛 (꺾쇠 왼쪽, 22px)
+ * - 고른 루틴 중 실천한 비율만큼 고리가 채워짐. 전부 실천하면 체크 아이콘으로 바뀜
+ * - 지금 할 루틴(now)은 강조색, 아니면 글자색. 루틴을 안 고른 줄은 아이콘 없음 (자리는 비워 둠)
+ */
+function RoutineDonut({ total, done, now }: { total: number; done: number; now: boolean }) {
+  if (!total) return <span className={styles.planDonut} aria-hidden="true" />
+  const R = 8.5
+  const length = 2 * Math.PI * R
+  const ratio = Math.min(1, done / total)
+  return (
+    <span className={`${styles.planDonut} ${now ? styles.donutNow : ''}`} aria-hidden="true">
+      {ratio >= 1 ? (
+        <svg width="22" height="22" viewBox="0 0 22 22">
+          <circle cx="11" cy="11" r="10" className={styles.donutFill} />
+          <path d="m6.6 11.2 3 3 5.8-6" fill="none" className={styles.donutCheck} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : (
+        <svg width="22" height="22" viewBox="0 0 22 22">
+          <circle cx="11" cy="11" r={R} fill="none" className={styles.donutTrack} strokeWidth="3" />
+          {done > 0 && (
+            <circle cx="11" cy="11" r={R} fill="none" className={styles.donutBar} strokeWidth="3" strokeLinecap="round"
+              strokeDasharray={`${length * ratio} ${length}`} transform="rotate(-90 11 11)" />
+          )}
+        </svg>
+      )}
+    </span>
+  )
+}
+
 type Popup = 'time' | null
 
 type Props = {
@@ -110,14 +141,17 @@ export default function HomePage({ ratingScore }: Props) {
   const morning = mode === 'morning'
 
   // 수면 계획 줄 두 개 (아침: 기상 → 취침, 밤: 취침 → 기상). 지금 할 루틴은 글자 색으로만 강조
-  const progressText = (p: { total: number; done: number }) => (p.total ? `${p.total}개 중 ${p.done}개 완료` : '루틴을 골라주세요')
+  const progressText = (p: { total: number; done: number }) =>
+    !p.total ? '루틴을 골라주세요' : p.done >= p.total ? `${p.total}개 모두 완료` : `${p.total}개 중 ${p.done}개 완료`
   const bedRow = {
-    key: 'bed', label: '취침', time: plan.bed, name: '취침 루틴', route: ROUTES.ROUTINE_BED, now: !morning,
+    key: 'bed', label: '취침', time: plan.bed, name: '취침 루틴', route: ROUTES.ROUTINE_BED, now: !morning, progress: bedProgress,
     sub: !morning ? progressText(bedProgress)
       : [bedProgress.total ? `${bedProgress.total}개` : '', bedAlert ? `${clockBefore(plan.bed, 30)}에 알려드려요` : ''].filter(Boolean).join(' · ') || '루틴을 골라주세요',
   }
   const wakeRow = {
     key: 'wake', label: '기상', time: plan.wake, name: '기상 루틴', route: ROUTES.ROUTINE_WAKE, now: morning,
+    // 밤에는 '내일 아침' 루틴이라 아직 0개 (오늘 아침에 한 기록을 보여주지 않음)
+    progress: morning ? wakeProgress : { total: wakeProgress.total, done: 0 },
     sub: morning ? progressText(wakeProgress) : wakeProgress.total ? `내일 아침 ${wakeProgress.total}개` : '루틴을 골라주세요',
   }
   const rows = morning ? [wakeRow, bedRow] : [bedRow, wakeRow]
@@ -164,15 +198,13 @@ export default function HomePage({ ratingScore }: Props) {
             </button>
           </div>
           {rows.map((row) => (
+            // 2줄 격자: 1줄 = 이름표 · 루틴 이름, 2줄 = 시각 · 진행 글자 (각 줄을 글자 기준선에 맞춤) + 도넛 + 꺾쇠
             <button key={row.key} type="button" className={styles.planRow} onClick={() => navigate(row.route)}>
-              <span className={styles.planTime}>
-                <small>{row.label}</small>
-                <strong>{row.time}</strong>
-              </span>
-              <span className={styles.planRoutine}>
-                <b className={row.now ? styles.planNow : undefined}>{row.name}</b>
-                <span>{row.sub}</span>
-              </span>
+              <small className={styles.planLabel}>{row.label}</small>
+              <b className={`${styles.planName} ${row.now ? styles.planNow : ''}`}>{row.name}</b>
+              <strong className={styles.planClock}>{row.time}</strong>
+              <span className={styles.planSub}>{row.sub}</span>
+              <RoutineDonut total={row.progress.total} done={row.progress.done} now={row.now} />
               <ChevronRightIcon size={20} className={styles.planArrow} />
             </button>
           ))}
@@ -182,13 +214,17 @@ export default function HomePage({ ratingScore }: Props) {
       {!rating && !chat && <ChatFab className={styles.chatFab} onOpen={() => setChat('voice')} />}
 
       {popup === 'time' && (
+        // 설정의 '수면 시간 설정'과 같은 창 (요일별 시간). 저장 값도 설정과 똑같이
         <SleepTimeSheet
+          weekdays={plan.wakeDays ?? Array(7).fill(plan.wake)}
+          bedDays={plan.bedDays ?? Array(7).fill(plan.bed)}
+          selectedDays={plan.selectedDays}
           bed={plan.bed}
           wake={plan.wake}
           onClose={() => setPopup(null)}
-          onSave={(bed, wake) => {
-            setSleepPlan({ bed, wake })
-            syncSettings() // 서버에도 저장 (PATCH /settings)
+          onSave={(bed, wake, wakeDays, bedDays, selectedDays) => {
+            setSleepPlan({ bed, wake, wakeDays, bedDays, selectedDays })
+            syncSettings() // 서버에도 저장 (PATCH /settings, 대표 취침·기상 시간 + 요일별 시간)
             setPopup(null)
           }}
         />
