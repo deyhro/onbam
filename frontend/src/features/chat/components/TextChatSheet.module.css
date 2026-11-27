@@ -98,6 +98,24 @@
   line-height: 1.5;
 }
 
+.myRow {
+  align-self: flex-end;
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.myRow .myBubble {
+  max-width: 100%;
+}
+
+.emotionResult {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
 .inputBar {
   display: flex;
   align-items: center;
