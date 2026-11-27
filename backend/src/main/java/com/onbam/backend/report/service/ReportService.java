@@ -8,7 +8,10 @@ import com.onbam.backend.emotion.entity.EmotionEntity;
 import com.onbam.backend.emotion.repository.EmotionRepository;
 import com.onbam.backend.report.dto.DailyConversationDto;
 import com.onbam.backend.report.dto.DailyReportResponseDto;
+import com.onbam.backend.report.dto.DailyRoutineDto;
 import com.onbam.backend.report.dto.MonthlyReportDayDto;
+import com.onbam.backend.routine.entity.RoutineDailyLogEntity;
+import com.onbam.backend.routine.repository.RoutineDailyLogRepository;
 import com.onbam.backend.report.dto.MonthlyReportResponseDto;
 import com.onbam.backend.sleep.entity.MorningCheckinEntity;
 import com.onbam.backend.sleep.repository.MorningCheckinRepository;
@@ -59,7 +62,7 @@ public class ReportService {
     private final ChatMessageRepository chatMessageRepository;       // chat_messages
     private final EmotionRepository emotionRepository;               // emotion_analyses
     private final MorningCheckinRepository morningCheckinRepository; // morning_checkins (+ sleep_records)
-
+    private final RoutineDailyLogRepository routineDailyLogRepository; // [11/27 추가] routine_daily_log (날짜별 루틴 기록)
     // JSON 글자(all_scores) → Java Map 으로 바꿔 주는 도구 (스프링이 미리 만들어 둔 것을 받아 씀)
     private final JsonMapper jsonMapper;
 
@@ -108,6 +111,7 @@ public class ReportService {
     // ===== 2. 일별 리포트 =====
     // GET /api/users/{userId}/reports/daily?date=2026-11-23
     // 그날의 수면 만족도 + 그날 종료된 대화 목록 (대화마다 감정 · 점수 · 요약 · 회복 정도)
+    // [11/27 추가] + 그날 루틴 기록 (취침 · 기상 루틴 목록과 실천 여부)
     @Transactional(readOnly = true)
     public DailyReportResponseDto getDaily(Long userId, LocalDate date) {
 
@@ -117,12 +121,16 @@ public class ReportService {
             score = (int) checkin.getSatisfaction(); // 기록 번호순이라 마지막 값이 남음
         }
 
+        // [11/27 추가] 그날 루틴 기록 (대화가 없는 날에도 보여야 해서 대화보다 먼저 조회)
+        Map<String, List<DailyRoutineDto>> routines = findRoutines(userId, date);
+
         // ② 그날 종료된 대화들 (시작 시각 순서)
         List<ChatSessionEntity> sessions = findEndedSessions(userId, date, date);
         if (sessions.isEmpty()) {
-            return new DailyReportResponseDto(date, score, List.of()); // 대화가 없는 날 → 빈 목록 []
+            return new DailyReportResponseDto(date, score, List.of(), routines); // 대화가 없는 날 → 빈 목록 []
         }
-
+    
+        
         // ③ 대화별 감정 분석 결과를 "보낸 순서대로" 모으기
         Map<Long, List<EmotionEntity>> emotionsByChat = findEmotionsByChat(sessions);
 
@@ -144,7 +152,32 @@ public class ReportService {
                     session.getSummary()));                // summary
         }
 
-        return new DailyReportResponseDto(date, score, conversations);
+        return new DailyReportResponseDto(date, score, conversations, routines);
+    }
+
+    // ===== [11/27 추가] 공통 : 그날 루틴 기록 → 취침(bed) / 기상(wake) 으로 나누기 =====
+    // 루틴 하루(routine_date) = 리포트 날짜 그대로 씀 (11/27 결정 ④ : 앱이 보낸 루틴 하루 기준)
+    // 결과 예) { "bed": [루틴1, 루틴2], "wake": [] }  → 기록이 없는 날은 둘 다 빈 목록 []
+    private Map<String, List<DailyRoutineDto>> findRoutines(Long userId, LocalDate date) {
+        // LinkedHashMap : 넣은 순서 기억 → JSON 에서 항상 "bed" 다음 "wake"
+        Map<String, List<DailyRoutineDto>> routines = new LinkedHashMap<>();
+        routines.put("bed", new ArrayList<>());
+        routines.put("wake", new ArrayList<>());
+
+        // 그날 기록 전부 (순서대로) → DB 값 NIGHT / MORNING 을 프론트 값 bed / wake 로 나눠 담기
+        for (RoutineDailyLogEntity dailyLog :
+                routineDailyLogRepository.findByUser_UserIdAndRoutineDateOrderByRoutineOrderAscLogIdAsc(userId, date)) {
+            String kind = "NIGHT".equals(dailyLog.getRoutineType()) ? "bed" : "wake";
+            // 직접 추가 루틴을 지운 줄은 routine 이 null → 번호도 null (이름 · 이모지는 복사본으로 보임)
+            Long routineId = dailyLog.getRoutine() == null ? null : dailyLog.getRoutine().getRoutineNo();
+            routines.get(kind).add(new DailyRoutineDto(
+                    routineId,
+                    dailyLog.getRoutineName(),
+                    dailyLog.getRoutineEmoji(),
+                    dailyLog.getRoutineOrder(),
+                    dailyLog.isDone()));
+        }
+        return routines;
     }
 
     // ===== 공통 : 날짜 범위(from ~ to)에 "시작한" 종료된 대화 =====
