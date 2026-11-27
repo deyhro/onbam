@@ -2,7 +2,11 @@ package com.onbam.backend.sleep.repository;
 
 import com.onbam.backend.sleep.entity.MorningCheckinEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 // morning_checkins 테이블을 조회하는 창구
@@ -30,4 +34,24 @@ public interface MorningCheckinRepository extends JpaRepository<MorningCheckinEn
     //   SQL : SELECT * FROM morning_checkins WHERE sleep_id = ?
     //   (sleep_id 는 UNIQUE 라서 많아야 1건 → Optional)
     Optional<MorningCheckinEntity> findBySleepRecord_SleepId(Long sleepId);
+
+    // ★ 추가 (리포트) : 이 회원의 기준 날짜(sleep_date)가 from ~ to 사이인 아침 체크인들
+    //   join fetch m.sleepRecord : 체크인을 꺼낼 때 연결된 수면 기록도 같이 꺼냄
+    //     (안 하면 Service 에서 getSleepRecord().getSleepDate() 할 때마다 DB 에 또 물어봄)
+    //   s.user.userId : 수면 기록 → 회원 → 회원 번호
+    //   between :from and :to : 양 끝 날짜 포함 (예: 11/01 ~ 11/30)
+    //   정렬 : 날짜순, 같은 날짜면 수면 기록 번호순 (11/26 부터 하루에 기록이 여러 건일 수 있음)
+    //
+    //   실제 SQL (대략) :
+    //     SELECT m.*, s.* FROM morning_checkins m
+    //     JOIN sleep_records s ON m.sleep_id = s.sleep_id
+    //     WHERE s.user_id = ? AND s.sleep_date BETWEEN ? AND ?
+    //     ORDER BY s.sleep_date ASC, s.sleep_id ASC
+    //   (인덱스 idx_sleep_user_date(user_id, sleep_date) 를 사용)
+    @Query("select m from MorningCheckinEntity m join fetch m.sleepRecord s"
+            + " where s.user.userId = :userId and s.sleepDate between :from and :to"
+            + " order by s.sleepDate asc, s.sleepId asc")
+    List<MorningCheckinEntity> findCheckinsForReport(@Param("userId") Long userId,
+                                                     @Param("from") LocalDate from,
+                                                     @Param("to") LocalDate to);
 }
