@@ -81,6 +81,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- 기상 알람: 모두 설치할 때 자동으로 허용되는 권한 (알림 허용만 앱 처음 설정 때 한 번 물어봄) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

@@ -226,7 +226,7 @@ if (aiReady) {
 }
 
 if (aiReady && !stopping) {
-  start(ai, spawn(python, ['-m', 'uvicorn', 'app.main:app', '--reload', '--port', '8000'], {
+  start(ai, spawn(python, ['-m', 'uvicorn', 'app.main:app', '--reload', '--host', '0.0.0.0', '--port', '8000'], {
     cwd: aiDir, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   }))
 }
