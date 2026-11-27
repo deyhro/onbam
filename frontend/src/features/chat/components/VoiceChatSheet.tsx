@@ -8,10 +8,11 @@
  * - 뒤 배경 누르기 / 상단 터치 바를 끌어내리기 → onClose
  * - 음성 시트가 열려 있는 동안 VAD가 발화를 감지하고 AI 서버에서 STT를 수행
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import BottomSheet from '../../../components/common/BottomSheet'
 import { KeyboardIcon, MicIcon, MicOffIcon, MoonIcon } from '../../../components/common/icons'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../../constants/bamtori'
+import { analyzeEmotion } from '../emotionApi'
 import { useVoiceRecognition, type VoiceStatus } from '../useVoiceRecognition'
 import styles from './VoiceChatSheet.module.css'
 
@@ -37,9 +38,18 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
   const bamtori = BAMTORI_BY_ID[bamtoriId]
   const [muted, setMuted] = useState(false)
   const [currentLine, setCurrentLine] = useState<{ speaker: 'bot' | 'user'; text: string } | null>(null)
+  const [emotionResult, setEmotionResult] = useState('')
+  const transcriptId = useRef(0)
   const displayLine = currentLine ?? { speaker: 'bot', text: `${nickname}, 오늘 하루는 어땠어?\n천천히 이야기해 줘.` }
   const onTranscript = useCallback((text: string) => {
+    const id = ++transcriptId.current
     setCurrentLine({ speaker: 'user', text })
+    setEmotionResult('감정 분석 중…')
+    void analyzeEmotion(text).then((result) => {
+      if (transcriptId.current === id) setEmotionResult(`감정: ${result.emotions.join(', ')} · 각성도 ${result.arousal_score}/100`)
+    }).catch(() => {
+      if (transcriptId.current === id) setEmotionResult('감정 분석에 실패했습니다.')
+    })
   }, [])
   const { status, error, retry } = useVoiceRecognition(muted, onTranscript)
 
@@ -57,6 +67,8 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
         {displayLine.speaker === 'user' && <strong className={styles.speaker}>나: </strong>}
         {displayLine.text}
       </p>
+
+      {emotionResult && <p aria-live="polite" className={styles.emotionResult}>{emotionResult}</p>}
 
       {error && !muted && (
         <button type="button" className={styles.retry} onClick={retry}>

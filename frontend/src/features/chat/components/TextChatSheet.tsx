@@ -12,9 +12,10 @@ import { useState, type FormEvent } from 'react'
 import BottomSheet from '../../../components/common/BottomSheet'
 import { ArrowUpIcon, MicIcon, PencilIcon } from '../../../components/common/icons'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../../constants/bamtori'
+import { analyzeEmotion } from '../emotionApi'
 import styles from './TextChatSheet.module.css'
 
-type Message = { id: number; from: 'bot' | 'me'; text: string }
+type Message = { id: number; from: 'bot' | 'me'; text: string; emotion?: string }
 
 const greeting = (nickname: string) => `${nickname}, 오늘 하루는 어땠어? 편하게 이야기해 줘.`
 
@@ -48,12 +49,23 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchTo
   const [startedAt, setStartedAt] = useState('오늘 오후 10:42')
   const [input, setInput] = useState('')
 
-  const send = (e: FormEvent) => {
+  const send = async (e: FormEvent) => {
     e.preventDefault()
     const text = input.trim()
     if (!text) return
-    setMessages((prev) => [...prev, { id: Date.now(), from: 'me', text }])
+    const id = Date.now() + Math.random()
+    setMessages((prev) => [...prev, { id, from: 'me', text, emotion: '감정 분석 중…' }])
     setInput('')
+    try {
+      const result = await analyzeEmotion(text)
+      setMessages((prev) => prev.map((message) => message.id === id
+        ? { ...message, emotion: `감정: ${result.emotions.join(', ')} · 각성도 ${result.arousal_score}/100` }
+        : message))
+    } catch {
+      setMessages((prev) => prev.map((message) => message.id === id
+        ? { ...message, emotion: '감정 분석에 실패했습니다.' }
+        : message))
+    }
   }
 
   /** 새 채팅: 대화 내용을 지우고 밤토리 첫 인사부터 다시 */
@@ -85,8 +97,9 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchTo
               <div className={styles.botBubble}>{m.text}</div>
             </div>
           ) : (
-            <div key={m.id} className={styles.myBubble}>
-              {m.text}
+            <div key={m.id} className={styles.myRow}>
+              <div className={styles.myBubble}>{m.text}</div>
+              {m.emotion && <span className={styles.emotionResult}>{m.emotion}</span>}
             </div>
           ),
         )}
