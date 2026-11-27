@@ -1,6 +1,8 @@
+/**
+ * [features/report/reportMonth.ts] 리포트 달력 계산 (월 이동, 하루치 기록, 한 달 날짜 목록)
+ * - 실제 기록만 씀 (가짜 예시 기록 없음). 오늘 이후 날짜는 빈 하루
+ */
 import { toDateKey } from '../../store/sleepScore'
-import { octoberReportExample } from './octoberReportExample'
-import { novemberReportExample } from './novemberReportExample'
 import { resolveReportDay, type ReportRecord } from './reportDay'
 
 export type YearMonth = { year: number; month: number }
@@ -17,47 +19,17 @@ export function addReportMonth({ year, month }: YearMonth, direction: -1 | 1): Y
   return { year: date.getFullYear(), month: date.getMonth() + 1 }
 }
 
-function fixedExampleScore(dateKey: string) {
-  let hash = 0
-  for (const character of dateKey) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
-  return 55 + hash % 41
-}
-
-export function reportDay(
-  date: Date,
-  actualRecords: ReadonlyMap<string, ReportRecord>,
-  today: Date,
-  includeExamples: boolean,
-) {
-  const key = toDateKey(date)
+/** 그날의 리포트 (실제 기록). 오늘 이후는 빈 하루 */
+export function reportDay(date: Date, actualRecords: ReadonlyMap<string, ReportRecord>, today: Date) {
   if (date > today) return resolveReportDay(date)
-
-  const actual = actualRecords.get(key)
-  if (!includeExamples) return resolveReportDay(date, actual)
-
-  const isOctober = key.startsWith('2026-10-')
-  const isNovember = key.startsWith('2026-11-')
-  const example = isOctober
-    ? octoberReportExample(date.getDate())
-    : novemberReportExample(date)
-  // Gaps in the fixture months are designated unused days.
-  if (!example && (isOctober || isNovember)) return resolveReportDay(date, actual)
-
-  // Derive the same score after midnight, including dates beyond the fixture months.
-  const score = example?.score ?? (date >= localDate(2026, 9, 1) ? fixedExampleScore(key) : null)
-  return resolveReportDay(date, actual, { ...(key !== toDateKey(today) ? example : undefined), score })
+  return resolveReportDay(date, actualRecords.get(toDateKey(date)))
 }
 
-export function monthInfo(
-  { year, month }: YearMonth,
-  actualRecords: ReadonlyMap<string, ReportRecord>,
-  today: Date,
-  includeExamples: boolean,
-) {
+export function monthInfo({ year, month }: YearMonth, actualRecords: ReadonlyMap<string, ReportRecord>, today: Date) {
   return {
     firstWeekday: localDate(year, month - 1, 1).getDay(),
     records: Array.from({ length: localDate(year, month, 0).getDate() }, (_, index) =>
-      reportDay(localDate(year, month - 1, index + 1), actualRecords, today, includeExamples)),
+      reportDay(localDate(year, month - 1, index + 1), actualRecords, today)),
   }
 }
 

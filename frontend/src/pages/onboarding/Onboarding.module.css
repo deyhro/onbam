@@ -185,6 +185,12 @@
   word-break: keep-all;
 }
 
+/* 설명 안의 시각 (예: 오후 11:00): 진한 글자 */
+.featureDesc strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
 /* 하루 예시: 카드 없이 시간 줄 세 개 */
 .exampleTitle {
   margin: 20px 0 6px;

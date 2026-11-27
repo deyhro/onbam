@@ -1,7 +1,8 @@
 /**
  * [pages/my] 9. 마이페이지 – OO님의 리포트 화면
  * - 예전 '감정' / '수면 만족도' 두 탭을 한 화면으로 합침 (/emotion_report, /sleepsatisfaction 모두 이 화면)
- * - 월간 캘린더: 날짜 아래 작은 점 = 그날 대화가 끝난 뒤 감정 분석 모델이 판단한 긍정/부정
+ * - 월간 캘린더: 날짜 바로 아래 작은 점 = 그날 마지막 채팅 전후로 감정이 어떻게 달라졌는지
+ *   심화(다홍) · 유지(회색) · 완화(연두) — 계산은 features/report/emotionRecovery
  *   오늘 날짜는 테두리 선으로 표시
  * - 날짜를 누르면 캘린더가 그 주 한 줄(주간)로 접히고, 아래 빈 공간에 그날의 기록(DailyReportPanel)이 나옴
  *   같은 주의 다른 날짜를 누르면 기록이 바로 바뀜. ‹ › 는 한 주씩 이동, '한 달 펼치기'로 다시 월간 캘린더
@@ -10,7 +11,9 @@
  * - 기록이 없는 날을 고르면 '이날은 남은 기록이 없어요' 안내 (DailyReportPanel)
  * - 제목 옆 물음표 → '리포트 보는 방법' 글래스 창 (v4). 다시 누르거나 X · 뒤로가기로 닫힘
  * - 톱니바퀴 → 설정. 떠 있는 채팅 버튼(끌어서 이동 가능) → 음성 대화 시트 → 키보드 버튼 → 텍스트 대화
- * - 2026년 10월 예시, 11월 개발용 예시 및 계정별 기기 내 수면 기록을 표시
+ * - 실제 기록(서버 리포트 + 계정별 기기 내 수면 기록)을 표시. 2026년 10월에만 시연용 예시 기록이 있음
+ *   (features/report/octoberReportExample, 같은 날짜에 실제 기록이 있으면 실제 기록 우선)
+ * - 채팅 기록이 없어 달력 점이 없는 날은 누를 수 없음 (주 이동도 점 있는 날로만)
  * - 서버 리포트(features/report/api.ts)를 받으면 그 값을 '실제 기록'으로 우선 표시
  *   보고 있는 달이 바뀌면 월별 리포트, 날짜를 누르면 날짜별 리포트를 요청. 실패하면 기존 방식 그대로
  */
@@ -22,12 +25,17 @@ import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLay
 import { MonthSwitcher, ReportHelp, ReportTitleBar, WeekdayLabels } from '../../features/report/components/ReportHeader'
 import DailyReportPanel from '../../features/report/components/DailyReportPanel'
 import { fetchDailyReport, fetchMonthlyReport } from '../../features/report/api'
-import type { ReportDay, ReportRecord } from '../../features/report/reportDay'
+import { octoberReportExamples } from '../../features/report/octoberReportExample'
+import { CHANGE_LABEL } from '../../features/report/emotionRecovery'
+import type { EmotionChange, ReportDay, ReportRecord } from '../../features/report/reportDay'
 import { addReportMonth, millisecondsUntilLocalMidnight, monthInfo, reportDay, type YearMonth } from '../../features/report/reportMonth'
 import { pushBackHandler } from '../../native'
 import { useNickname } from '../../store/nickname'
 import { readDailySleepHistory, toDateKey, useSleepScore } from '../../store/sleepScore'
 import styles from './My.module.css'
+
+/** 2026년 10월 예시 기록 (서버 리포트가 생기기 전 시연용, features/report/octoberReportExample) */
+const OCTOBER_EXAMPLES = octoberReportExamples()
 
 const monthIndex = ({ year, month }: YearMonth) => year * 12 + month - 1
 const localMonth = (date: Date): YearMonth => ({ year: date.getFullYear(), month: date.getMonth() + 1 })
@@ -58,7 +66,8 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   const [monthlyRecords, setMonthlyRecords] = useState<ReadonlyMap<string, ReportRecord>>(() => new Map())
   const [dailyRecords, setDailyRecords] = useState<ReadonlyMap<string, ReportRecord>>(() => new Map())
   useSleepScore()
-  const actualRecords = new Map<string, ReportRecord>(completedConversations)
+  // 10월 예시 기록(시연용) 위에 실제 기록을 덮어씀 → 같은 날짜면 실제 기록이 우선
+  const actualRecords = new Map<string, ReportRecord>([...OCTOBER_EXAMPLES, ...(completedConversations ?? [])])
   for (const { date, score } of readDailySleepHistory()) {
     actualRecords.set(date, { ...actualRecords.get(date), score })
   }
@@ -113,7 +122,7 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   // 고른 날짜가 들어 있는 주(일~토) 7일
   const weekStart = selectedDate ? addDays(selectedDate, -selectedDate.getDay()) : null
   const weekDays = weekStart
-    ? Array.from({ length: 7 }, (_, i) => reportDay(addDays(weekStart, i), actualRecords, today, import.meta.env.DEV))
+    ? Array.from({ length: 7 }, (_, i) => reportDay(addDays(weekStart, i), actualRecords, today))
     : []
   // 다음 주가 통째로 오늘 이후면 더 넘어갈 수 없음
   const nextWeekLocked = weekStart !== null && addDays(weekStart, 7) > today
@@ -153,11 +162,26 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
     }
   }, [selectedKey])
 
-  /** 한 주 앞/뒤로 이동. 같은 요일을 고르되, 그날이 오늘 이후면 오늘을 고름 */
+  /**
+   * 한 주 앞/뒤로 이동. 고를 수 있는 날(달력 점이 있는 날)로만 이동
+   * - 그 주에 같은 요일이 고를 수 있으면 그날, 아니면 그 주에서 가장 가까운 점 있는 날
+   * - 그 주에 점 있는 날이 없으면 그다음 주로 계속 (최대 반년). 끝까지 없으면 그대로
+   */
   function moveWeek(direction: -1 | 1) {
     if (!selectedDate) return
-    const next = addDays(selectedDate, direction * 7)
-    setSelectedDate(next > today ? addDays(today, 0) : next)
+    const selectable = (date: Date) => date <= today && reportDay(date, actualRecords, today).change !== undefined
+    for (let week = 1; week <= 26; week++) {
+      const target = addDays(selectedDate, direction * 7 * week)
+      const start = addDays(target, -target.getDay())
+      if (start > today) return
+      const candidates = Array.from({ length: 7 }, (_, i) => addDays(start, i))
+        .filter(selectable)
+        .sort((a, b) => Math.abs(a.getTime() - target.getTime()) - Math.abs(b.getTime() - target.getTime()))
+      if (candidates.length) {
+        setSelectedDate(candidates[0])
+        return
+      }
+    }
   }
 
   /** '한 달 펼치기': 고른 날짜가 있는 달의 월간 캘린더로 돌아감 */
@@ -169,16 +193,16 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   }
 
   // ===== 월간 캘린더 =====
-  const { firstWeekday, records } = monthInfo(shown, actualRecords, today, import.meta.env.DEV)
+  const { firstWeekday, records } = monthInfo(shown, actualRecords, today)
   const selectedDay = selectedDate
     ? weekDays.find(({ date }) => toDateKey(date) === selectedKey) ?? null
     : null
 
-  // 이번 달 긍정 · 부정 날 수 (달력 점 개수와 같음)
-  const sentimentCount = (kind: 'positive' | 'negative') =>
-    records.filter((record) => record.date <= today && record.conversation?.sentiment === kind).length
+  // 이번 달 심화 · 유지 · 완화 날 수 (달력 점 개수와 같음)
+  const changeCount = (kind: EmotionChange) =>
+    records.filter((record) => record.date <= today && record.change === kind).length
 
-  /** 날짜 칸 하나 (월간·주간 공통): 숫자 + 긍정/부정 점. 주간에서는 숫자 위에 요일을 작게 */
+  /** 날짜 칸 하나 (월간·주간 공통): 숫자 + 바로 아래 심화/유지/완화 점. 주간에서는 숫자 위에 요일을 작게 */
   function renderDay(record: ReportDay, withWeekday = false) {
     const { date } = record
     const day = date.getDate()
@@ -186,14 +210,14 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
     const isToday = dateKey === todayKey
     const isFuture = date > today
     const isSelected = dateKey === selectedKey
-    const sentiment = isFuture ? undefined : record.conversation?.sentiment
-    const sentimentLabel = sentiment === 'positive' ? '긍정' : sentiment === 'negative' ? '부정' : '기록 없음'
-    const label = `${date.getMonth() + 1}월 ${day}일${isToday ? ' 오늘' : ''} · ${sentimentLabel}`
+    const change = isFuture ? undefined : record.change
+    const label = `${date.getMonth() + 1}월 ${day}일${isToday ? ' 오늘' : ''} · ${change ? CHANGE_LABEL[change] : '채팅 기록 없음'}`
     return (
       <button
         key={dateKey}
         type="button"
-        disabled={isFuture}
+        // 채팅 기록이 없어 점이 없는 날(오늘 이후 포함)은 고를 수 없음
+        disabled={!change}
         aria-current={isToday ? 'date' : undefined}
         aria-pressed={isSelected}
         aria-label={label}
@@ -205,7 +229,7 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
         <span className={`${styles.dayCell} ${isToday ? styles.todayDay : ''} ${isSelected ? styles.selectedDay : ''}`}>
           {day}
         </span>
-        <span className={`${styles.sentimentDot} ${sentiment ? styles[sentiment] : ''}`} aria-hidden="true" />
+        <span className={`${styles.changeDot} ${change ? styles[change] : ''}`} aria-hidden="true" />
       </button>
     )
   }
@@ -258,17 +282,15 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
               ))}
               {records.map((day) => renderDay(day))}
             </div>
-            {/* 점 색 안내 + 이번 달 긍정 · 부정 날 수 */}
+            {/* 점 색 안내 + 이번 달 심화 · 유지 · 완화 날 수 */}
             <div className={styles.calendarLegend}>
-              <span className={styles.calendarLegendItem}>
-                <span className={`${styles.emotionSwatch} ${styles.positive}`} aria-hidden="true" />
-                긍정 {sentimentCount('positive')}일
-              </span>
-              <span className={styles.calendarLegendItem}>
-                <span className={`${styles.emotionSwatch} ${styles.negative}`} aria-hidden="true" />
-                부정 {sentimentCount('negative')}일
-              </span>
-              <span className={styles.legendNote}>대화 후 감정 분석 기준</span>
+              {(['worse', 'same', 'better'] as const).map((kind) => (
+                <span key={kind} className={styles.calendarLegendItem}>
+                  <span className={`${styles.emotionSwatch} ${styles[kind]}`} aria-hidden="true" />
+                  {CHANGE_LABEL[kind]} {changeCount(kind)}일
+                </span>
+              ))}
+              <span className={styles.legendNote}>채팅 전후 감정 변화 기준</span>
             </div>
           </section>
           <p className={styles.emptyNote}>날짜를 누르면 그날 나눈 대화와 수면 기록을 볼 수 있어요.</p>
