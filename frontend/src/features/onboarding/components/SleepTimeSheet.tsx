@@ -2,8 +2,12 @@
  * [features/onboarding/components/SleepTimeSheet.tsx] 수면 시간 팝업 (디자인 시트 v3 · 수면 시간 변경 / 수면 시간 설정)
  * - 메인 홈의 '시간 변경' · 설정의 '수면 시간 설정' 모두 같은 창 (weekdays 를 넘기면) → 위에 적용 요일 + 취침 · 기상 휠
  *   (weekdays 를 안 넘기면 예전처럼 '수면 시간 변경' 휠만)
- *   · 요일은 글자만. 고른 요일들은 반투명 남색 띠로 묶어서 표시 (다시 누르면 해제, 최소 1개)
- *   · 누른 채로 옆으로 끌면 지나간 요일들이 한 번에 골라짐
+ *   · 요일은 글자만. 시간이 같은 요일끼리 반투명 띠로 묶어서 표시 (월~금 · 토~일처럼 묶음 여러 개)
+ *     지금 고른(바꾸는 중인) 묶음은 진한 띠, 나머지는 옅은 띠
+ *   · 한 번 누르면 그 요일 하나만 새로 골라짐 → 월~일을 하나씩 따로 설정할 수도 있음
+ *   · 누른 채로 옆으로 끌면 지나간 요일들이 새로 골라짐 → 시간을 바꾸면 그 요일들만 바뀜
+ *     (예: 월~화 끌기 → 시간 → 수 누르기 → 시간 → 목~금 끌기 → 시간 → 토~일 끌기 → 시간 = 네 묶음)
+ *     이미 정한 묶음은 시간이 다르면 옅은 띠로 따로 남음 (붙어 있어도 시간이 같으면 한 묶음)
  * - 키보드가 올라오거나 화면이 낮으면 휠 위아래 값을 숨기고 간격을 줄여 창 전체가 보이게 (실시간)
  *   그래도 모자라면 창 안에서 위아래로 스크롤
  *   · 고른 요일들의 시간을 한 번에 바꿈 (마지막으로 누른 요일의 시간을 휠에 보여줌)
@@ -30,16 +34,23 @@ type Props = {
 
 const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일']
 
-/** 고른 요일들을 붙어 있는 묶음으로 (예: [0,1,2,3,5] → [[0,3],[5,5]]). 묶음마다 띠 하나 */
-function selectedRuns(selected: number[]) {
-  const sorted = [...selected].sort((a, b) => a - b)
-  const runs: [number, number][] = []
-  for (const day of sorted) {
-    const last = runs[runs.length - 1]
-    if (last && day === last[1] + 1) last[1] = day
-    else runs.push([day, day])
-  }
-  return runs
+type DayTime = { bed: string; wake: string }
+type DayGroup = { from: number; to: number; on: boolean }
+
+/**
+ * 요일 묶음: 붙어 있고 · 취침 · 기상 시간이 같고 · 고른 상태도 같은 요일끼리 띠 하나
+ * - 예: 월~금 23:30/07:00, 토~일 01:00/09:00 → [월~금] [토~일] 두 묶음
+ * - 지금 고른(바꾸는 중인) 묶음은 진한 띠, 나머지 묶음은 옅은 띠
+ */
+function dayGroups(days: DayTime[], selected: number[]) {
+  const groups: DayGroup[] = []
+  const keyOf = (i: number) => `${selected.includes(i)}|${days[i].bed}|${days[i].wake}`
+  days.forEach((_, i) => {
+    const last = groups[groups.length - 1]
+    if (last && keyOf(last.to) === keyOf(i)) last.to = i
+    else groups.push({ from: i, to: i, on: selected.includes(i) })
+  })
+  return groups
 }
 
 /**
@@ -139,9 +150,10 @@ export default function SleepTimeSheet({ bed, wake, weekdays, bedDays, selectedD
   return (
     <BottomSheet label={title} title={title} onClose={onClose} className={styles.fitSheet}>
       <div className={`${styles.sheetBody} ${days ? styles.compactWheels : ''} ${compact ? styles.keyboardCompact : ''}`}>
-        {/* 1. 적용 요일: 동그라미 테두리 없이, 고른(같은 시간으로 바꿀) 요일들을 반투명 띠로 묶어서 보여줌
-              · 한 번 누르면 그 요일만 넣고 빼기 (최소 1개)
-              · 누른 채로 옆으로 끌면 지나간 요일들이 한 번에 골라짐 (예: 월 → 목 = 월~목) */}
+        {/* 1. 적용 요일: 동그라미 테두리 없이, 시간이 같은 요일끼리 반투명 띠로 묶음 (묶음 여러 개)
+              · 지금 고른 묶음 = 진한 띠 + 굵은 글자, 다른 묶음 = 옅은 띠
+              · 한 번 누르면 그 요일 하나만 새로 고름 (요일마다 따로 설정)
+              · 누른 채로 옆으로 끌면 지나간 요일들이 새로 골라짐 (예: 토 → 일 = 토~일) */}
         {days && (
           <div
             ref={weekdaysRef}
@@ -153,10 +165,10 @@ export default function SleepTimeSheet({ bed, wake, weekdays, bedDays, selectedD
             onPointerUp={endDayDrag}
             onPointerCancel={() => (dayDrag.current = null)}
           >
-            {selectedRuns(selected).map(([from, to]) => (
+            {dayGroups(days, selected).map(({ from, to, on }) => (
               <span
                 key={from}
-                className={styles.dayBand}
+                className={`${styles.dayBand} ${on ? styles.dayBandOn : ''}`}
                 aria-hidden="true"
                 style={{ left: `calc(100% / 7 * ${from} + (100% / 7 - 36px) / 2)`, width: `calc(100% / 7 * ${to - from} + 36px)` }}
               />
@@ -170,10 +182,9 @@ export default function SleepTimeSheet({ bed, wake, weekdays, bedDays, selectedD
                     justDragged.current = false
                     return
                   }
-                  const next = selected.includes(index) ? selected.filter(item => item !== index) : [...selected, index]
-                  if (next.length === 0) return
-                  setSelected(next)
-                  setReference(next.includes(index) ? index : next[0])
+                  // 한 번 누르면 그 요일 하나만 새로 고름 → 그 요일만 따로 시간 설정 (월~일 모두 개별 설정 가능)
+                  setSelected([index])
+                  setReference(index)
                 }}>
                 <span>{day}</span>
               </button>

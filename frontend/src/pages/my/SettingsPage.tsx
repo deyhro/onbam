@@ -20,6 +20,7 @@ import Toggle from '../../components/common/Toggle'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
 import BamtoriSheet from '../../features/onboarding/components/BamtoriSheet'
+import { TEST_STATE } from '../../features/onboarding/testMode'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import NicknameSheet from '../../features/settings/components/NicknameSheet'
 import { logout as logoutAccount } from '../../features/auth/api'
@@ -148,6 +149,20 @@ export default function SettingsPage() {
                 sub: '알람 끄기 → 수면 만족도 → 기상 루틴',
                 onClick: () => navigate(ROUTES.WAKE_ALARM),
               },
+              // 가입할 때 보는 약관 동의 화면 그대로 (테스트: 저장 없이 '동의하고 계속하기' → 설정)
+              {
+                kind: 'link' as const,
+                label: '약관 동의 화면',
+                sub: '필수 항목 체크 → 동의하면 설정으로',
+                onClick: () => navigate(ROUTES.CONSENT, { state: TEST_STATE }),
+              },
+              // 초기설정 1/4 → 2/4 → 3/4 → 4/4 순서대로 (테스트: 아무것도 저장하지 않고, 4/4 '시작하기' → 설정)
+              {
+                kind: 'link' as const,
+                label: '초기설정 화면',
+                sub: '1/4 밤토리 → 2/4 시간 → 3/4 닉네임 → 4/4 사용법 → 설정',
+                onClick: () => navigate(ROUTES.BAMTORI_SELECT, { state: TEST_STATE }),
+              },
             ],
           },
         ]
@@ -155,6 +170,8 @@ export default function SettingsPage() {
     {
       title: '앱·계정',
       rows: [
+        // 서비스 이용약관 전문 (약관 동의 화면의 세부 내용을 '보기 전용'으로)
+        { kind: 'link', label: '서비스 이용약관', onClick: () => navigate(`${ROUTES.CONSENT}?doc=terms`, { state: { readOnly: true } }) },
         { kind: 'link', label: '로그아웃', onClick: logout },
         { kind: 'link', label: '회원탈퇴', onClick: () => navigate(ROUTES.ACCOUNT_WITHDRAWAL, { state: { fromSettings: true } }) },
       ],

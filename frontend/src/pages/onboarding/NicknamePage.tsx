@@ -4,7 +4,7 @@
  * - 입력칸은 상자 없이 아래 선 하나. 2~10자, 한글/영문/숫자만 허용 (features/onboarding/nickname.ts)
  *   조건에 안 맞을 때만 빨간 안내 한 줄
  * - 아래: 1/4에서 고른 밤토리가 말풍선으로 인사
- * - '다음' → 사용법
+ * - '다음' → 사용법 (설정 '화면 테스트'로 열었으면 닉네임을 저장하지 않고 4/4 테스트 화면으로)
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -13,6 +13,7 @@ import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import { NICKNAME_MAX as MAX, validateNickname } from '../../features/onboarding/nickname'
+import { TEST_STATE, useScreenTest } from '../../features/onboarding/testMode'
 import { getBamtori } from '../../store/bamtori'
 import { getNickname, setNickname } from '../../store/nickname'
 import { syncNickname } from '../../features/settings/api'
@@ -23,6 +24,7 @@ export default function NicknamePage() {
   const [nick, setNick] = useState(getNickname)
   const { ok, hint, tone } = validateNickname(nick)
   const bamtori = BAMTORI_BY_ID[getBamtori()] // 1/4 에서 고른 밤토리
+  const test = useScreenTest() // 설정 '화면 테스트'로 열었는지
 
   return (
     <main className={`screen ${styles.page}`}>
@@ -62,6 +64,11 @@ export default function NicknamePage() {
 
       <div className={styles.bottom}>
         <PrimaryButton disabled={!ok} onClick={() => {
+            // 설정 '화면 테스트'면 닉네임을 바꾸지 않고 다음 테스트 화면으로
+            if (test) {
+              navigate(ROUTES.GUIDE, { replace: true, state: TEST_STATE })
+              return
+            }
             setNickname(nick)
             void syncNickname(nick) // PATCH /api/users/{userId} (서버에 아직 없으면 기기에만 저장)
             navigate(ROUTES.GUIDE)

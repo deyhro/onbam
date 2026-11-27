@@ -19,7 +19,7 @@ import { formatClockKo } from '../../../store/sleepPlan'
 import { readDailySleepScore, toDateKey } from '../../../store/sleepScore'
 import { conversationChange } from '../emotionRecovery'
 import type { ConversationDetails, ReportDay } from '../reportDay'
-import { readDayRoutines } from '../reportRoutines'
+import { readDayRoutines, type ReportRoutineItem } from '../reportRoutines'
 import EmotionRadarChart from './EmotionRadarChart'
 import EmotionRecoveryChart from './EmotionRecoveryChart'
 import styles from './DailyReportPanel.module.css'
@@ -43,9 +43,8 @@ function ChevronIcon({ up }: { up: boolean }) {
 }
 
 /** 실천한 루틴 한 줄 (취침 또는 기상). 꺾쇠를 누르면 세부 루틴 */
-function RoutineRow({ kind, date }: { kind: RoutineKind; date: Date }) {
+function RoutineRow({ kind, items }: { kind: RoutineKind; items: ReportRoutineItem[] }) {
   const [open, setOpen] = useState(false)
-  const items = readDayRoutines(kind, date)
   const done = items.filter((item) => item.done).length
   if (items.length === 0) return null
   return (
@@ -119,17 +118,22 @@ export default function DailyReportPanel({ day, isToday }: Props) {
   const myBamtori = BAMTORI_BY_ID[useBamtori()]
   const heading = `${date.getMonth() + 1}월 ${date.getDate()}일 ${WEEKDAYS[date.getDay()]}요일`
   const { error } = readDailySleepScore(toDateKey(date))
-  const routines = [...readDayRoutines('bed', date), ...readDayRoutines('wake', date)]
+  // 그날 루틴: 기록에 있으면 그 값(10월 예시), 없으면 이 기기에 저장된 루틴 기록
+  const routineItems = (kind: RoutineKind) => day.routines?.[kind] ?? readDayRoutines(kind, date)
+  const bedItems = routineItems('bed')
+  const wakeItems = routineItems('wake')
+  const routines = [...bedItems, ...wakeItems]
   const hasRoutines = routines.length > 0 // 고른 루틴이 있음 → '실천한 루틴' 줄을 보여줌
   const didRoutine = routines.some((item) => item.done) // 그날 실천한 루틴이 하나라도 있음 → 기록이 있는 날
   const hasConversation = day.emotion !== null || conversations.length > 0
 
-  // 고른 대화 (그 날짜에서 누른 순번). 처음이거나 다른 날짜로 바뀌면 마지막 대화
+  // 펼친 대화 (그 날짜에서 누른 순번, -1 = 모두 접힘). 처음이거나 다른 날짜로 바뀌면 마지막 대화가 펼쳐짐
+  // 펼친 대화의 제목을 다시 누르면 접힘, 다른 대화를 누르면 그 대화가 펼쳐짐
   const dateKey = toDateKey(date)
   const [picked, setPicked] = useState<{ dateKey: string; index: number } | null>(null)
   const selected = picked?.dateKey === dateKey ? picked.index : conversations.length - 1
-  const setSelected = (index: number) => setPicked({ dateKey, index })
-  const current = conversations[Math.min(selected, conversations.length - 1)]
+  const setSelected = (index: number) => setPicked({ dateKey, index: index === selected ? -1 : index })
+  const current = selected >= 0 ? conversations[Math.min(selected, conversations.length - 1)] : undefined
 
   return (
     // aria-live: 다른 날짜를 누르면 바뀐 내용을 화면 낭독기가 알려 줌
@@ -165,8 +169,8 @@ export default function DailyReportPanel({ day, isToday }: Props) {
             {hasRoutines ? (
               <div className={styles.routineList}>
                 {/* key: 날짜가 바뀌면 펼침 상태를 처음(접힘)으로 */}
-                <RoutineRow key={`bed-${dateKey}`} kind="bed" date={date} />
-                <RoutineRow key={`wake-${dateKey}`} kind="wake" date={date} />
+                <RoutineRow key={`bed-${dateKey}`} kind="bed" items={bedItems} />
+                <RoutineRow key={`wake-${dateKey}`} kind="wake" items={wakeItems} />
               </div>
             ) : <p className={styles.none}>고른 루틴이 없어요.</p>}
           </div>

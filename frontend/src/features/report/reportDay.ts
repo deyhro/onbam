@@ -8,6 +8,8 @@ import type { BamtoriId } from '../../constants/bamtori'
 import type { EmotionId } from '../../constants/emotions'
 import { dayChange } from './emotionRecovery'
 import type { ReportEmotionId } from './reportEmotions'
+import type { RoutineKind } from '../../constants/routines'
+import type { ReportRoutineItem } from './reportRoutines'
 
 /** 대화가 끝난 뒤 감정 분석 모델이 매긴 긍정/부정 (예전 서버 값) */
 export type Sentiment = 'positive' | 'negative'
@@ -49,6 +51,8 @@ export type ReportRecord = {
   conversations?: ConversationDetails[]
   /** 서버가 계산해서 준 하루 변화 (없으면 대화 값으로 계산) */
   change?: EmotionChange
+  /** 그날 실천한 루틴 (예시 기록용. 없으면 이 기기에 저장된 루틴 기록을 씀) */
+  routines?: Record<RoutineKind, ReportRoutineItem[]>
 }
 
 export type ReportDay = {
@@ -61,6 +65,8 @@ export type ReportDay = {
   conversations: ConversationDetails[]
   /** 하루 변화 (달력 점: 심화 · 유지 · 완화). 없으면 그날은 달력에서 고를 수 없음 */
   change?: EmotionChange
+  /** 그날 실천한 루틴 (기록에 있으면 그 값, 없으면 화면이 기기 저장값을 읽음) */
+  routines?: Record<RoutineKind, ReportRoutineItem[]>
 }
 
 /** 그날의 실제 기록(actual)으로 리포트 하루치를 만듦. 기록이 없으면 빈 하루 */
@@ -72,6 +78,7 @@ export function resolveReportDay(date: Date, actual?: ReportRecord): ReportDay {
     conversation: conversations[conversations.length - 1],
     conversations,
     change: actual?.change ?? dayChange(conversations),
+    routines: actual?.routines,
     score: actual?.score ?? null,
   }
 }

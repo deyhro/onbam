@@ -28,7 +28,8 @@
 }
 
 /* ---------- 수면 시간 ---------- */
-/* 요일: 글자만. 고른 요일들은 반투명 남색 띠(.dayBand)로 묶고 굵은 글자, 안 고른 요일은 흐린 글자
+/* 요일: 글자만. 시간이 같은 요일끼리 반투명 남색 띠(.dayBand)로 묶음 (묶음 여러 개)
+ * 고른 묶음은 진한 띠(.dayBandOn) + 굵은 글자, 다른 묶음은 옅은 띠 + 흐린 글자
  * 가로로 끌어서 여러 요일을 고르므로 가로 터치는 앱이 받고(세로 스크롤은 그대로) */
 .weekdays {
   position: relative;
@@ -44,9 +45,14 @@
   top: 4px;
   height: 36px;
   border-radius: 18px;
-  background: rgba(48, 59, 96, 0.1);
+  background: rgba(48, 59, 96, 0.05); /* 다른 묶음 (지금 바꾸지 않는 요일들) */
   pointer-events: none;
-  transition: left 0.15s ease, width 0.15s ease;
+  transition: left 0.15s ease, width 0.15s ease, background-color 0.15s ease;
+}
+
+/* 지금 고른 묶음 (시간을 바꾸는 요일들) */
+.dayBandOn {
+  background: rgba(48, 59, 96, 0.12);
 }
 
 .day {

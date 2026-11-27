@@ -5,12 +5,14 @@
  * - 취침 준비 알림(취침 루틴 습관) / 기상 알람(리포트 안내) 기능 소개와 하루 예시 일정
  *   시각은 앞 화면에서 고른 취침 · 기상 시간으로 (알림 = 취침 30분 전)
  * - '시작하기' → 메인 홈. 지금 시각이 취침 쪽이면 밤 화면, 기상 쪽이면 아침 화면 (HomePage 가 판단)
+ *   설정 '화면 테스트'로 열었으면 저장하지 않고 설정으로 돌아감
  */
 import { useNavigate } from 'react-router-dom'
 import { AlarmIcon, BellIcon } from '../../components/common/icons'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
+import { useScreenTest } from '../../features/onboarding/testMode'
 import styles from './Onboarding.module.css'
 import { useNickname } from '../../store/nickname'
 import { formatClockKo, useSleepPlan } from '../../store/sleepPlan'
@@ -43,6 +45,7 @@ function clockBefore(clock: string, minutes: number) {
 export default function GuidePage() {
   const navigate = useNavigate()
   const nickname = useNickname()
+  const test = useScreenTest() // 설정 '화면 테스트'로 열었는지
   // 앞 화면(설문 2/4)에서 고른 취침 · 기상 시간 (store/sleepPlan). 알림 시각은 취침 30분 전
   const plan = useSleepPlan()
   const alertTime = formatClockKo(clockBefore(plan.bed, 30))
@@ -106,6 +109,11 @@ ${nickname}님의 수면을 챙겨요`} />
         <p className={styles.guideNotice}>알림을 받으려면 다음 화면에서 알림을 허용해 주세요.</p>
         <PrimaryButton
           onClick={() => {
+            // 설정 '화면 테스트'면 저장하지 않고 설정으로 돌아감 (테스트는 여기서 끝)
+            if (test) {
+              navigate(-1)
+              return
+            }
             void saveOnboardingSettings()
             // 메인 홈은 지금 시각과 저장한 취침 · 기상 시간을 보고 아침 / 밤 화면을 고름 (features/sleep/skyMode)
             navigate(ROUTES.HOME)
