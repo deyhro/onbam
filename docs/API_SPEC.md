@@ -695,13 +695,25 @@ Authorization: Bearer {accessToken}
 | days[].date | string | 날짜 `YYYY-MM-DD` |
 | days[].score | number \| null | 수면 만족도 0 ~ 100. 그날 수면 기록이 여러 건이면 **마지막 기록**(기록 번호가 가장 큰 것)의 값. 없으면 null |
 | days[].recoveryAmount | number \| null | 회복 정도 0 ~ 100. 그날 대화가 여러 번이면 **마지막 대화**(가장 늦게 시작한 종료된 대화)의 값. 대화가 없거나 AI 값이 없으면 null |
+| days[].change | string \| null | 달력 점 색 = 그날 **마지막 대화**의 감정 변화. `worse`(심화) / `same`(유지) / `better`(완화). 대화가 없거나 그 대화에 감정 분석이 없으면 null (2026-11-30 추가) |
+
+**감정 변화(`change`) 계산** (프론트 `features/report/emotionRecovery.ts`와 같은 규칙)
+
+1. 그날 마지막 대화의 **첫 감정 분석**(대화 시작)과 **마지막 감정 분석**(대화 끝)을 쓴다. (9-2의 `start` · `end`와 같은 감정)
+2. 각각 감정 점수 6개(0 ~ 100) 중 **가장 큰 값**을 그 순간의 세기로 본다.
+3. 회복 구간 **40 ~ 60**까지의 거리를 구한다. 60보다 크면 (값 − 60), 40보다 작으면 (40 − 값), 구간 안이면 0.
+4. (끝 거리 − 시작 거리)가 **−5보다 작으면 `better`**, **5보다 크면 `worse`**, 그 사이(−5 ~ 5)면 **`same`**.
+   - 예) 시작 불안 82 (거리 22) → 끝 기쁨 55 (거리 0): 0 − 22 = −22 → `better`
+- 마지막 대화에 감정 분석이 없으면 앞 대화로 대신하지 않고 null이다.
+- 앱 달력은 `change`가 있는 날만 누를 수 있다. (null이면 그날 일별 리포트를 열 수 없음)
 
 ```json
 {
   "month": "2026-11",
   "days": [
-    { "date": "2026-11-23", "score": 80, "recoveryAmount": 75 },
-    { "date": "2026-11-25", "score": null, "recoveryAmount": 60 }
+    { "date": "2026-11-23", "score": 80, "recoveryAmount": 75, "change": "worse" },
+    { "date": "2026-11-25", "score": null, "recoveryAmount": 60, "change": "better" },
+    { "date": "2026-11-27", "score": 44, "recoveryAmount": null, "change": null }
   ]
 }
 ```
