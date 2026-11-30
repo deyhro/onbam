@@ -62,18 +62,22 @@ public class RoutineController {
         return ResponseEntity.noContent().build();           // 204 : 성공, 돌려줄 내용 없음
     }
 
-    // 4. 고른 루틴·순서 저장 : PUT /api/users/1002/routines/selection?kind=bed   body { "routineIds": [3, 21, 7] }
+        // 4. 고른 루틴·순서 저장 : PUT /api/users/1002/routines/selection?kind=bed&date=2026-11-27   body { "routineIds": [3, 21, 7] }
     // PUT : 목록을 통째로 바꿀 때 쓰는 방식
-    // 응답은 목록 조회와 같은 모양 (오늘 날짜 기준 완료 여부 포함)
+    // 응답은 목록 조회와 같은 모양 (date 기준 완료 여부 포함)
+    // [11/27 추가] date : 앱이 계산한 '루틴 하루' (선택). 그날 기록(routine_daily_log)을 이 날짜로 맞춤
+    //   required = false : 안 보내도 됨 → 안 보내면 서버 오늘 날짜 (프론트가 아직 안 보내도 지금처럼 동작)
     @PutMapping("/selection")
     public ResponseEntity<List<RoutineResponseDto>> saveSelection(
             @AuthenticationPrincipal Long loginUserId,
             @PathVariable Long userId,
             @RequestParam String kind,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @Valid @RequestBody RoutineSelectionRequestDto request) {
         checkOwner(loginUserId, userId);
+        LocalDate routineDate = (date != null) ? date : LocalDate.now(); // 안 보냈으면 서버 오늘 날짜
         return ResponseEntity.ok(
-                routineService.saveSelection(userId, kind, request.getRoutineIds(), LocalDate.now()));
+                routineService.saveSelection(userId, kind, request.getRoutineIds(), routineDate));
     }
 
     // 5. 완료 표시·취소 : PUT /api/users/1002/routines/3/completions/2026-11-25   body { "done": true }

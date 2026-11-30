@@ -4,10 +4,12 @@ import com.onbam.backend.routine.dto.RoutineCreateRequestDto;
 import com.onbam.backend.routine.dto.RoutineResponseDto;
 import com.onbam.backend.routine.entity.ChooseRoutineListEntity;
 import com.onbam.backend.routine.entity.RoutineCompletionEntity;
+import com.onbam.backend.routine.entity.RoutineDailyLogEntity;
 import com.onbam.backend.routine.entity.RoutineListEntity;
 import com.onbam.backend.routine.entity.RoutineUserId;
 import com.onbam.backend.routine.repository.ChooseRoutineListRepository;
 import com.onbam.backend.routine.repository.RoutineCompletionRepository;
+import com.onbam.backend.routine.repository.RoutineDailyLogRepository;
 import com.onbam.backend.routine.repository.RoutineListRepository;
 import com.onbam.backend.user.entity.UserEntity;
 import com.onbam.backend.user.repository.UserRepository;
@@ -30,6 +32,8 @@ import java.util.Set;
 // - 프론트는 bed / wake, DB는 NIGHT / MORNING 이라서 이 클래스에서 서로 바꿔 줌
 // - 추천 루틴 : routine_list 1~20번 (user_id = NULL, routine_add = 'N')
 // - 직접 추가 루틴 : routine_add = 'Y', user_id = 만든 회원, 번호는 DB 자동 번호(21번부터)
+// - [11/27 추가] 날짜별 루틴 기록 : routine_daily_log 에 그날 고른 루틴 목록 + 실천 여부를 남김
+//   (고른 루틴 저장 · 완료 표시를 할 때 함께 저장, 일별 리포트에서 지난 날짜 루틴을 보여 줄 때 사용)
 @Service
 @RequiredArgsConstructor // final 필드를 자동으로 주입받는 생성자 생성
 public class RoutineService {
@@ -38,6 +42,7 @@ public class RoutineService {
     private final RoutineListRepository routineListRepository;
     private final ChooseRoutineListRepository chooseRoutineListRepository;
     private final RoutineCompletionRepository routineCompletionRepository;
+    private final RoutineDailyLogRepository routineDailyLogRepository; // [11/27 추가] 날짜별 루틴 기록
 
     // ===== 1. 루틴 목록 조회 =====
     // 추천 루틴 + 내가 추가한 루틴을 한 번에 돌려줌 (고른 순서, 오늘 완료 여부 포함)
@@ -137,13 +142,17 @@ public class RoutineService {
 
         // ★ 고른 목록(choose_routine_list)과 완료 기록(routine_completion)은
         //   DB의 ON DELETE CASCADE 규칙으로 같이 지워짐 → 따로 지우지 않아도 됨
+        // ★ [11/27 추가] 날짜별 기록(routine_daily_log)은 지워지지 않고 routine_no 만 NULL 이 됨
+        //   (DB의 ON DELETE SET NULL 규칙) → 지난 날짜 리포트에는 복사해 둔 이름 · 이모지로 계속 보임
         routineListRepository.delete(routine);
     }
 
     // ===== 4. 고른 루틴과 순서 저장 =====
     // 그 종류(bed / wake)의 고른 목록을 routineIds 순서대로 통째로 바꿈
+    // [11/27 변경] 날짜 이름 today → date : 이제 앱이 보낸 '루틴 하루'가 들어올 수 있음 (안 보내면 서버 오늘 날짜)
+    //             그날 기록(routine_daily_log)도 새 목록에 맞춤
     @Transactional
-    public List<RoutineResponseDto> saveSelection(Long userId, String kind, List<Long> routineIds, LocalDate today) {
+    public List<RoutineResponseDto> saveSelection(Long userId, String kind, List<Long> routineIds, LocalDate date) {
         String routineType = toRoutineType(kind);
 
         // 같은 번호가 두 번 들어오면 400 (예: [3, 3])
@@ -193,15 +202,19 @@ public class RoutineService {
         // 새 목록에 없는(빠진) 루틴은 고른 목록에서 삭제 (DELETE)
         chooseRoutineListRepository.deleteAll(chosenByNo.values());
 
+        // [11/27 추가] 그날 기록(routine_daily_log)도 새 목록에 맞춤
+        syncDailyLog(user, userId, routineType, date, routineIds, routineByNo);
+
         // 바뀐 결과를 목록 조회와 같은 모양으로 돌려줌
         //   flush() : 위에서 바꾼 내용을 DB에 먼저 반영한 뒤 다시 조회하기 위해
         chooseRoutineListRepository.flush();
-        return getList(userId, kind, today);
+        return getList(userId, kind, date);
     }
 
     // ===== 5. 완료 표시·취소 =====
     // done = true  → completed_date = date (기록이 없으면 새로 만듦)
     // done = false → completed_date = NULL
+    // [11/27 추가] 그날 기록(routine_daily_log)에도 실천 여부를 저장
     @Transactional
     public void setDone(Long userId, Long routineId, LocalDate date, boolean done) {
         // 회원 줄을 맨 먼저 잠금 → 완료 버튼을 연타해도 차례대로 실행되어 중복 INSERT(500)가 안 생김
@@ -234,6 +247,114 @@ public class RoutineService {
             routineCompletionRepository.save(new RoutineCompletionEntity(user, routine, date));
         }
         // 기록이 없는데 취소(false) → 할 일 없음
+
+        // [11/27 추가] 그날 기록(routine_daily_log)에도 실천 여부 저장
+        markDailyLog(user, userId, routine, date, done);
+    }
+
+    // ===== [11/27 추가] 날짜별 루틴 기록 (routine_daily_log) =====
+
+    // 공통 : 그날 기록 가져오기 → 아직 없으면 "지금 고른 목록"으로 새로 만듦 (모두 미실천 N)
+    //   그날 처음 완료 표시를 할 때 그날 고른 루틴 목록을 복사해 두는 역할
+    //   (지난 날짜에 처음 완료 표시를 해도 "지금" 고른 목록으로 만들어짐 : 서버는 그날 목록을 알 수 없음)
+    private List<RoutineDailyLogEntity> findOrCreateDailyLog(UserEntity user, Long userId,
+                                                             String routineType, LocalDate date) {
+        List<RoutineDailyLogEntity> dailyLogs = routineDailyLogRepository
+                .findByUser_UserIdAndRoutineDateAndRoutineTypeOrderByRoutineOrder(userId, date, routineType);
+        if (!dailyLogs.isEmpty()) {
+            return dailyLogs; // 이미 그날 기록이 있음
+        }
+
+        // 지금 고른 목록을 순서대로 복사 (이름 · 이모지 · 종류는 Entity 생성자가 복사)
+        List<RoutineDailyLogEntity> created = new ArrayList<>();
+        for (ChooseRoutineListEntity chosen :
+                chooseRoutineListRepository.findByUser_UserIdAndRoutine_RoutineTypeOrderByRoutineOrder(userId, routineType)) {
+            created.add(new RoutineDailyLogEntity(user, date, chosen.getRoutine(), chosen.getRoutineOrder()));
+        }
+        return routineDailyLogRepository.saveAll(created); // 여러 줄 한 번에 저장 (INSERT)
+    }
+
+    // 완료 표시 · 취소를 그날 기록에 반영
+    private void markDailyLog(UserEntity user, Long userId, RoutineListEntity routine,
+                              LocalDate date, boolean done) {
+        List<RoutineDailyLogEntity> dailyLogs = findOrCreateDailyLog(user, userId, routine.getRoutineType(), date);
+
+        // 그날 기록에서 이 루틴의 줄을 찾아 실천 여부만 바꿈 (변경 감지로 UPDATE)
+        //   getRoutine() 이 null 인 줄 = 이미 지워진 루틴 → 비교하지 않고 건너뜀
+        for (RoutineDailyLogEntity dailyLog : dailyLogs) {
+            if (dailyLog.getRoutine() != null
+                    && routine.getRoutineNo().equals(dailyLog.getRoutine().getRoutineNo())) {
+                if (done) {
+                    dailyLog.complete();
+                } else {
+                    dailyLog.cancel();
+                }
+                return;
+            }
+        }
+
+        // 그날 기록에 없는 루틴을 완료 표시한 경우 (예: 그날 기록을 만든 뒤에 새로 추가한 루틴)
+        //   → 그날 기록 맨 뒤에 실천(Y)으로 추가
+        if (done) {
+            int lastOrder = 0;
+            for (RoutineDailyLogEntity dailyLog : dailyLogs) {
+                lastOrder = Math.max(lastOrder, dailyLog.getRoutineOrder());
+            }
+            RoutineDailyLogEntity added = new RoutineDailyLogEntity(user, date, routine, (short) (lastOrder + 1));
+            added.complete();
+            routineDailyLogRepository.save(added);
+        }
+        // 그날 기록에 없는데 취소(false) → 할 일 없음
+    }
+
+    // 고른 루틴을 저장할 때 그날 기록도 새 목록에 맞춤
+    //   - 새 목록에 있는 루틴 : 그날 기록에 이미 있으면 순서만 바꾸고, 없으면 새 줄 추가 (미실천 N)
+    //   - 새 목록에서 빠진 루틴 : 그날 실천했으면 남기고(새 목록 뒤로), 실천 안 했으면 지움
+    //     (루틴을 지워서 routine 이 NULL 이 된 줄도 같은 규칙)
+    //   그날 기록이 아직 없으면 → 새 목록이 그대로 그날 기록이 됨
+    private void syncDailyLog(UserEntity user, Long userId, String routineType, LocalDate date,
+                              List<Long> routineIds, Map<Long, RoutineListEntity> routineByNo) {
+        List<RoutineDailyLogEntity> dailyLogs = routineDailyLogRepository
+                .findByUser_UserIdAndRoutineDateAndRoutineTypeOrderByRoutineOrder(userId, date, routineType);
+
+        // 그날 기록 (루틴 번호 → 줄). 루틴이 지워진 줄(routine = NULL)은 번호가 없어서 leftovers 에 바로 넣음
+        Map<Long, RoutineDailyLogEntity> logByNo = new HashMap<>();
+        List<RoutineDailyLogEntity> leftovers = new ArrayList<>();
+        for (RoutineDailyLogEntity dailyLog : dailyLogs) {
+            if (dailyLog.getRoutine() != null) {
+                logByNo.put(dailyLog.getRoutine().getRoutineNo(), dailyLog);
+            } else {
+                leftovers.add(dailyLog);
+            }
+        }
+
+        // 새 목록 순서대로 1, 2, 3 ...
+        for (int i = 0; i < routineIds.size(); i++) {
+            Long no = routineIds.get(i);
+            short order = (short) (i + 1);
+            RoutineDailyLogEntity dailyLog = logByNo.remove(no); // 꺼내면서 목록에서 지움
+            if (dailyLog != null) {
+                dailyLog.changeOrder(order); // 이미 있는 줄 → 순서만 바꿈 (UPDATE)
+            } else {
+                routineDailyLogRepository.save(new RoutineDailyLogEntity(user, date, routineByNo.get(no), order)); // INSERT
+            }
+        }
+
+        // 새 목록에서 빠진 줄 : 원래 순서대로 보면서
+        //   실천(Y) → 새 목록 뒤에 이어서 남김 / 미실천(N) → 지움
+        leftovers.addAll(logByNo.values());
+        leftovers.sort(Comparator.comparingInt(RoutineDailyLogEntity::getRoutineOrder));
+        int nextOrder = routineIds.size();
+        List<RoutineDailyLogEntity> removed = new ArrayList<>();
+        for (RoutineDailyLogEntity dailyLog : leftovers) {
+            if (dailyLog.isDone()) {
+                nextOrder++;
+                dailyLog.changeOrder((short) nextOrder);
+            } else {
+                removed.add(dailyLog);
+            }
+        }
+        routineDailyLogRepository.deleteAll(removed); // DELETE
     }
 
     // 공통 : 프론트 값(bed / wake) → DB 값(NIGHT / MORNING), 그 외 값이면 400
