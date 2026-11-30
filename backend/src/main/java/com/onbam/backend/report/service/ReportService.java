@@ -144,6 +144,7 @@ public class ReportService {
 
             conversations.add(new DailyConversationDto(
                     session.getCharacterType(),            // bamtori
+                    session.getStartedAt(),                // startedAt [11/30 추가] 대화 시작 시각 (날짜 + 24시 기준)
                     toEmotionName(first),                  // start
                     toEmotionName(last),                   // end
                     toScores(first),                       // startScores
