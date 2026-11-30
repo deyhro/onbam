@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,6 +45,13 @@ public class ReportService {
     //   예) 11/23 리포트 = 11/23 12:00 ~ 11/24 11:59 에 "시작한" 대화
     //   → 11/24 새벽 1:30 에 시작한 대화도 11/23 리포트에 들어감
     private static final LocalTime DAY_START = LocalTime.NOON;
+
+    // [11/30 추가] 감정 변화(달력 점) 계산 기준 : 프론트 features/report/emotionRecovery.ts 와 같은 값
+    //   회복 구간 40~60 = 잠들기에 도움이 되는 상태
+    //   대화 끝이 대화 시작보다 회복 구간에 5 넘게 가까워지면 완화, 5 넘게 멀어지면 심화, 그 사이면 유지
+    private static final int RECOVERY_MIN = 40;
+    private static final int RECOVERY_MAX = 60;
+    private static final int CHANGE_THRESHOLD = 5;
 
     // 감정 이름 : DB 한글 → 프론트 영어 (프론트 features/report/api.ts 주석과 같은 짝)
     //   LinkedHashMap : 넣은 순서를 기억하는 Map → 점수 6개도 이 순서로 나감
@@ -89,8 +97,28 @@ public class ReportService {
         //   → 조회 결과가 시작 시각 순서라, 같은 날짜를 덮어쓰면 마지막 대화 값이 남음
         //   (AI 값이 아직 안 온 대화면 null 이 남음)
         Map<LocalDate, Integer> recoveryByDate = new HashMap<>();
-        for (ChatSessionEntity session : findEndedSessions(userId, firstDay, lastDay)) {
-            recoveryByDate.put(reportDateOf(session.getStartedAt()), toInteger(session.getRecoveryScore()));
+        // [11/30 추가] 날짜별 "마지막으로 종료된 대화" (감정 변화 계산용, 같은 덮어쓰기 방식)
+        Map<LocalDate, ChatSessionEntity> lastSessionByDate = new HashMap<>();
+        List<ChatSessionEntity> sessions = findEndedSessions(userId, firstDay, lastDay);
+        for (ChatSessionEntity session : sessions) {
+            LocalDate date = reportDateOf(session.getStartedAt());
+            recoveryByDate.put(date, toInteger(session.getRecoveryScore()));
+            lastSessionByDate.put(date, session);
+        }
+
+        // [11/30 추가] ②-1 날짜별 감정 변화 (달력 점 : worse / same / better)
+        //   그날 마지막 대화의 첫 감정 → 마지막 감정으로 계산 (일별 리포트의 start / end 와 같은 감정)
+        //   마지막 대화에 감정 분석이 없으면 null (앞 대화로 대신하지 않음 = 프론트와 같은 규칙)
+        Map<LocalDate, String> changeByDate = new HashMap<>();
+        if (!sessions.isEmpty()) { // 대화가 없는 달은 감정 조회를 건너뜀
+            Map<Long, List<EmotionEntity>> emotionsByChat = findEmotionsByChat(new ArrayList<>(lastSessionByDate.values()));
+            for (Map.Entry<LocalDate, ChatSessionEntity> pair : lastSessionByDate.entrySet()) {
+                List<EmotionEntity> emotions = emotionsByChat.getOrDefault(pair.getValue().getChatId(), List.of());
+                if (emotions.isEmpty()) {
+                    continue; // 감정 분석이 없는 대화 → change 없음 (get 하면 null)
+                }
+                changeByDate.put(pair.getKey(), toChange(emotions.get(0), emotions.get(emotions.size() - 1)));
+            }
         }
 
         // ③ 두 목록에 나온 날짜를 합쳐서 날짜순으로 하루 한 칸씩 만들기
@@ -101,7 +129,7 @@ public class ReportService {
         List<MonthlyReportDayDto> days = new ArrayList<>();
         for (LocalDate date : dates) {
             // get : 값이 없으면 null (예: 만족도는 있는데 대화가 없는 날 → recoveryAmount = null)
-            days.add(new MonthlyReportDayDto(date, scoreByDate.get(date), recoveryByDate.get(date)));
+            days.add(new MonthlyReportDayDto(date, scoreByDate.get(date), recoveryByDate.get(date), changeByDate.get(date)));
         }
 
         // month.toString() → "2026-11"
@@ -264,6 +292,43 @@ public class ReportService {
             scores.put(pair.getValue(), (int) Math.round(value * 100));
         }
         return scores;
+    }
+
+    // ===== [11/30 추가] 공통 : 대화 한 번의 감정 변화 (첫 감정 → 마지막 감정) =====
+    // 프론트 features/report/emotionRecovery.ts 의 conversationChange 와 같은 계산
+    //   ① 감정 6개 점수(0~100) 중 가장 큰 값 = 그 순간 감정의 세기
+    //   ② 회복 구간(40~60)까지 거리 : 60 보다 크면 (값 - 60), 40 보다 작으면 (40 - 값), 구간 안이면 0
+    //   ③ (끝 거리 - 시작 거리) 가 -5 보다 작으면 완화, 5 보다 크면 심화, 그 사이(-5 ~ 5)면 유지
+    //   예) 시작 불안 82 (거리 22) → 끝 기쁨 55 (거리 0) : 0 - 22 = -22 → "better"(완화)
+    // 점수를 읽을 수 없으면 null
+    private String toChange(EmotionEntity first, EmotionEntity last) {
+        Integer startLevel = strongestLevel(first);
+        Integer endLevel = strongestLevel(last);
+        if (startLevel == null || endLevel == null) {
+            return null;
+        }
+        int diff = recoveryDistance(endLevel) - recoveryDistance(startLevel);
+        if (diff < -CHANGE_THRESHOLD) {
+            return "better";
+        }
+        if (diff > CHANGE_THRESHOLD) {
+            return "worse";
+        }
+        return "same";
+    }
+
+    // 감정 6개 점수(toScores 결과, 0~100) 중 가장 큰 값, 점수가 없으면 null
+    private Integer strongestLevel(EmotionEntity emotion) {
+        Map<String, Integer> scores = toScores(emotion);
+        if (scores == null || scores.isEmpty()) {
+            return null;
+        }
+        return Collections.max(scores.values()); // Collections.max : 목록에서 가장 큰 값
+    }
+
+    // 회복 구간(40~60)까지 거리 (구간 안이면 0)
+    private int recoveryDistance(int level) {
+        return Math.max(0, Math.max(level - RECOVERY_MAX, RECOVERY_MIN - level));
     }
 
     // ===== 공통 : Byte(DB TINYINT) → Integer (null 이면 null 그대로) =====
