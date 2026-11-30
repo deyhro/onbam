@@ -37,7 +37,8 @@ export type MonthlyReportResponse = {
 
 /**
  * 날짜별 리포트의 대화 한 번 (백엔드 DailyConversationDto 와 같은 모양)
- * - startedAt · startLevel · endLevel 은 백엔드 DTO 에 추가 필요 (없으면 화면이 감정 점수로 계산)
+ * - startedAt 은 백엔드가 보냄 (11/30 추가, 'YYYY-MM-DDTHH:MM:SS' 날짜 + 24시 기준)
+ * - startLevel · endLevel 은 백엔드 DTO 에 추가 필요 (없으면 화면이 감정 점수로 계산)
  */
 export type DailyConversationResponse = {
   bamtori: BamtoriId | null // 대화한 밤토리 (DANBAM, TANBAM, KKULBAM, BYEOLBAM)
@@ -88,10 +89,18 @@ const toClock = (value: unknown) => {
   return match ? `${match[1]}:${match[2]}` : undefined
 }
 
+/** 'YYYY-MM-DDTHH:MM:SS' → 'YYYY-MM-DD' (시각만 온 'HH:MM' 이면 undefined → 화면이 리포트 날짜를 씀) */
+const toDate = (value: unknown) => {
+  if (typeof value !== 'string') return undefined
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})T/)
+  return match ? match[1] : undefined
+}
+
 /** 대화 한 번을 화면용 값으로 (null 인 항목은 빼서 화면이 '없음'으로 그리게 함) */
 function toConversation(conversation: DailyConversationResponse): ConversationDetails {
   return {
-    startedAt: toClock(conversation.startedAt),
+    startedAt: toClock(conversation.startedAt), // 시각 'HH:MM'
+    startedDate: toDate(conversation.startedAt), // 실제 대화 날짜 'YYYY-MM-DD'
     bamtori: toBamtori(conversation.bamtori),
     start: toEmotion(conversation.start) ?? undefined,
     end: toEmotion(conversation.end) ?? undefined,

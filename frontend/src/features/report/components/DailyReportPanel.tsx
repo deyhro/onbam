@@ -15,7 +15,6 @@ import { useState } from 'react'
 import { BAMTORI_BY_ID } from '../../../constants/bamtori'
 import type { RoutineKind } from '../../../constants/routines'
 import { useBamtori } from '../../../store/bamtori'
-import { formatClockKo } from '../../../store/sleepPlan'
 import { readDailySleepScore, toDateKey } from '../../../store/sleepScore'
 import { conversationChange } from '../emotionRecovery'
 import type { ConversationDetails, ReportDay } from '../reportDay'
@@ -30,6 +29,18 @@ type Props = {
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+/**
+ * 대화 제목의 날짜 · 시각 (예: '11월 24일 01:30', 24시 기준 · 11/30 변경)
+ * - 날짜: 실제 대화한 날짜(startedDate). 없으면 리포트 날짜
+ *   (새벽 대화는 전날 리포트에 들어가서, 11/23 리포트에도 '11월 24일 01:30'으로 보임)
+ * - 시각: 서버가 준 'HH:MM' 그대로 (오전/오후로 바꾸지 않음)
+ */
+function conversationTitle(conversation: ConversationDetails, reportDate: Date) {
+  const [, month, day] = conversation.startedDate?.split('-').map(Number)
+    ?? [0, reportDate.getMonth() + 1, reportDate.getDate()]
+  return `${month}월 ${day}일${conversation.startedAt ? ` ${conversation.startedAt}` : ''}`
+}
 const ROUTINE_NAME: Record<RoutineKind, string> = { bed: '취침 루틴', wake: '기상 루틴' }
 
 const CHANGE_SHORT = { better: '회복 구간에 가까워짐', same: '회복 구간과 거리 비슷', worse: '회복 구간에서 멀어짐' } as const
@@ -197,7 +208,7 @@ export default function DailyReportPanel({ day, isToday }: Props) {
                         onClick={() => setSelected(index)}
                       >
                         <span className={styles.conversationTitle}>
-                          <b>{date.getMonth() + 1}월 {date.getDate()}일{conversation.startedAt ? ` ${formatClockKo(conversation.startedAt)}` : ''}</b>
+                          <b>{conversationTitle(conversation, date)}</b>
                           {sub && <small>{sub}</small>}
                         </span>
                         <ChevronIcon up={open} />

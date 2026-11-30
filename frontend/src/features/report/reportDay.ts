@@ -22,8 +22,14 @@ export type EmotionChange = 'worse' | 'same' | 'better'
 
 /** 대화 한 번의 기록 (하루에 여러 번 대화하면 여러 개) */
 export type ConversationDetails = {
-  /** 대화를 시작한 시각 'HH:MM' (일일 리포트 대화 제목) */
+  /** 대화를 시작한 시각 'HH:MM' 24시 기준 (일일 리포트 대화 제목) */
   startedAt?: string
+  /**
+   * 대화를 실제로 시작한 날짜 'YYYY-MM-DD' (서버 startedAt 의 날짜 부분, 11/30 추가)
+   * - 새벽 대화는 정오 규칙으로 전날 리포트에 들어가서, 리포트 날짜와 다를 수 있음 (예: 11/23 리포트의 11/24 01:30 대화)
+   * - 없으면(10월 예시 · 시각만 받은 경우) 화면이 리포트 날짜를 씀
+   */
+  startedDate?: string
   start?: EmotionId
   /** 대화를 마칠 때의 감정 */
   end?: EmotionId
