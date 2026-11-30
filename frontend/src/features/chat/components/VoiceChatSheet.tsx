@@ -8,11 +8,11 @@
  * - 뒤 배경 누르기 / 상단 터치 바를 끌어내리기 → onClose
  * - 음성 시트가 열려 있는 동안 VAD가 발화를 감지하고 AI 서버에서 STT를 수행
  */
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import BottomSheet from '../../../components/common/BottomSheet'
 import { KeyboardIcon, MicIcon, MicOffIcon, MoonIcon } from '../../../components/common/icons'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../../constants/bamtori'
-import { analyzeEmotion } from '../emotionApi'
+import type { SendChatMessage } from '../chatMessages'
 import { useVoiceRecognition, type VoiceStatus } from '../useVoiceRecognition'
 import styles from './VoiceChatSheet.module.css'
 
@@ -21,6 +21,7 @@ const statusText: Record<VoiceStatus, string> = {
   listening: '듣고 있어요. 편하게 말해 주세요',
   speaking: '말씀을 듣고 있어요',
   transcribing: '말씀을 글로 바꾸고 있어요',
+  responding: '밤토리가 답변을 준비하고 있어요',
   muted: '음소거 중이에요. 마이크를 누르면 다시 들어요',
   error: '마이크 또는 음성 인식에 문제가 생겼어요',
 }
@@ -32,25 +33,59 @@ type Props = {
   onSwitchToText?: () => void
   onSleepMode?: () => void
   onPickBamtori?: () => void
+  onSendMessage: SendChatMessage
 }
 
-export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchToText, onSleepMode, onPickBamtori }: Props) {
+export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchToText, onSleepMode, onPickBamtori, onSendMessage }: Props) {
   const bamtori = BAMTORI_BY_ID[bamtoriId]
   const [muted, setMuted] = useState(false)
   const [currentLine, setCurrentLine] = useState<{ speaker: 'bot' | 'user'; text: string } | null>(null)
   const [emotionResult, setEmotionResult] = useState('')
-  const transcriptId = useRef(0)
+  const replyFrame = useRef<number | null>(null)
+  useEffect(() => () => {
+    if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
+  }, [])
   const displayLine = currentLine ?? { speaker: 'bot', text: `${nickname}, 오늘 하루는 어땠어?\n천천히 이야기해 줘.` }
-  const onTranscript = useCallback((text: string) => {
-    const id = ++transcriptId.current
+  const onTranscript = useCallback(async (text: string) => {
+    if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
+    replyFrame.current = null
     setCurrentLine({ speaker: 'user', text })
     setEmotionResult('감정 분석 중…')
-    void analyzeEmotion(text).then((result) => {
-      if (transcriptId.current === id) setEmotionResult(`감정: ${result.emotions.join(', ')} · 각성도 ${result.arousal_score}/100`)
-    }).catch(() => {
-      if (transcriptId.current === id) setEmotionResult('감정 분석에 실패했습니다.')
-    })
-  }, [])
+    try {
+      let streamedReply = ''
+      let visibleCharacters = 0
+      let finalReply: string | null = null
+      const revealReply = () => {
+        const characters = Array.from(streamedReply)
+        visibleCharacters = Math.min(visibleCharacters + 2, characters.length)
+        setCurrentLine({ speaker: 'bot', text: characters.slice(0, visibleCharacters).join('') })
+        if (visibleCharacters < characters.length) {
+          replyFrame.current = requestAnimationFrame(revealReply)
+        } else {
+          replyFrame.current = null
+          if (finalReply !== null) setCurrentLine({ speaker: 'bot', text: finalReply })
+        }
+      }
+      const result = await onSendMessage(text, bamtoriId, (piece) => {
+        streamedReply += piece
+        if (replyFrame.current === null) replyFrame.current = requestAnimationFrame(revealReply)
+      }, 'VOICE')
+      finalReply = result.reply
+      if (!streamedReply) {
+        streamedReply = result.reply
+        replyFrame.current = requestAnimationFrame(revealReply)
+      } else if (replyFrame.current === null) {
+        setCurrentLine({ speaker: 'bot', text: result.reply })
+      }
+      const emotion = result.emotion_analysis
+      console.log('[온밤] 음성 감정분석 결과', { text, ...emotion })
+      console.log('[온밤] 챗봇 응답', result)
+      setEmotionResult(`감정: ${emotion.major_emotions.join(', ')} · 각성도 ${emotion.arousal_score}/100`)
+    } catch (error) {
+      console.error('[온밤] 음성 챗봇 요청 실패', { text, error })
+      setEmotionResult('챗봇 응답에 실패했습니다.')
+    }
+  }, [bamtoriId, onSendMessage])
   const { status, error, retry } = useVoiceRecognition(muted, onTranscript)
 
   return (

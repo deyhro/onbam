@@ -60,6 +60,10 @@ public class ChatMessageEntity {
     @Column(name = "input_type", nullable = false, length = 10)
     private String inputType;
 
+    /** 사용자 발화의 챗봇용 감정분석 결과. 종료 때 요약과 회복량을 계산하는 데 씁니다. */
+    @Column(name = "analysis_json", columnDefinition = "TEXT")
+    private String analysisJson;
+
     /** 메시지가 만들어진 시각. 저장할 때 자동으로 채워집니다 (아래 onCreate 참고). */
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -80,6 +84,10 @@ public class ChatMessageEntity {
         this.content = content;
         // 입력 방식을 안 알려주면 DB 기본값과 같은 TEXT 로 처리합니다.
         this.inputType = (inputType == null) ? "TEXT" : inputType;
+    }
+
+    public void setAnalysisJson(String analysisJson) {
+        this.analysisJson = analysisJson;
     }
 
     /**

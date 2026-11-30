@@ -53,10 +53,17 @@ public class ChatSessionEntity {
     @Column(name = "started_at", nullable = false)
     private LocalDateTime startedAt;
 
+    /** 마지막으로 접수한 사용자 발화 시각. AI 응답 성공 여부와 무관하게 갱신합니다. */
+    @Column(name = "last_user_at")
+    private LocalDateTime lastUserAt;
+
+    public void touchUser(LocalDateTime occurredAt) {
+        this.lastUserAt = occurredAt;
+    }
+
     /**
      * 대화 종료 시각.
-     * 주의: 실제 DB에서 NOT NULL 이라서, 저장할 때 반드시 값이 있어야 합니다.
-     *       (DB가 NULL 허용으로 바뀌면 nullable = false 를 지우세요.)
+     * 대화 중에는 NULL이고, 마지막 발화 후 33분이 지나면 채웁니다.
      */
     @Column(name = "ended_at")
     private LocalDateTime endedAt;
@@ -66,7 +73,7 @@ public class ChatSessionEntity {
      *  - USER_END : 사용자가 직접 끝냄
      *  - REST_MODE: 휴식 모드로 넘어가며 끝남
      *  - IDLE     : 오래 말이 없어서 끝남
-     * 주의: 이것도 실제 DB에서 NOT NULL 이라서 반드시 값이 있어야 합니다.
+     * 대화 중에는 NULL이고, 33분 무응답으로 끝나면 IDLE입니다.
      */
     @Column(name = "end_reason", length = 20)
     private String endReason;
@@ -81,7 +88,7 @@ public class ChatSessionEntity {
     private String summary;
 
     /**
-     * 회복 정도 (0 ~ 100 정수).
+     * 회복 정도 (-100 ~ 100 정수). 악화되면 음수입니다.
      * 대화 전 감정에서 대화 후 얼마나 회복됐는지를 AI 서버가 계산해 보내 주는 값을 그대로 저장합니다.
      * DB 자료형 TINYINT 와 짝이 되는 Java 자료형은 byte 입니다.
      * byte(소문자)가 아니라 Byte(대문자)를 쓴 이유 : 대화 중에는 값이 없어서 NULL 을 담아야 하기 때문
@@ -89,6 +96,27 @@ public class ChatSessionEntity {
      */
     @Column(name = "recovery_score")
     private Byte recoveryScore;
+
+    @Column(name = "start_stability_score")
+    private Byte startStabilityScore;
+
+    @Column(name = "end_stability_score")
+    private Byte endStabilityScore;
+
+    @Column(name = "recovery_status", length = 20)
+    private String recoveryStatus;
+
+    /** 마지막 발화 후 33분이 지나면 요약 결과와 종료 시각을 함께 기록합니다. */
+    public void finish(LocalDateTime endedAt, String summary, int startScore, int endScore,
+                       int recoveryAmount, String recoveryStatus) {
+        this.endedAt = endedAt;
+        this.endReason = "IDLE";
+        this.summary = summary;
+        this.startStabilityScore = (byte) startScore;
+        this.endStabilityScore = (byte) endScore;
+        this.recoveryScore = (byte) recoveryAmount;
+        this.recoveryStatus = recoveryStatus;
+    }
 
     /**
      * 객체를 만드는 "빌더" 입니다. 사용 예:

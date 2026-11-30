@@ -11,6 +11,10 @@ import java.util.List;
 // chat_sessions(대화방) 테이블 창구
 public interface ChatRepository extends JpaRepository<ChatSessionEntity, Long> {
 
+    List<ChatSessionEntity> findByUserIdAndEndedAtIsNullOrderByStartedAtDescChatIdDesc(Long userId);
+
+    List<ChatSessionEntity> findByEndedAtIsNullAndLastUserAtLessThanEqual(LocalDateTime cutoff);
+
     // ★ 추가 (리포트) : 이 회원의 "종료된" 대화 중, 시작 시각이 from 이상 ~ to 미만인 것
     //   @Query : 실행할 조회문(JPQL)을 직접 적음 (메서드 이름 규칙으로 쓰면 이름이 너무 길어져서)
     //   :userId, :from, :to 자리에 아래 @Param 값이 들어감

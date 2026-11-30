@@ -2,13 +2,13 @@ import type { MicVAD } from '@ricky0123/vad-web'
 import { useEffect, useRef, useState } from 'react'
 import { transcribeSpeech } from './sttApi'
 
-export type VoiceStatus = 'starting' | 'listening' | 'speaking' | 'transcribing' | 'muted' | 'error'
+export type VoiceStatus = 'starting' | 'listening' | 'speaking' | 'transcribing' | 'responding' | 'muted' | 'error'
 
-// MicVAD supplies mono 16 kHz audio. Require several audible frames so brief
-// background sounds and faint voices are not sent to STT.
+// MicVAD supplies mono 16 kHz audio. Reject brief background sounds while
+// allowing quieter speech from a laptop microphone to reach STT.
 const FRAME_SAMPLES = 320 // 20 ms
-const MIN_FRAME_RMS = 0.012
-const MIN_AUDIBLE_FRAMES = 8 // 160 ms
+const MIN_FRAME_RMS = 0.006
+const MIN_AUDIBLE_FRAMES = 6 // 120 ms
 
 function hasSufficientLevel(audio: Float32Array): boolean {
   let audibleFrames = 0
@@ -31,12 +31,12 @@ function requestMicrophone(): Promise<MediaStream> {
       channelCount: 1,
       echoCancellation: true,
       noiseSuppression: true,
-      autoGainControl: false,
+      autoGainControl: true,
     },
   })
 }
 
-export function useVoiceRecognition(muted: boolean, onTranscript: (text: string) => void) {
+export function useVoiceRecognition(muted: boolean, onTranscript: (text: string) => Promise<void>) {
   const [status, setStatus] = useState<VoiceStatus>(muted ? 'muted' : 'starting')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -59,7 +59,10 @@ export function useVoiceRecognition(muted: boolean, onTranscript: (text: string)
         if (!speaking) setStatus('transcribing')
         try {
           const text = await transcribeSpeech(audio, abort.signal)
-          if (active && text) onTranscript(text)
+          if (active && text) {
+            setStatus('responding')
+            await onTranscript(text)
+          }
         } catch (cause) {
           if (active) {
             setError(cause instanceof Error ? cause.message : '음성 인식에 실패했어요.')
@@ -82,11 +85,11 @@ export function useVoiceRecognition(muted: boolean, onTranscript: (text: string)
           onnxWASMBasePath: `${import.meta.env.BASE_URL}vad/`,
           getStream: requestMicrophone,
           resumeStream: requestMicrophone,
-          positiveSpeechThreshold: 0.7,
-          negativeSpeechThreshold: 0.55,
-          redemptionMs: 750,
-          preSpeechPadMs: 300,
-          minSpeechMs: 450,
+          positiveSpeechThreshold: 0.5,
+          negativeSpeechThreshold: 0.35,
+          redemptionMs: 1000,
+          preSpeechPadMs: 800,
+          minSpeechMs: 350,
           submitUserSpeechOnPause: false,
           onSpeechStart: () => {
             if (!active) return
