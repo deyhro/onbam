@@ -735,6 +735,7 @@ Authorization: Bearer {accessToken}
 | score | number \| null | 수면 만족도 0 ~ 100. 여러 건이면 마지막 기록의 값. 없으면 null |
 | conversations | array | 그날 종료된 대화 목록, **대화 시작 시각 순서**. 없으면 `[]` |
 | conversations[].bamtori | string | 그 대화의 밤토리 `DANBAM` / `TANBAM` / `KKULBAM` / `BYEOLBAM` |
+| conversations[].startedAt | string | 대화 시작 시각 `YYYY-MM-DDTHH:MM:SS` (**날짜 + 24시 기준**, 예: 오후 9시 12분 → `2026-11-23T21:12:00`). **실제 대화한 날짜**라서, 새벽 대화는 조회한 `date`의 다음 날이 나온다 (예: `date`가 11/23이어도 11/24 01:30 대화는 `2026-11-24T01:30:00`) (2026-11-30 추가) |
 | conversations[].start | string \| null | 대화 전 감정 = 그 대화의 **첫** 감정 분석 결과 (영어 이름) |
 | conversations[].end | string \| null | 대화 후 감정 = 그 대화의 **마지막** 감정 분석 결과 (영어 이름) |
 | conversations[].startScores | object \| null | 대화 전 감정 점수 6개 (0 ~ 100). 감정 분석이 없으면 null |
@@ -767,6 +768,7 @@ Authorization: Bearer {accessToken}
   "conversations": [
     {
       "bamtori": "DANBAM",
+      "startedAt": "2026-11-23T21:12:00",
       "start": "fear",
       "end": "sad",
       "startScores": { "happy": 3, "anger": 2, "sad": 5, "disgust": 3, "fear": 82, "surprise": 5 },
@@ -777,6 +779,7 @@ Authorization: Bearer {accessToken}
     },
     {
       "bamtori": "DANBAM",
+      "startedAt": "2026-11-24T01:30:00",
       "start": "sad",
       "end": "happy",
       "startScores": { "happy": 10, "anger": 3, "sad": 55, "disgust": 5, "fear": 22, "surprise": 5 },
