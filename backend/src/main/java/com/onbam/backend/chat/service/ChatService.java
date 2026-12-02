@@ -14,6 +14,9 @@ import com.onbam.backend.chat.repository.ChatMessageRepository;
 import com.onbam.backend.chat.repository.ChatRepository;
 import com.onbam.backend.emotion.entity.EmotionEntity;
 import com.onbam.backend.emotion.repository.EmotionRepository;
+import com.onbam.backend.sleep.entity.RestSessionEntity;
+import com.onbam.backend.sleep.entity.SleepRecordEntity;
+import com.onbam.backend.sleep.repository.RestSessionRepository;
 import com.onbam.backend.user.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -42,6 +45,7 @@ public class ChatService {
     private final ChatMessageRepository messageRepository;
     private final EmotionRepository emotionRepository;
     private final UserRepository userRepository;
+    private final RestSessionRepository restSessionRepository; // [12/2 추가] 수면모드(휴식) 켜짐 확인용
     private final JsonMapper jsonMapper;
     private final EntityManager entityManager;
 
@@ -204,8 +208,36 @@ public class ChatService {
                 !Set.of("IMPROVED", "WORSENED", "STEADY").contains(status) || summary.isBlank()) {
             throw new IllegalStateException("AI 요약 응답의 필드가 올바르지 않습니다.");
         }
-        session.finish(lastUserAt.plusMinutes(idleMinutes), summary, start, end, amount, status);
+        LocalDateTime endedAt = lastUserAt.plusMinutes(idleMinutes); // 대화 종료 시각 = 마지막 발화 + 33분
+        session.finish(endedAt, endReasonWithSleep(session.getUserId(), endedAt),
+                summary, start, end, amount, status);
         return true;
+    }
+
+    /**
+     * [12/2 추가] 대화가 끝날 때 수면모드가 켜져 있는지 보고 종료 사유를 정합니다.
+     *   - 수면모드 켜짐 = 이 회원에게 아직 끝나지 않은 휴식 기록(rest_sessions.ended_at 이 NULL)이 있음
+     *     → "REST_MODE"
+     *     → 그 휴식이 그날 밤 "첫 수면모드"면 잠든 시각(sleep_records.sleep_started_at)을 대화 종료 시각으로 고침
+     *        (앱이 수면모드에 들어갈 때 넣은 임시값을 더 정확한 값으로 바꿈)
+     *     → 두 번째 이후 수면모드면 잠든 시각은 그대로 (그날 밤 처음 잠든 시각 유지)
+     *   - 수면모드 꺼짐 → "IDLE"
+     * 잠든 시각은 값만 바꾸면 트랜잭션이 끝날 때 JPA 가 알아서 UPDATE 함 (변경 감지)
+     */
+    private String endReasonWithSleep(Long userId, LocalDateTime endedAt) {
+        RestSessionEntity rest = restSessionRepository
+                .findTopByUser_UserIdAndEndedAtIsNullOrderByStartedAtDescRestIdDesc(userId)
+                .orElse(null);
+        if (rest == null) {
+            return "IDLE";
+        }
+        SleepRecordEntity sleepRecord = rest.getSleepRecord();
+        boolean firstRestOfNight = !restSessionRepository
+                .existsBySleepRecord_SleepIdAndRestIdLessThan(sleepRecord.getSleepId(), rest.getRestId());
+        if (firstRestOfNight) {
+            sleepRecord.updateTimes(endedAt, null); // 잠든 시각만 고침 (기상 시각은 null → 그대로)
+        }
+        return "REST_MODE";
     }
 
     public record SummarySnapshot(Long chatId, LocalDateTime lastUserAt, Long lastMessageId,
