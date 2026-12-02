@@ -31,15 +31,21 @@ public class UserService {
     }
 
     // ===== 2. 약관 동의 저장 =====
-    // 동의 화면에서 '다음'을 누르면 호출 → 개인정보 동의만 Y/N 으로 저장
+    // 동의 화면에서 '다음'을 누르면 호출 → 개인정보 동의 · 이벤트 안내 동의를 Y/N 으로 저장
     @Transactional
     public void saveConsents(Long userId, UserConsentRequestDto request) {
         UserEntity user = findUser(userId);
 
         // true → "Y", false → "N"  (DB 컬럼이 CHAR(1) Y/N 형식)
         user.changePrivacyAgree(request.getPrivacyAgreed() ? "Y" : "N");
-    }
 
+        // [12/2 추가] 이벤트·혜택 안내 동의 (선택) : true → "Y", false 또는 안 보냄(null) → "N"
+        //   Boolean.TRUE.equals(값) : 값이 true 일 때만 true (null 이어도 오류 없이 false)
+        //   ※ request.getNewsAgreed() ? ... 로 쓰면 null 일 때 서버 오류(500)가 남
+        //      (newsAgreed 는 선택 항목이라 @NotNull 검사가 없음)
+        user.changeNewsAgree(Boolean.TRUE.equals(request.getNewsAgreed()) ? "Y" : "N");
+    }
+    
     // ===== 3. 회원 탈퇴 (회원 행 삭제) =====
     // users 행을 지우면 DB의 ON DELETE CASCADE 규칙으로
     // 설정, 수면 기록, 대화, 감정 분석, 루틴 등 이 회원의 기록이 모두 같이 지워짐

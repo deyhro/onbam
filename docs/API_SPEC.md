@@ -195,7 +195,7 @@ Authorization: Bearer {accessToken}
 
 ### 3-4. 약관 동의 저장
 
-동의 화면에서 '다음'을 누르면 호출한다. 가입 시 `users.privacy_agree_yn`은 `N`이고, 이 API로 `Y`가 된다.
+동의 화면에서 '다음'을 누르면 호출한다. 가입 시 `users.privacy_agree_yn`, `users.news_agree_yn`은 모두 `N`이고, 이 API로 동의한 항목이 `Y`가 된다.
 
 - **POST** `/api/users/{userId}/consents`
 - 인증: 필요 (본인만)
@@ -204,9 +204,9 @@ Authorization: Bearer {accessToken}
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| termsAgreed | boolean | X | 서비스 이용약관 동의 (받기만 하고 저장하지 않음) |
+| termsAgreed | boolean | X | 서비스 이용약관 동의 (필수 약관이라 가입하면 항상 동의 → 받기만 하고 저장하지 않음) |
 | privacyAgreed | boolean | O | 개인정보 수집·이용 동의 → true면 `Y`, false면 `N`으로 저장 |
-| newsAgreed | boolean | X | 이벤트·혜택 안내 수신 동의 (받기만 하고 저장하지 않음) |
+| newsAgreed | boolean | X | 이벤트·혜택 안내 수신 동의 (선택) → true면 `Y`, false이거나 보내지 않으면 `N`으로 저장 (2026-12-02) |
 
 ```json
 {
@@ -216,7 +216,7 @@ Authorization: Bearer {accessToken}
 }
 ```
 
-> DB에는 개인정보 동의 컬럼(`privacy_agree_yn`)만 있어서 `privacyAgreed`만 저장한다.
+> 개인정보 동의는 `users.privacy_agree_yn`, 이벤트·혜택 안내 동의는 `users.news_agree_yn`(2026-12-02 추가)에 저장한다. 이용약관 동의는 필수라 저장하지 않는다.
 
 **Response 204** (응답 본문 없음)
 
