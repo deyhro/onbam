@@ -168,6 +168,31 @@ public class ChatService {
         if (session == null || session.getEndedAt() != null) return null;
         LocalDateTime lastUserAt = session.getLastUserAt();
         if (lastUserAt == null || lastUserAt.isAfter(LocalDateTime.now().minusMinutes(idleMinutes))) return null;
+        return buildSnapshot(session);
+    }
+
+    /**
+     * [12/2 추가] 사용자 종료(USER_END)용 : 이 회원이 "지금 하고 있는" 대화방을 찾아 요약 입력을 읽습니다.
+     *   - 지금 하고 있는 대화 = 끝나지 않았고, 마지막 발화가 33분 안인 대화 중 가장 최근 것
+     *     (recordActivity 가 이어 쓸 대화를 고르는 기준과 같음)
+     *   - 33분이 이미 지난 대화는 여기서 끝내지 않고 자동 종료(IDLE / REST_MODE)에 맡김
+     *   - 없으면 null (이미 끝났거나 대화를 안 한 경우)
+     */
+    @Transactional(readOnly = true)
+    public SummarySnapshot snapshotForUserEnd(Long userId) {
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(idleMinutes);
+        ChatSessionEntity session = chatRepository.findByUserIdAndEndedAtIsNullOrderByStartedAtDescChatIdDesc(userId)
+                .stream()
+                .filter(candidate -> candidate.getLastUserAt() != null &&
+                        !candidate.getLastUserAt().isBefore(cutoff))
+                .findFirst().orElse(null);
+        if (session == null) return null;
+        return buildSnapshot(session);
+    }
+
+    // [12/2 정리] 대화방의 메시지와 감정분석 기록을 AI 요약 요청 모양으로 모음 (자동 종료·사용자 종료 공통, 원래 snapshotIfIdle 안에 있던 코드)
+    private SummarySnapshot buildSnapshot(ChatSessionEntity session) {
+        Long chatId = session.getChatId();
         List<ChatMessageEntity> stored = messageRepository.findByChatIdOrderByCreatedAtAscMessageIdAsc(chatId);
         Long lastMessageId = stored.isEmpty() ? null : stored.get(stored.size() - 1).getMessageId();
         List<Map<String, String>> messages = new ArrayList<>();
@@ -179,26 +204,63 @@ public class ChatService {
                 emotionLogs.add(jsonMapper.readValue(message.getAnalysisJson(), Map.class));
             }
         }
-        return new SummarySnapshot(chatId, lastUserAt, lastMessageId, messages, emotionLogs);
+        return new SummarySnapshot(chatId, session.getLastUserAt(), lastMessageId, messages, emotionLogs);
     }
 
     /** AI 응답을 기다리는 동안 새 발화가 들어왔으면 종료하지 않습니다. */
     @Transactional
     public boolean finishIfStillIdle(SummarySnapshot snapshot, JsonNode result) {
+        ChatSessionEntity session = lockIfUnchanged(snapshot);
+        if (session == null) return false;
+        LocalDateTime lastUserAt = session.getLastUserAt();
+        if (lastUserAt.isAfter(LocalDateTime.now().minusMinutes(idleMinutes))) return false;
+
+        SummaryResult summary = parseSummary(result);
+        LocalDateTime endedAt = lastUserAt.plusMinutes(idleMinutes); // 대화 종료 시각 = 마지막 발화 + 33분
+        session.finish(endedAt, endReasonWithSleep(session.getUserId(), endedAt),
+                summary.summary(), summary.start(), summary.end(), summary.amount(), summary.status());
+        return true;
+    }
+
+    /**
+     * [12/2 추가] 사용자가 직접 대화를 끝냄 (대화창 닫기 / 새 채팅) → end_reason = USER_END
+     *   - 종료 시각은 "지금" (자동 종료처럼 마지막 발화 + 33분이 아님)
+     *   - AI 요약을 기다리는 사이에 새 말이 들어왔거나, 다른 곳에서 먼저 끝냈으면 끝내지 않고 false
+     */
+    @Transactional
+    public boolean finishByUser(SummarySnapshot snapshot, JsonNode result) {
+        ChatSessionEntity session = lockIfUnchanged(snapshot);
+        if (session == null) return false;
+
+        SummaryResult summary = parseSummary(result);
+        session.finish(LocalDateTime.now(), "USER_END",
+                summary.summary(), summary.start(), summary.end(), summary.amount(), summary.status());
+        return true;
+    }
+
+    /**
+     * [12/2 정리] 끝내기 직전 공통 확인 (원래 finishIfStillIdle 안에 있던 코드)
+     *   회원 줄을 잠근 뒤 최신 값을 다시 읽고, 요약 요청 때(snapshot)와 달라진 게 없을 때만 대화방을 돌려줌
+     *   - 이미 끝났으면 null (자동 종료와 사용자 종료가 동시에 일어나도 먼저 끝낸 쪽만 저장됨)
+     *   - 마지막 발화 시각이나 마지막 메시지가 바뀌었으면 null (그사이 새 말이 들어옴 → 아직 대화 중)
+     */
+    private ChatSessionEntity lockIfUnchanged(SummarySnapshot snapshot) {
         ChatSessionEntity session = chatRepository.findById(snapshot.chatId()).orElse(null);
-        if (session == null || session.getEndedAt() != null) return false;
+        if (session == null || session.getEndedAt() != null) return null;
         userRepository.findByIdForUpdate(session.getUserId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
         // 다른 서버 인스턴스가 먼저 종료했을 수도 있으므로 잠금을 얻은 뒤 최신 값을 읽습니다.
         entityManager.refresh(session);
-        if (session.getEndedAt() != null) return false;
-        LocalDateTime lastUserAt = session.getLastUserAt();
+        if (session.getEndedAt() != null) return null;
         Long lastMessageId = messageRepository.findTopByChatIdOrderByCreatedAtDescMessageIdDesc(snapshot.chatId())
                 .map(ChatMessageEntity::getMessageId).orElse(null);
-        if (!Objects.equals(lastUserAt, snapshot.lastUserAt()) ||
-                !Objects.equals(lastMessageId, snapshot.lastMessageId()) ||
-                lastUserAt.isAfter(LocalDateTime.now().minusMinutes(idleMinutes))) return false;
+        if (!Objects.equals(session.getLastUserAt(), snapshot.lastUserAt()) ||
+                !Objects.equals(lastMessageId, snapshot.lastMessageId())) return null;
+        return session;
+    }
 
+    // [12/2 정리] AI 요약 응답 검사 (원래 finishIfStillIdle 안에 있던 코드) : 값이 범위를 벗어나면 저장하지 않고 오류
+    private SummaryResult parseSummary(JsonNode result) {
         int start = result.path("start_stability_score").asInt(-1);
         int end = result.path("end_stability_score").asInt(-1);
         int amount = result.path("recovery_amount").asInt(1000);
@@ -208,11 +270,11 @@ public class ChatService {
                 !Set.of("IMPROVED", "WORSENED", "STEADY").contains(status) || summary.isBlank()) {
             throw new IllegalStateException("AI 요약 응답의 필드가 올바르지 않습니다.");
         }
-        LocalDateTime endedAt = lastUserAt.plusMinutes(idleMinutes); // 대화 종료 시각 = 마지막 발화 + 33분
-        session.finish(endedAt, endReasonWithSleep(session.getUserId(), endedAt),
-                summary, start, end, amount, status);
-        return true;
+        return new SummaryResult(start, end, amount, status, summary);
     }
+
+    // [12/2 추가] 검사를 통과한 AI 요약 값 묶음 (record : 값만 담는 간단한 클래스)
+    private record SummaryResult(int start, int end, int amount, String status, String summary) {}
 
     /**
      * [12/2 추가] 대화가 끝날 때 수면모드가 켜져 있는지 보고 종료 사유를 정합니다.
