@@ -36,14 +36,14 @@ function requestMicrophone(): Promise<MediaStream> {
   })
 }
 
-export function useVoiceRecognition(muted: boolean, onTranscript: (text: string) => Promise<void>) {
+export function useVoiceRecognition(muted: boolean, onTranscript: (text: string) => Promise<void>, suspended = false) {
   const [status, setStatus] = useState<VoiceStatus>(muted ? 'muted' : 'starting')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const vadRef = useRef<MicVAD | null>(null)
 
   useEffect(() => {
-    if (muted) return
+    if (muted || suspended) return
 
     let active = true
     let speaking = false
@@ -135,10 +135,10 @@ export function useVoiceRecognition(muted: boolean, onTranscript: (text: string)
       vadRef.current = null
       if (vad) void vad.destroy()
     }
-  }, [muted, retry, onTranscript])
+  }, [muted, suspended, retry, onTranscript])
 
   return {
-    status: muted ? 'muted' as const : status,
+    status: muted ? 'muted' as const : suspended ? 'responding' as const : status,
     error,
     retry: () => {
       setStatus('starting')

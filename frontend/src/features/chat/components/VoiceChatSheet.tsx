@@ -13,6 +13,7 @@ import BottomSheet from '../../../components/common/BottomSheet'
 import { KeyboardIcon, MicIcon, MicOffIcon, MoonIcon } from '../../../components/common/icons'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../../constants/bamtori'
 import type { SendChatMessage } from '../chatMessages'
+import { createChatSpeech } from '../chatSpeechApi'
 import { useVoiceRecognition, type VoiceStatus } from '../useVoiceRecognition'
 import styles from './VoiceChatSheet.module.css'
 
@@ -41,12 +42,19 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
   const [muted, setMuted] = useState(false)
   const [currentLine, setCurrentLine] = useState<{ speaker: 'bot' | 'user'; text: string } | null>(null)
   const [emotionResult, setEmotionResult] = useState('')
+  const [suspended, setSuspended] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const replyFrame = useRef<number | null>(null)
+  const speechAbort = useRef<AbortController | null>(null)
+  const speechAudio = useRef<HTMLAudioElement | null>(null)
   useEffect(() => () => {
     if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
+    speechAbort.current?.abort()
+    speechAudio.current?.pause()
   }, [])
   const displayLine = currentLine ?? { speaker: 'bot', text: `${nickname}, 오늘 하루는 어땠어?\n천천히 이야기해 줘.` }
   const onTranscript = useCallback(async (text: string) => {
+    setSuspended(true)
     if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
     replyFrame.current = null
     setCurrentLine({ speaker: 'user', text })
@@ -81,17 +89,49 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
       console.log('[온밤] 음성 감정분석 결과', { text, ...emotion })
       console.log('[온밤] 챗봇 응답', result)
       setEmotionResult(`감정: ${emotion.major_emotions.join(', ')} · 각성도 ${emotion.arousal_score}/100`)
+      const controller = new AbortController()
+      speechAbort.current = controller
+      try {
+        const blob = await createChatSpeech(result.reply, bamtoriId, controller.signal)
+        if (controller.signal.aborted) return
+        const url = URL.createObjectURL(blob)
+        const audio = new Audio(url)
+        speechAudio.current = audio
+        try {
+          setPlaying(true)
+          await new Promise<void>((resolve, reject) => {
+            audio.onended = () => resolve()
+            audio.onpause = () => resolve()
+            audio.onerror = () => reject(new Error('음성 재생에 실패했어요.'))
+            void audio.play().catch(reject)
+          })
+        } finally {
+          audio.pause()
+          setPlaying(false)
+          URL.revokeObjectURL(url)
+          if (speechAudio.current === audio) speechAudio.current = null
+        }
+      } catch (speechError) {
+        if (!controller.signal.aborted) {
+          console.error('[온밤] 음성 재생 실패', speechError)
+          setEmotionResult((previous) => `${previous} · 음성 재생에 실패했어요`)
+        }
+      } finally {
+        if (speechAbort.current === controller) speechAbort.current = null
+      }
     } catch (error) {
       console.error('[온밤] 음성 챗봇 요청 실패', { text, error })
       setEmotionResult('챗봇 응답에 실패했습니다.')
+    } finally {
+      setSuspended(false)
     }
   }, [bamtoriId, onSendMessage])
-  const { status, error, retry } = useVoiceRecognition(muted, onTranscript)
+  const { status, error, retry } = useVoiceRecognition(muted, onTranscript, suspended)
 
   return (
     <BottomSheet label={`${bamtori.name}와 음성 대화`} height={325} onClose={onClose} className={styles.sheet}>
       <span className={styles.listening} aria-live="polite">
-        {statusText[status]}
+        {playing ? '밤토리가 말하고 있어요' : statusText[status]}
       </span>
 
       <button type="button" aria-label={`${bamtori.name}, 밤토리 바꾸기`} className={styles.tory} onClick={onPickBamtori}>
