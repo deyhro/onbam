@@ -15,7 +15,7 @@ import BamtoriSheet from '../../onboarding/components/BamtoriSheet'
 import { syncSettings } from '../../settings/api'
 import { requestChatReplyStream, type ChatReply, type ChatTurn } from '../chatApi'
 import type { ChatMessage } from '../chatMessages'
-import { loadChatHistory, recordChatActivity, saveChatTurn, type ChatActivity, type StoredChatMessage } from '../chatPersistenceApi'
+import { endChat, loadChatHistory, recordChatActivity, saveChatTurn, type ChatActivity, type StoredChatMessage } from '../chatPersistenceApi'
 import TextChatSheet from './TextChatSheet'
 import VoiceChatSheet from './VoiceChatSheet'
 
@@ -174,14 +174,34 @@ export default function ChatLayer({ mode, onChange }: Props) {
     return request
   }, [])
 
+  /**
+   * [12/2 추가] 서버에 "사용자가 대화를 끝냄(USER_END)"을 알림
+   * - 답장을 받아 저장하는 중이면 그 저장이 끝난 뒤에 부름 (pendingReply 기다리기)
+   *   → 마지막 말까지 끝난 대화에 들어가고, 다음 말부터 새 대화방에 저장됨
+   * - 화면은 기다리지 않고 바로 닫힘 (서버가 AI 요약을 받느라 몇 초 걸려서 뒤에서 처리)
+   * - 실패해도 화면에는 알리지 않음 (서버가 33분 뒤 자동 종료로 다시 처리)
+   */
+  const endChatOnServer = useCallback(() => {
+    void pendingReply.current
+      .then(() => endChat())
+      .catch((error) => console.error('[온밤] 대화 종료 저장 실패', error))
+  }, [])
+
+  /** [12/2 추가] 대화창 닫기 (끌어내리기 · 바깥 누르기, 텍스트·음성 공통) = 사용자 종료 */
+  const closeChat = useCallback(() => {
+    endChatOnServer()
+    onChange(null)
+  }, [endChatOnServer, onChange])
+
   const resetChat = useCallback(() => {
+    endChatOnServer() // [12/2 추가] "새 채팅" = 사용자 종료 (지금 대화를 서버에서도 끝냄)
     sessionVersion.current++
     history.current = []
     speechStyle.current = null
     consecutiveLowTurns.current = 0
     setMessages([])
     setStartedAt(new Date())
-  }, [])
+  }, [endChatOnServer])
 
   if (!mode) return null
 
@@ -192,7 +212,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
           key="voice"
           bamtoriId={bamtoriId}
           nickname={nickname}
-          onClose={() => onChange(null)}
+          onClose={closeChat}
           onSwitchToText={() => onChange('text')}
           onSleepMode={() => navigate(ROUTES.SLEEP_MODE)}
           onPickBamtori={() => setPicking(true)}
@@ -203,7 +223,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
           key="text"
           bamtoriId={bamtoriId}
           nickname={nickname}
-          onClose={() => onChange(null)}
+          onClose={closeChat}
           onSwitchToVoice={() => onChange('voice')}
           onPickBamtori={() => setPicking(true)}
           messages={messages}

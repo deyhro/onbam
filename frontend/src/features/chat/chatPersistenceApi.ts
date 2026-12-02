@@ -3,6 +3,7 @@ import { getAccessToken } from '../auth/tokenStorage'
 import type { BamtoriId } from '../../constants/bamtori'
 
 type SavedTurn = { chatId: number; userMessageId: number; assistantMessageId: number }
+type EndedChat = { chatId: number | null; ended: boolean }
 export type ChatActivity = { chatId: number | null; occurredAt: string }
 export type StoredChatMessage = {
   messageId: number
@@ -51,4 +52,15 @@ export async function saveChatTurn(turn: {
     method: 'POST',
     body: JSON.stringify(turn),
   })
+}
+
+/**
+ * [12/2 추가] 사용자가 대화를 직접 끝냄 (대화창 닫기 · 바깥 누르기 · 새 채팅) → 서버에 USER_END 로 저장
+ * - POST /api/chat/end (Body 없음) : 서버가 지금 하고 있는 대화를 AI 요약 후 종료
+ * - 응답 { chatId, ended } : 끝낼 대화가 없으면 { chatId: null, ended: false }
+ * - 로그인 전 채팅은 서버에 대화가 없으므로 부르지 않음
+ */
+export async function endChat(): Promise<EndedChat | null> {
+  if (!getAccessToken()) return null
+  return apiRequest<EndedChat>('/api/chat/end', { method: 'POST' })
 }
