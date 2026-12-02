@@ -120,11 +120,15 @@ public class ChatSessionEntity {
     @Column(name = "recovery_status", length = 20)
     private String recoveryStatus;
 
-    /** 마지막 발화 후 33분이 지나면 요약 결과와 종료 시각을 함께 기록합니다. */
-    public void finish(LocalDateTime endedAt, String summary, int startScore, int endScore,
+    /**
+     * 마지막 발화 후 33분이 지나면 요약 결과와 종료 시각을 함께 기록합니다.
+     * [12/2 수정] 종료 사유(endReason)를 받도록 바꿈 (예전엔 "IDLE" 고정)
+     *   - 수면모드가 켜져 있으면 "REST_MODE", 아니면 "IDLE" (ChatService.finishIfStillIdle 에서 정함)
+     */
+    public void finish(LocalDateTime endedAt, String endReason, String summary, int startScore, int endScore,
                        int recoveryAmount, String recoveryStatus) {
         this.endedAt = endedAt;
-        this.endReason = "IDLE";
+        this.endReason = endReason;
         this.summary = summary;
         this.startStabilityScore = (byte) startScore;
         this.endStabilityScore = (byte) endScore;
