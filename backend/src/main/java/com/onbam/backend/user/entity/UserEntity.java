@@ -41,6 +41,9 @@ public class UserEntity {
         user.userRole = "USER";
         user.userStatus = "ACTIVE";
         user.privacyAgreeYn = "N";
+        // [12/2 추가] 이벤트·혜택 안내 동의도 가입할 때는 "N" (동의 화면에서 바뀜)
+        //   ※ 자바에서 비워 두면 INSERT 때 NULL 이 들어가서 NOT NULL 오류 → 가입 실패 (DB 기본값이 쓰이지 않음)
+        user.newsAgreeYn = "N";
         return user;
     }
 
@@ -87,6 +90,12 @@ public class UserEntity {
     // columnDefinition = "CHAR(1)" : DB가 char(1)이라 Hibernate 검증(validate) 오류가 나지 않도록 타입을 명시
     @Column(name = "privacy_agree_yn", nullable = false, columnDefinition = "CHAR(1)")
     private String privacyAgreeYn;
+    
+    // [12/2 추가] 이벤트·혜택 안내 수신 동의 여부 (선택 동의)
+    // MySQL CHAR(1), NOT NULL, 기본값 'N', CHECK Y/N (CK_users_news_agree_yn)
+    // columnDefinition = "CHAR(1)" : 위 개인정보 동의 칸과 같은 이유 (validate 검사용)
+    @Column(name = "news_agree_yn", nullable = false, columnDefinition = "CHAR(1)")
+    private String newsAgreeYn;
 
     // 가입 날짜
     // MySQL DATETIME과 Java LocalDateTime 연결
@@ -113,5 +122,8 @@ public class UserEntity {
     public void changePrivacyAgree(String privacyAgreeYn) {
         this.privacyAgreeYn = privacyAgreeYn;
     }
-
+    // [12/2 추가] 이벤트·혜택 안내 동의 여부 저장 : "Y" 또는 "N" (UserService.saveConsents 에서 호출)
+    public void changeNewsAgree(String newsAgreeYn) {
+        this.newsAgreeYn = newsAgreeYn;
+    }
 }
