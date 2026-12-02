@@ -5,10 +5,13 @@ import com.onbam.backend.chat.dto.ChatActivityResponseDto;
 import com.onbam.backend.chat.dto.ChatHistoryResponseDto;
 import com.onbam.backend.chat.dto.ChatTurnRequestDto;
 import com.onbam.backend.chat.dto.ChatTurnResponseDto;
+import com.onbam.backend.chat.dto.ChatSpeechRequestDto;
 import com.onbam.backend.chat.service.ChatService;
+import com.onbam.backend.chat.service.ChatSpeechService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ChatController {
     private final ChatService chatService;
+    private final ChatSpeechService chatSpeechService;
 
     @GetMapping("/messages")
     public ChatHistoryResponseDto getMessages(
@@ -44,5 +48,15 @@ public class ChatController {
             @AuthenticationPrincipal Long loginUserId,
             @Valid @RequestBody ChatTurnRequestDto request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(chatService.saveTurn(loginUserId, request));
+    }
+
+    @PostMapping(value = "/speech", produces = "audio/mpeg")
+    public ResponseEntity<byte[]> speech(
+            @AuthenticationPrincipal Long loginUserId,
+            @Valid @RequestBody ChatSpeechRequestDto request) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("audio/mpeg"))
+                .header("Cache-Control", "no-store")
+                .body(chatSpeechService.synthesize(request));
     }
 }

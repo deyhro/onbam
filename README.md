@@ -115,6 +115,17 @@ spring.datasource.password=DB_PASSWORD
 
 DB 접속 정보는 팀 내부에서 별도로 공유합니다.
 
+음성 채팅에서 Typecast TTS를 사용하려면 백엔드 실행 환경에 `TYPECAST_API_KEY`와 아래 Voice ID 환경변수를 설정합니다. Voice ID는 [Typecast API 음성 목록](https://studio.typecast.ai/developers/api/voices)에서 선택합니다. 값이 없는 캐릭터의 음성 생성 요청은 사용할 수 없습니다.
+
+```text
+TYPECAST_VOICE_DANBAM
+TYPECAST_VOICE_TANBAM
+TYPECAST_VOICE_KKULBAM
+TYPECAST_VOICE_BYEOLBAM
+```
+
+API 키는 프론트엔드 환경변수에 넣지 않습니다. 음성 재생은 로그인한 사용자의 음성 채팅에서만 요청하며, 텍스트 채팅은 TTS를 호출하지 않습니다.
+
 공통 `application.properties`에서 `local` 프로필이 활성화되어 있어야 합니다.
 
 백엔드 실행:
