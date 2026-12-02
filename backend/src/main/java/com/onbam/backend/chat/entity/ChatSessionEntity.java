@@ -1,6 +1,8 @@
 package com.onbam.backend.chat.entity;
 
+import com.onbam.backend.global.crypto.EncryptedStringConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -83,7 +85,9 @@ public class ChatSessionEntity {
      * AI 서버가 대화가 끝난 뒤 보내 주는 값을 저장합니다.
      * 대화 중에는 아직 요약이 없으므로 NULL 입니다.
      * columnDefinition = "TEXT" : DB 컬럼이 TEXT(긴 글) 라고 알려 줌 (content 컬럼과 같은 방식)
+     * [12/2 추가] @Convert : DB 에는 암호화해서 저장, 꺼낼 때 자동 복호화 (EncryptedStringConverter 참고)
      */
+    @Convert(converter = EncryptedStringConverter.class)
     @Column(name = "summary", columnDefinition = "TEXT")
     private String summary;
 

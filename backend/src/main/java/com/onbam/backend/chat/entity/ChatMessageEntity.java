@@ -1,6 +1,8 @@
 package com.onbam.backend.chat.entity;
 
+import com.onbam.backend.global.crypto.EncryptedStringConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -52,7 +54,9 @@ public class ChatMessageEntity {
     /**
      * 대화 내용. 글이 길 수 있어서 DB 타입이 TEXT 입니다.
      * 음성으로 말한 경우에는 글자로 바꾼(STT) 결과가 들어갑니다.
+     * [12/2 추가] @Convert : DB 에는 암호화해서 저장, 꺼낼 때 자동 복호화 (EncryptedStringConverter 참고)
      */
+    @Convert(converter = EncryptedStringConverter.class)
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 
@@ -60,7 +64,11 @@ public class ChatMessageEntity {
     @Column(name = "input_type", nullable = false, length = 10)
     private String inputType;
 
-    /** 사용자 발화의 챗봇용 감정분석 결과. 종료 때 요약과 회복량을 계산하는 데 씁니다. */
+    /**
+     * 사용자 발화의 챗봇용 감정분석 결과. 종료 때 요약과 회복량을 계산하는 데 씁니다.
+     * [12/2 추가] 안에 사용자가 한 말 원문도 들어 있어서 content 와 똑같이 암호화해 저장합니다.
+     */
+    @Convert(converter = EncryptedStringConverter.class)
     @Column(name = "analysis_json", columnDefinition = "TEXT")
     private String analysisJson;
 
