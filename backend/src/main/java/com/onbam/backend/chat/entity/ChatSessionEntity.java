@@ -64,6 +64,16 @@ public class ChatSessionEntity {
     }
 
     /**
+     * [12/2 추가] 이 대화방의 밤토리를 "마지막으로 대화한 밤토리"로 바꿉니다. (안 B)
+     * 메시지를 저장할 때마다 호출 → 대화 중에 밤토리를 바꿔도 대화방에는 마지막 밤토리가 남습니다.
+     * 이 대화방 줄만 바뀌고, 다른 대화방의 밤토리는 그대로입니다.
+     * @Transactional 안에서 값만 바꾸면 JPA 가 알아서 UPDATE 해 줍니다 (변경 감지).
+     */
+    public void updateCharacterType(String characterType) {
+        this.characterType = characterType;
+    }
+
+    /**
      * 대화 종료 시각.
      * 대화 중에는 NULL이고, 마지막 발화 후 33분이 지나면 채웁니다.
      */

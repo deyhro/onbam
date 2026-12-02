@@ -129,6 +129,9 @@ public class ChatService {
             session.touchUser(request.userActivityAt());
             session = chatRepository.save(session);
         }
+        // [12/2 추가] 대화별 마지막 밤토리 저장 (안 B) : 이번 메시지를 나눈 밤토리로 이 대화방의 밤토리를 맞춤
+        //   (새 대화방이면 위에서 같은 값으로 이미 들어가 있어서 그대로, 이어 쓰는 대화방이면 바뀐 밤토리로 고쳐짐)
+        session.updateCharacterType(request.characterType());
 
         ChatMessageEntity userMessage = messageRepository.save(ChatMessageEntity.builder()
                 .userId(userId).chatId(session.getChatId()).sender("USER")
