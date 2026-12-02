@@ -1,16 +1,10 @@
 package com.onbam.backend.chat.service;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 import com.onbam.backend.chat.entity.ChatSessionEntity;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -20,10 +14,8 @@ import org.springframework.stereotype.Component;
 public class IdleChatScheduler {
     private static final Logger log = LoggerFactory.getLogger(IdleChatScheduler.class);
     private final ChatService chatService;
-    private final JsonMapper jsonMapper;
-
-    @Value("${onbam.ai.base-url:http://127.0.0.1:8000}")
-    private String aiBaseUrl;
+    // [12/2 수정] AI 요약 요청 코드는 ChatSummaryClient 로 옮김 (사용자 종료와 같이 쓰려고, 동작은 그대로)
+    private final ChatSummaryClient chatSummaryClient;
 
     @Scheduled(fixedDelayString = "${onbam.chat.scan-delay-ms:60000}")
     public void closeIdleSessions() {
@@ -31,32 +23,7 @@ public class IdleChatScheduler {
             try {
                 ChatService.SummarySnapshot snapshot = chatService.snapshotIfIdle(session.getChatId());
                 if (snapshot == null) continue;
-                String body = jsonMapper.writeValueAsString(Map.of(
-                        "messages", snapshot.messages(),
-                        "emotion_logs", snapshot.emotionLogs()));
-                byte[] payload = body.getBytes(StandardCharsets.UTF_8);
-                HttpURLConnection connection = (HttpURLConnection) URI.create(aiBaseUrl + "/chat/summarize")
-                        .toURL().openConnection();
-                connection.setRequestMethod("POST");
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                connection.setConnectTimeout(5_000);
-                connection.setReadTimeout(45_000);
-                connection.setDoOutput(true);
-                connection.setFixedLengthStreamingMode(payload.length);
-                JsonNode result;
-                try {
-                    try (var output = connection.getOutputStream()) {
-                        output.write(payload);
-                    }
-                    if (connection.getResponseCode() != 200) {
-                        throw new IllegalStateException("AI 요약 요청 실패: HTTP " + connection.getResponseCode());
-                    }
-                    try (var input = connection.getInputStream()) {
-                        result = jsonMapper.readTree(input);
-                    }
-                } finally {
-                    connection.disconnect();
-                }
+                JsonNode result = chatSummaryClient.summarize(snapshot);
                 chatService.finishIfStillIdle(snapshot, result);
             } catch (Exception error) {
                 // 종료하지 않은 세션은 다음 주기에 재시도합니다.
