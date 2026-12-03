@@ -217,7 +217,7 @@ public class ChatService {
 
         SummaryResult summary = parseSummary(result);
         LocalDateTime endedAt = lastUserAt.plusMinutes(idleMinutes); // 대화 종료 시각 = 마지막 발화 + 33분
-        session.finish(endedAt, endReasonWithSleep(session.getUserId(), session.getStartedAt(), endedAt),
+                session.finish(endedAt, endReasonWithSleep(session, endedAt),
                 summary.summary(), summary.start(), summary.end(), summary.amount(), summary.status());
         return true;
     }
@@ -288,7 +288,10 @@ public class ChatService {
      *   - 수면모드 꺼짐 → "IDLE"
      * 잠든 시각은 값만 바꾸면 트랜잭션이 끝날 때 JPA 가 알아서 UPDATE 함 (변경 감지)
      */
-    private String endReasonWithSleep(Long userId, LocalDateTime chatStartedAt, LocalDateTime endedAt) {
+    private String endReasonWithSleep(ChatSessionEntity session, LocalDateTime endedAt) {
+        // [12/3] 대화방을 통째로 받아서 필요한 값을 꺼냄 (아래 휴식 조회는 그대로)
+        Long userId = session.getUserId();                 // 회원 번호
+        LocalDateTime chatStartedAt = session.getStartedAt(); // 이 대화가 시작된 시각
         RestSessionEntity rest = restSessionRepository
                 .findTopByUser_UserIdAndEndedAtIsNullAndStartedAtGreaterThanEqualOrderByStartedAtDescRestIdDesc(
                         userId, chatStartedAt)
@@ -297,6 +300,10 @@ public class ChatService {
             return "IDLE";
         }
         SleepRecordEntity sleepRecord = rest.getSleepRecord();
+        // [12/3 추가] 수면모드 중에 끝난 대화 → 그날 밤 하룻밤 기록과 연결 (chat_sessions.sleep_id)
+        //   첫 수면모드든 두 번째 이후든 같은 하룻밤 기록이라 항상 연결
+        
+        session.linkSleep(sleepRecord.getSleepId());
         boolean firstRestOfNight = !restSessionRepository
                 .existsBySleepRecord_SleepIdAndRestIdLessThan(sleepRecord.getSleepId(), rest.getRestId());
         if (firstRestOfNight) {
