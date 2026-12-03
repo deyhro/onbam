@@ -20,7 +20,7 @@ import { conversationChange } from '../emotionRecovery'
 import type { ConversationDetails, ReportDay } from '../reportDay'
 import { readDayRoutines, type ReportRoutineItem } from '../reportRoutines'
 import EmotionRadarChart from './EmotionRadarChart'
-import EmotionRecoveryChart from './EmotionRecoveryChart'
+import EmotionReliefChart from './EmotionReliefChart'
 import styles from './DailyReportPanel.module.css'
 
 type Props = {
@@ -88,15 +88,15 @@ function RoutineRow({ kind, items }: { kind: RoutineKind; items: ReportRoutineIt
   )
 }
 
-/** 고른 대화의 내용: 감정 회복 → 채팅 요약(밤토리) → AI 감정 분석 */
+/** 고른 대화의 내용: 감정 완화 → 채팅 요약(밤토리) → AI 감정 분석 */
 function ConversationDetail({ conversation }: { conversation: ConversationDetails }) {
   const bamtori = conversation.bamtori ? BAMTORI_BY_ID[conversation.bamtori] : null
   const hasScores = conversation.startScores !== undefined || conversation.endScores !== undefined
   return (
     <div className={styles.conversationDetail}>
       <div className={styles.block}>
-        <span className={styles.label}>감정 회복</span>
-        <EmotionRecoveryChart conversation={conversation} />
+        <span className={styles.label}>감정 완화</span>
+        <EmotionReliefChart conversation={conversation} />
       </div>
 
       {/* 채팅 요약: 이름표 옆에 대화한 밤토리 */}

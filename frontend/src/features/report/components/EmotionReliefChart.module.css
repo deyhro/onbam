@@ -1,0 +1,44 @@
+/* [features/report/components/EmotionReliefChart.module.css] 일일 리포트 '감정 완화' 차트 */
+.relief {
+  padding: 18px 14px 0; /* 위: 표정이 바 위로 올라온 만큼, 양옆: 0 · 100 끝 표정 반쪽 자리 */
+}
+
+.bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-report-track);
+}
+
+.fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #f43f45, #f7a23a 45%, #c9e24f);
+}
+
+.face {
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+}
+
+.text {
+  margin: 22px -14px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-sub);
+}
+
+.text b {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.none {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-faint);
+}

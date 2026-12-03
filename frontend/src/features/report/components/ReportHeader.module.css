@@ -152,12 +152,6 @@
   color: var(--color-text);
 }
 
-/* '40~60은 회복 구간' 강조 (회복 초록) */
-.helpGood {
-  font-weight: 600;
-  color: var(--report-good);
-}
-
 /* ---------- 달 이동: '11월 2026' + 오른쪽 화살표 두 개 ---------- */
 .month {
   display: flex;
@@ -189,4 +183,24 @@
   place-items: center;
   font-size: 12px;
   color: var(--color-text-muted);
+}
+
+/* 감정 완화: 점수 구간별 표정 4개 한 줄 */
+.helpFaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 8px;
+  color: var(--color-text);
+}
+
+.helpFaces span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.helpFaces img {
+  width: 18px;
+  height: 18px;
 }

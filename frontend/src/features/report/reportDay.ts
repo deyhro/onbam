@@ -36,6 +36,9 @@ export type ConversationDetails = {
   /** 대화 시작 · 끝에 가장 크게 느낀 감정의 값 0~100 (없으면 감정 점수 중 가장 큰 값으로 계산) */
   startLevel?: number
   endLevel?: number
+  /** 감정 완화 점수 0~100 (0 = 악화, 100 = 완화). 백엔드가 대화 시작 · 끝 채팅을 분석해 저장한 값 */
+  startRelief?: number
+  endRelief?: number
   keywords?: readonly string[]
   summary?: string
   /** 그날 대화한 밤토리 */
