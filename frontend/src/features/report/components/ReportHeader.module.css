@@ -139,7 +139,7 @@
   background: var(--report-better);
 }
 
-/* 심화 · 유지 · 완화 한 줄씩: 굵은 이름 + 설명 */
+/* 악화 · 유지 · 완화 한 줄씩: 굵은 이름 + 설명 */
 .helpKey {
   display: flex;
   gap: 6px;

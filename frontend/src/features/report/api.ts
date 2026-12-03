@@ -8,7 +8,7 @@
  *   기쁨=happy, 분노=anger, 슬픔=sad, 상처=disgust, 불안=fear, 당황=surprise, 감정 없음=null
  * - 날짜별 리포트는 대화를 여러 개(conversations) 받음 → 일일 리포트 '대화 기록'
  *   (백엔드 report/dto/DailyReportResponseDto · DailyConversationDto 와 같은 모양)
- * - 월별 change(심화/유지/완화)를 서버가 안 주면 화면이 대화 값으로 계산 (features/report/emotionRecovery)
+ * - 월별 change(악화/유지/완화)를 서버가 안 주면 화면이 대화 값으로 계산 (features/report/emotionRecovery)
  * - 서버가 꺼져 있거나 API 가 없으면 null 을 돌려주고, 화면은 지금처럼 기기 저장값(개발 모드는 예시)으로 그림 (trySync)
  */
 import { apiRequest, trySync } from '../../api/client'
@@ -28,7 +28,7 @@ export type MonthlyReportDay = {
   date: string // 'YYYY-MM-DD'
   emotion: EmotionId | null // 그날 대화가 끝난 뒤 가장 강한 감정
   sentiment: Sentiment | null // (예전 값) 긍정 / 부정
-  change?: EmotionChange | null // 그날 마지막 대화 기준 심화 'worse' / 유지 'same' / 완화 'better' (달력 점 색)
+  change?: EmotionChange | null // 그날 마지막 대화 기준 악화 'worse' / 유지 'same' / 완화 'better' (달력 점 색)
   score: number | null // 수면 만족도 0~100
 }
 

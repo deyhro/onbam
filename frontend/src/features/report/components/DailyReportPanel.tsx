@@ -43,7 +43,7 @@ function conversationTitle(conversation: ConversationDetails, reportDate: Date) 
 }
 const ROUTINE_NAME: Record<RoutineKind, string> = { bed: '취침 루틴', wake: '기상 루틴' }
 
-const CHANGE_SHORT = { better: '회복 구간에 가까워짐', same: '회복 구간과 거리 비슷', worse: '회복 구간에서 멀어짐' } as const
+const CHANGE_SHORT = { better: '완화', same: '유지', worse: '악화' } as const // 감정 완화 차트와 같은 판정 (emotionRecovery)
 
 function ChevronIcon({ up }: { up: boolean }) {
   return (
