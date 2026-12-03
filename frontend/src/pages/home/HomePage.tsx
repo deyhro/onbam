@@ -19,6 +19,7 @@
  *   → 하늘 · 점수가 슬라이더를 따라 바뀌고, 수면 계획 · 채팅 버튼은 숨김 (만족도 팝업과 겹치지 않도록)
  * - 튜토리얼(features/tutorial/HomeTutorial): 이 기기에서 아직 안 봤으면 홈 위에 한 번 뜸
  *   채팅 → 리포트 보기 → 수면 계획 → 설정 자리를 차례로 밝혀 설명. 만족도 뒷배경 · 채팅창이 열려 있을 때는 안 뜸
+ *   설정의 '튜토리얼'로 들어오면(state.tutorial) 다시 뜨고, 끝나면 설정으로 돌아감
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -125,6 +126,16 @@ export default function HomePage({ ratingScore }: Props) {
   const intro = mode === 'morning' && !rating
   const shownScore = useCountUp(score, intro)
   const tutorialSeen = useTutorialSeen()
+  // 설정의 '튜토리얼'로 들어왔는지 (state.tutorial). 이때는 이미 봤어도 다시 띄우고, 끝나면 설정으로 돌아감
+  const [tutorialFromSettings] = useState(() => location.state?.tutorial === true && ratingScore === undefined)
+
+  // 튜토리얼이 끝났을 때 (건너뛰기 · 시작하기)
+  // - 처음 들어온 사람: 봤음으로 저장하고 홈에 그대로
+  // - 설정에서 다시 보기를 누른 사람: 바로 전 화면(설정)으로 돌아감
+  const finishTutorial = () => {
+    setTutorialSeen()
+    if (tutorialFromSettings) navigate(-1)
+  }
 
   // 튜토리얼이 밝힐 자리를 재기 위한 참조 (채팅 버튼은 ChatFab 안에 있어서 화면 안에서 클래스로 찾음)
   const pageRef = useRef<HTMLElement>(null)
@@ -248,9 +259,9 @@ export default function HomePage({ ratingScore }: Props) {
         />
       )}
       {!rating && <ChatLayer mode={chat} onChange={setChat} />}
-      {/* 튜토리얼: 이 기기에서 처음 한 번. 건너뛰기 · 시작하기를 누르면 봤음으로 저장 */}
-      {!rating && !chat && !tutorialSeen && (
-        <HomeTutorial morning={morning} targets={tutorialTargets} onDone={setTutorialSeen} />
+      {/* 튜토리얼: 이 기기에서 처음 한 번 + 설정에서 다시 보기를 눌렀을 때 */}
+      {!rating && !chat && (!tutorialSeen || tutorialFromSettings) && (
+        <HomeTutorial morning={morning} targets={tutorialTargets} onDone={finishTutorial} />
       )}
     </main>
   )
