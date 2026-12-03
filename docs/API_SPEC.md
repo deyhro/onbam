@@ -79,7 +79,7 @@ Authorization: Bearer {accessToken}
 | 흐름 | 보내는 쪽 → 받는 쪽 | 내용 |
 |---|---|---|
 | 로그인 | 앱 → Spring Boot → 구글 · 카카오 | 소셜 토큰을 확인한 뒤 서비스 JWT 발급 (3장) |
-| 챗봇 답변 + 감정 분석 | 앱 → FastAPI `POST /chat/reply` · `POST /chat/reply/stream` | 밤토리 답변과 그 발화의 감정 분석(`emotion_analysis`)을 함께 받음 (5장) |
+| 챗봇 답변 + 감정 분석 | 앱 → FastAPI `POST /chat/reply/stream` | 밤토리 답변을 조금씩 받고, 마지막 결과에서 그 발화의 감정 분석(`emotion_analysis`)을 함께 받음 (5장). 한 번에 받는 `POST /chat/reply`도 있지만 앱은 쓰지 않음 |
 | 음성 인식 | 앱 → FastAPI `POST /stt` | 음성 → 텍스트 |
 | 대화 저장 | 앱 → Spring Boot `POST /api/chat/turns` | 발화 · 답변 · 감정 분석을 한 번에 저장 (4-3) |
 | 음성 합성 | 앱 → Spring Boot `POST /api/chat/speech` → Typecast | 답변 글 → mp3 (4-5) |
@@ -415,7 +415,7 @@ Authorization: Bearer {accessToken}
 
 ## 4. 챗봇 대화 API
 
-밤토리와 나눈 대화를 저장하고, 지난 대화를 불러오고, 대화를 끝낸다. 답변 생성은 앱이 AI 서버(`/chat/reply`)에 직접 요청하고, 백엔드는 **완성된 한 턴(사용자 발화 + 답변 + 감정 분석)을 저장**한다. (2026-11-30 구현, 12/02 사용자 종료 · 음성 합성 추가)
+밤토리와 나눈 대화를 저장하고, 지난 대화를 불러오고, 대화를 끝낸다. 답변 생성은 앱이 AI 서버(`/chat/reply/stream`)에 직접 요청하고, 백엔드는 **완성된 한 턴(사용자 발화 + 답변 + 감정 분석)을 저장**한다. (2026-11-30 구현, 12/02 사용자 종료 · 음성 합성 추가)
 
 **대화 규칙**
 
@@ -636,14 +636,14 @@ AI 답변까지 완성되면 호출한다. 사용자 메시지, AI 메시지, �
 
 ## 5. 감정 분석 API
 
-감정 분석은 **백엔드에 따로 부르는 주소가 없다.** AI 서버가 챗봇 답변을 만들 때 그 발화의 감정을 함께 분석해 `/chat/reply` 응답의 `emotion_analysis`로 돌려주고, 앱이 이 값을 4-3 대화 저장의 `emotionAnalysis`로 그대로 보낸다. (AI 서버에는 감정만 분석하는 `POST /emotion/analyze`도 있지만, 저장되는 감정 분석은 답변과 함께 온 값이다.)
+감정 분석은 **백엔드에 따로 부르는 주소가 없다.** AI 서버가 챗봇 답변을 만들 때 그 발화의 감정을 함께 분석해 `/chat/reply/stream` 응답(마지막 결과)의 `emotion_analysis`로 돌려주고, 앱이 이 값을 4-3 대화 저장의 `emotionAnalysis`로 그대로 보낸다. (AI 서버에는 한 번에 받는 `POST /chat/reply`와 감정만 분석하는 `POST /emotion/analyze`도 있고 앱에 부르는 함수도 있지만, 지금 앱은 쓰지 않는다.)
 
 **저장 규칙** (사용자 메시지 1개 → `emotion_analyses` 1줄, AI 메시지는 분석하지 않음)
 
 | 저장 칸 | 값 |
 |---|---|
-| emotion_label | `major_emotions`의 첫 번째 감정. 비어 있으면 `중립/일상` |
-| score | 그 감정의 확률 0 ~ 1 (소수 4자리) |
+| emotion_label | `major_emotions`의 첫 번째 값. 아래 감정 6종 중 하나이거나, AI가 감정 대신 상태로 판단한 `중립/일상` · `피로/졸음` · `평온/안정` 중 하나. 비어 있으면 `중립/일상` |
+| score | 그 감정의 확률 0 ~ 1 (소수 4자리). `중립/일상` · `피로/졸음` · `평온/안정`은 확률 표(6종)에 없어서 0 |
 | all_scores | `probabilities` 전체 (감정 6종의 확률) |
 | model_version | `koelectra-v5` |
 
@@ -658,7 +658,7 @@ AI 답변까지 완성되면 호출한다. 사용자 메시지, AI 메시지, �
 | 불안 | fear |
 | 당황 | surprise |
 
-- `중립/일상`은 리포트에서 감정 없음(null)으로 본다.
+- `중립/일상` · `피로/졸음` · `평온/안정`은 리포트에서 감정 없음(null)으로 본다. 이때도 감정 점수 6개(`startScores` · `endScores`)는 그대로 보낸다.
 - `sleep_stability_score`(수면 준비 안정도 0 ~ 100)는 대화가 끝날 때 AI 서버가 대화 시작 · 종료 안정도와 회복 정도(종료 − 시작)를 계산하는 데 쓴다. → 9-2 `startStabilityScore` · `endStabilityScore` · `recoveryAmount`
 - 백엔드 `emotion` 패키지의 Controller · Service · DTO 파일은 비어 있다. (감정 저장은 4-3에서 함께 처리)
 
@@ -983,6 +983,7 @@ AI 답변까지 완성되면 호출한다. 사용자 메시지, AI 메시지, �
 | 상처 | `disgust` |
 | 불안 | `fear` |
 | 당황 | `surprise` |
+| 중립/일상 · 피로/졸음 · 평온/안정 | `null` (감정 점수 6개는 그대로 보냄) |
 | (감정 분석 없음) | `null` |
 
 **감정 점수 6개** (`startScores`, `endScores`)
