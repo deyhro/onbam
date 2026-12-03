@@ -35,4 +35,15 @@ public interface ChatRepository extends JpaRepository<ChatSessionEntity, Long> {
     List<ChatSessionEntity> findEndedSessionsForReport(@Param("userId") Long userId,
                                                        @Param("from") LocalDateTime from,
                                                        @Param("to") LocalDateTime to);
+
+    // [12/3 추가] 수면 모드를 켤 때 하룻밤 기록에 연결할 "잠들기 전 대화" 찾기 (SleepService.linkRecentChats 에서 사용)
+    //   메서드 이름 규칙으로 조회문이 자동으로 만들어짐 :
+    //     UserId                       → 이 회원의 대화만
+    //     SleepIdIsNull                → 아직 하룻밤 기록과 연결 안 된 대화만 (이미 연결된 건 건드리지 않음)
+    //     LastUserAtGreaterThanEqual   → 마지막으로 말한 시각이 from 이후인 대화만 (끝났든 진행 중이든 상관없음)
+    //
+    //   실제 SQL (대략) :
+    //     SELECT * FROM chat_sessions
+    //     WHERE user_id = ? AND sleep_id IS NULL AND last_user_at >= ?
+    List<ChatSessionEntity> findByUserIdAndSleepIdIsNullAndLastUserAtGreaterThanEqual(Long userId, LocalDateTime from);
 }

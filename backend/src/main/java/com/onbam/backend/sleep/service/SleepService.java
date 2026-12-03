@@ -1,5 +1,7 @@
 package com.onbam.backend.sleep.service;
 
+import com.onbam.backend.chat.entity.ChatSessionEntity;      // [12/3 추가] 대화방
+import com.onbam.backend.chat.repository.ChatRepository;     // [12/3 추가] 대화방 창구
 import com.onbam.backend.sleep.dto.HomeResponseDto;
 import com.onbam.backend.sleep.dto.MorningCheckinRequestDto;
 import com.onbam.backend.sleep.dto.MorningCheckinResponseDto;
@@ -19,6 +21,7 @@ import com.onbam.backend.user.entity.UserSettingEntity;
 import com.onbam.backend.user.repository.UserRepository;
 import com.onbam.backend.user.repository.UserSettingRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;   // [12/3 추가] 설정 파일 값 읽기
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,7 +52,15 @@ public class SleepService {
     private final MorningCheckinRepository morningCheckinRepository; // morning_checkins
     private final SleepRepository sleepRepository;                   // ★ 추가: sleep_records
     private final RestSessionRepository restSessionRepository;       // ★ 추가: rest_sessions
+    private final ChatRepository chatRepository;                     // [12/3 추가] chat_sessions (잠들기 전 대화 연결용)
 
+    // [12/3 추가] 대화 자동 종료 시간(분) : 마지막 발화 후 이 시간 동안 말이 없으면 대화가 끝남
+    //   잠들기 전 대화를 고를 때도 같은 시간을 씀 (ChatService 와 같은 설정값)
+    //   @Value : 설정 파일의 onbam.chat.idle-minutes 값을 넣어 줌, 설정이 없으면 기본 33
+    //   final 이 아니라서 위 생성자(@RequiredArgsConstructor)에는 안 들어가고, 스프링이 따로 채워 줌
+    @Value("${onbam.chat.idle-minutes:33}")
+    private int idleMinutes;
+    
     // ===== 메인 화면 데이터 조회 =====
     // @Transactional(readOnly = true) : 조회만 하는 작업이라는 표시
     //   ★ 꼭 필요한 이유: user, sleepRecord 연결이 LAZY(필요할 때 조회)라서
@@ -173,6 +184,10 @@ public class SleepService {
         // 휴식 기록의 회원 = 수면 기록의 회원 (위에서 본인 기록인지 확인했으므로 같은 회원)
         RestSessionEntity rest = new RestSessionEntity(record.getUser(), record, request.getNoiseType());
         restSessionRepository.save(rest);   // INSERT → restId 가 채워짐
+
+        // [12/3 추가] 잠들기 전 대화를 이 하룻밤 기록과 연결 (chat_sessions.sleep_id)
+        //   텍스트 대화를 닫고(USER_END) 수면 모드를 켠 경우도 연결됨
+        linkRecentChats(loginUserId, record.getSleepId(), rest.getStartedAt());
         return new RestSessionResponseDto(rest);
     }
 
@@ -205,6 +220,24 @@ public class SleepService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "본인 기록만 사용할 수 있습니다.");
         }
         return record;
+    }
+    
+    // ===== [12/3 추가] 공통 - 잠들기 전 대화를 하룻밤 기록에 연결 =====
+    // 휴식(수면 모드)을 시작할 때 startRest 에서 호출
+    // 잠들기 전 대화 = 수면 모드를 켠 시각 기준으로, 마지막으로 말한 지 idleMinutes(기본 33분) 안인 대화
+    //   (이미 끝난 대화든 아직 진행 중인 대화든 모두 포함, 여러 개면 모두 연결)
+    //   예) 23:40 에 수면 모드 → 23:07 이후에 마지막으로 말한 대화
+    // 이미 다른 하룻밤 기록과 연결된 대화(sleep_id 있음)는 조회에서 빠지므로 바뀌지 않음
+    // save() 없이 값만 바꾸면 startRest 가 끝날 때 변경 감지로 UPDATE 실행
+    private void linkRecentChats(Long loginUserId, Long sleepId, LocalDateTime restStartedAt) {
+        LocalDateTime from = restStartedAt.minusMinutes(idleMinutes); // 이 시각 이후에 말한 대화만
+
+        List<ChatSessionEntity> chats =
+                chatRepository.findByUserIdAndSleepIdIsNullAndLastUserAtGreaterThanEqual(loginUserId, from);
+
+        for (ChatSessionEntity chat : chats) {
+            chat.linkSleep(sleepId);   // chat_sessions.sleep_id = 이 하룻밤 기록 번호
+        }
     }
 
     // ===== ★ 추가: 공통 - 수면 기준 날짜 계산 =====

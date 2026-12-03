@@ -72,10 +72,13 @@ public class ChatSessionEntity {
     public void updateCharacterType(String characterType) {
         this.characterType = characterType;
     }
-    /**
-     * [12/3 추가] 이 대화방을 하룻밤 기록(sleep_records)과 연결합니다.
-     * 수면모드 중에 끝난 대화(REST_MODE)일 때 ChatService.endReasonWithSleep 에서 호출 → chat_sessions.sleep_id 가 채워짐
-     * (IDLE · USER_END 로 끝난 대화는 잠과 상관없을 수 있어서 연결하지 않음 → sleep_id 는 NULL 그대로)
+        /**
+     * [12/3 추가] 이 대화방을 하룻밤 기록(sleep_records)과 연결합니다. → chat_sessions.sleep_id 가 채워짐
+     * 부르는 곳 2군데 :
+     *  - SleepService.linkRecentChats : 수면 모드를 켤 때, 마지막으로 말한 지 33분(자동 종료 설정) 안인 대화
+     *    (텍스트 대화를 닫고 수면 모드를 켠 경우 · 음성 대화에서 바로 수면 모드로 간 경우 모두)
+     *  - ChatService.endReasonWithSleep : 수면 모드 중에 끝난 대화 (REST_MODE)
+     * 잠들기 전 대화가 아니면 연결하지 않음 → sleep_id 는 NULL 그대로
      */
     
     public void linkSleep(Long sleepId) {
