@@ -124,7 +124,8 @@
   background: var(--report-better);
 }
 
-/* 점 색 안내 + 이번 달 심화 · 유지 · 완화 날 수 */
+/* 점 색 안내 + 이번 달 심화 · 유지 · 완화 날 수 + 오른쪽 '채팅 전후 감정 변화 기준' 한 줄
+   (12/3: 간격 14 → 8. 글자가 커서 자리가 모자랄 때만 다음 줄로 넘어감) */
 .calendarLegend {
   margin-top: 4px;
   padding: 12px 8px 0;
@@ -132,7 +133,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 6px 8px;
   font-size: 12px;
   color: var(--color-text-sub);
 }
@@ -142,6 +143,7 @@
   align-items: center;
   gap: 5px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* '심화 2일'이 중간에서 끊기지 않게 */
 }
 
 .emotionSwatch {
@@ -153,6 +155,7 @@
 .legendNote {
   margin-left: auto;
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 /* 주간 캘린더 아래 '한 달 펼치기' */
@@ -171,10 +174,11 @@
   gap: 4px;
 }
 
-/* 날짜를 고르기 전: 한 줄 안내 */
+/* 날짜를 고르기 전: 한 줄 안내 (12/3: 14 → 12px, 가운데 정렬. 글자가 크면 줄바꿈) */
 .emptyNote {
   margin: 28px 20px 0;
-  font-size: 14px;
+  font-size: 12px;
+  text-align: center;
   line-height: 1.6;
   color: var(--color-text-sub);
   word-break: keep-all;
