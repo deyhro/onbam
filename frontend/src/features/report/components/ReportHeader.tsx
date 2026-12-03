@@ -8,6 +8,7 @@
 import { ChevronLeftIcon, ChevronRightIcon, SettingsIcon } from '../../../components/common/icons'
 import type { YearMonth } from '../reportMonth'
 import styles from './ReportHeader.module.css'
+import { RELIEF_FACES } from './EmotionReliefChart'
 
 type TitleProps = {
   nickname: string
@@ -63,13 +64,16 @@ export function ReportHelp({ onClose }: { onClose: () => void }) {
         </div>
         <div><dt>수면 만족도</dt><dd>아침에 직접 매긴 지난밤 수면 점수예요.</dd></div>
         <div><dt>실천한 루틴</dt><dd>그날 실천한 취침 · 기상 루틴 수예요. 꺾쇠를 누르면 어떤 루틴을 했는지 볼 수 있어요.</dd></div>
-        {/* 감정 회복 차트 읽는 법: 40~60 회복 구간 */}
+        {/* 감정 완화 차트 읽는 법: 점수 구간별 표정 */}
         <div>
-          <dt>감정 회복</dt>
+          <dt>감정 완화</dt>
           <dd>
-            대화를 시작할 때와 마칠 때, 가장 크게 느낀 감정의 세기를 0~100으로 이어 보여줘요.{' '}
-            <b className={styles.helpGood}>40~60은 회복 구간</b>이에요. 감정이 너무 강하지도 가라앉지도 않은 상태라, 이 구간에 가까울수록 잠들기에 도움이 돼요.
-            예를 들어 '불안 80 → 슬픔 52'라면 채팅을 하며 감정이 누그러져 회복 구간에 들어왔다는 뜻이에요.
+            채팅 시작과 끝의 감정을 점수로 보여줘요. 점수가 오르면 완화, 내려가면 악화예요.
+            <span className={styles.helpFaces}>
+              {RELIEF_FACES.map((f) => (
+                <span key={f.min}><img src={f.src} alt="" />{f.min}~{f.max}</span>
+              ))}
+            </span>
           </dd>
         </div>
         <div><dt>채팅 요약</dt><dd>그날 밤토리와 나눈 이야기를 짧게 정리했어요. 여러 번 대화했다면 대화마다 따로 남아요.</dd></div>

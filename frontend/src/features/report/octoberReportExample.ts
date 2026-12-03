@@ -130,6 +130,8 @@ export function octoberReportExamples(): Map<string, ReportRecord> {
       end,
       startLevel,
       endLevel,
+      startRelief: 100 - startLevel, // 감정 완화 점수 예시: 감정이 셀수록 낮게
+      endRelief: 100 - endLevel,
       startScores: scores(start, startLevel, day + i),
       endScores: scores(end, endLevel, day + i + 3),
       summary,

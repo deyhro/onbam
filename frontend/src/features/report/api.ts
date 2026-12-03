@@ -39,6 +39,7 @@ export type MonthlyReportResponse = {
  * 날짜별 리포트의 대화 한 번 (백엔드 DailyConversationDto 와 같은 모양)
  * - startedAt 은 백엔드가 보냄 (11/30 추가, 'YYYY-MM-DDTHH:MM:SS' 날짜 + 24시 기준)
  * - startLevel · endLevel 은 백엔드 DTO 에 추가 필요 (없으면 화면이 감정 점수로 계산)
+ * - startStabilityScore · endStabilityScore 는 DB 에 있지만 DailyConversationDto 에 추가 필요 (12/3, 없으면 '감정 완화' 차트에 기록 없음)
  */
 export type DailyConversationResponse = {
   bamtori: BamtoriId | null // 대화한 밤토리 (DANBAM, TANBAM, KKULBAM, BYEOLBAM)
@@ -52,6 +53,8 @@ export type DailyConversationResponse = {
   startedAt?: string | null // 대화 시작 시각 ('HH:MM' 또는 'YYYY-MM-DDTHH:MM:SS')
   startLevel?: number | null // 대화 시작에 가장 크게 느낀 감정의 값 0~100 (emotion_analyses.score × 100)
   endLevel?: number | null // 대화 끝에 가장 크게 느낀 감정의 값 0~100
+  startStabilityScore?: number | null // 대화 시작 감정 완화 점수 0~100 (chat_sessions.start_stability_score, 높을수록 완화)
+  endStabilityScore?: number | null // 대화 끝 감정 완화 점수 0~100 (chat_sessions.end_stability_score)
 }
 
 /** 날짜별 리포트 응답 (백엔드 DailyReportResponseDto 와 같은 모양) */
@@ -106,6 +109,8 @@ function toConversation(conversation: DailyConversationResponse): ConversationDe
     end: toEmotion(conversation.end) ?? undefined,
     startLevel: toLevel(conversation.startLevel),
     endLevel: toLevel(conversation.endLevel),
+    startRelief: toLevel(conversation.startStabilityScore),
+    endRelief: toLevel(conversation.endStabilityScore),
     startScores: conversation.startScores ?? undefined,
     endScores: conversation.endScores ?? undefined,
     keywords: conversation.keywords ?? [],
