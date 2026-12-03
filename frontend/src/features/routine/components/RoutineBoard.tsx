@@ -152,7 +152,12 @@ function RoutineSession({ kind, storageKey }: { kind: RoutineKind; storageKey: s
       return
     }
     // 직접 추가 · 삭제한 루틴과 고른 순서를 서버에도 반영 (POST / DELETE / PUT selection, 서버가 꺼져 있으면 기기에만 저장)
-    void syncRoutineSelection(kind, selection.custom, next.custom)
+    // [12/3 추가] 서버 저장이 끝나면 서버 상태(완료 표시 등)를 한 번 더 받아와 화면을 맞춤
+    //   예) 오늘 실천하고 지운 루틴을 같은 이름으로 다시 추가 → 서버가 '오늘 완료'를 이어받음 → 화면에도 바로 체크
+    //   null : 서버 저장 실패(서버 꺼짐 등) → 받아올 것이 없으니 넘어감
+    void syncRoutineSelection(kind, selection.custom, next.custom).then((result) => {
+      if (result !== null) void loadRoutinesFromServer(kind)
+    })
     setSaveError(false)
     setDraft(null)
   }
@@ -323,6 +328,7 @@ function RoutineSession({ kind, storageKey }: { kind: RoutineKind; storageKey: s
       {adding && draft && (
         <AddRoutineSheet
           kind={kind}
+          existingLabels={draftCatalog.map((item) => item.label)} // [12/3 추가] 같은 이름 막기용 (추천 + 직접 추가, 지금 고르기 목록 기준)
           onAdd={(label, emoji) => {
             add(label, emoji)
             setAdding(false)
