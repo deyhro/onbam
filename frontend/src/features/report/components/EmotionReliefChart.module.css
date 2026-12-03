@@ -5,9 +5,33 @@
 
 .bar {
   position: relative;
-  height: 8px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #f43f45, #f7a23a 45%, #c9e24f); /* 바 전체: 악화(다홍) → 완화(연두) */
+  height: 16px; /* 12/3: 8 → 16px, 화살표(10px)가 바 안에 들어가도록 */
+  border-radius: 8px;
+  /* 바 전체: 악화(다홍) → 노랑 → 완화(밝은 연두). 12/3: 연두 구간을 72%부터 끝까지로 넓힘 */
+  background: linear-gradient(90deg, #f43f45, #f7a23a 40%, #b6ec5c 72%, #b6ec5c);
+}
+
+/* 시작 → 끝 사이 화살표 줄 (위치 left · right 는 EmotionReliefChart.tsx 에서 점수로 정함) */
+.arrows {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 30px; /* 화살표 사이 간격 (EmotionReliefChart.tsx 의 ARROW_GAP 과 같은 값) */
+}
+
+/* 화살표 하나: 가로 6 · 세로 10px, 흰 선 */
+.arrow {
+  flex-shrink: 0;
+  width: 6px;
+  height: 10px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .face {

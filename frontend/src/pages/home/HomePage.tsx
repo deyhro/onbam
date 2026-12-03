@@ -17,8 +17,11 @@
  * - 루틴 줄 오른쪽: 진척 도넛(RoutineDonut). 전부 실천하면 체크
  * - ratingScore: 수면 만족도 화면이 이 화면을 뒷배경으로 쓸 때 슬라이더 점수 (pages/sleep/SleepRatingSheetPage)
  *   → 하늘 · 점수가 슬라이더를 따라 바뀌고, 수면 계획 · 채팅 버튼은 숨김 (만족도 팝업과 겹치지 않도록)
+ * - 튜토리얼(features/tutorial/HomeTutorial): 이 기기에서 아직 안 봤으면 홈 위에 한 번 뜸
+ *   채팅 → 리포트 보기 → 수면 계획 → 설정 자리를 차례로 밝혀 설명. 만족도 뒷배경 · 채팅창이 열려 있을 때는 안 뜸
+ *   설정의 '튜토리얼'로 들어오면(state.tutorial) 다시 뜨고, 끝나면 설정으로 돌아감
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import MorningSky from '../../components/common/MorningSky'
 import StarSky from '../../components/common/StarSky'
@@ -30,6 +33,7 @@ import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLay
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import { formatDuration, fromClock } from '../../features/onboarding/sleepTime'
 import { useSkyMode } from '../../features/sleep/skyMode'
+import HomeTutorial, { type TutorialTargets } from '../../features/tutorial/components/HomeTutorial'
 import { loadHomeFromServer } from '../../features/sleep/api'
 import { syncSettings } from '../../features/settings/api'
 import { useBedAlert } from '../../store/bedAlert'
@@ -37,6 +41,7 @@ import { useNickname } from '../../store/nickname'
 import { useRoutineProgress } from '../../store/routineSelection'
 import { setSleepPlan, useSleepPlan } from '../../store/sleepPlan'
 import { formatScoreDate, toDateKey, useSleepScore } from '../../store/sleepScore'
+import { setTutorialSeen, useTutorialSeen } from '../../store/tutorial'
 import styles from './Home.module.css'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -120,6 +125,30 @@ export default function HomePage({ ratingScore }: Props) {
   const score = rating ? ratingScore : lastScore.score
   const intro = mode === 'morning' && !rating
   const shownScore = useCountUp(score, intro)
+  const tutorialSeen = useTutorialSeen()
+  // 설정의 '튜토리얼'로 들어왔는지 (state.tutorial). 이때는 이미 봤어도 다시 띄우고, 끝나면 설정으로 돌아감
+  const [tutorialFromSettings] = useState(() => location.state?.tutorial === true && ratingScore === undefined)
+
+  // 튜토리얼이 끝났을 때 (건너뛰기 · 시작하기)
+  // - 처음 들어온 사람: 봤음으로 저장하고 홈에 그대로
+  // - 설정에서 다시 보기를 누른 사람: 바로 전 화면(설정)으로 돌아감
+  const finishTutorial = () => {
+    setTutorialSeen()
+    if (tutorialFromSettings) navigate(-1)
+  }
+
+  // 튜토리얼이 밝힐 자리를 재기 위한 참조 (채팅 버튼은 ChatFab 안에 있어서 화면 안에서 클래스로 찾음)
+  const pageRef = useRef<HTMLElement>(null)
+  const settingsRef = useRef<HTMLButtonElement>(null)
+  const reportRef = useRef<HTMLButtonElement>(null)
+  const planRef = useRef<HTMLElement>(null)
+  // useMemo: 화면이 다시 그려져도 같은 객체 → 튜토리얼이 쓸데없이 다시 재지 않게
+  const tutorialTargets = useMemo<TutorialTargets>(() => ({
+    chat: () => pageRef.current?.querySelector<HTMLElement>(`.${styles.chatFab}`) ?? null,
+    report: () => reportRef.current,
+    plan: () => planRef.current,
+    settings: () => settingsRef.current,
+  }), [])
 
   // 채팅창을 연 뒤에는 state 를 지워서, 뒤로 왔다가 다시 들어와도 또 열리지 않게
   useEffect(() => {
@@ -157,7 +186,7 @@ export default function HomePage({ ratingScore }: Props) {
   const rows = morning ? [wakeRow, bedRow] : [bedRow, wakeRow]
 
   return (
-    <main className={`screen ${styles.page} ${morning ? styles.morning : ''} ${rating ? styles.rating : ''}`}>
+    <main ref={pageRef} className={`screen ${styles.page} ${morning ? styles.morning : ''} ${rating ? styles.rating : ''}`}>
       {morning ? <MorningSky score={score} intro={intro} /> : <StarSky score={score} twinkle />}
       {/* v4 그레인: 하늘 그림은 그대로, 위에 한 겹 */}
       <div className="grain" aria-hidden="true" />
@@ -167,7 +196,7 @@ export default function HomePage({ ratingScore }: Props) {
         <header className={styles.top}>
           <div className={styles.dateRow}>
             <span className={styles.date}>{today}</span>
-            <button type="button" aria-label="설정" className={styles.iconButton} onClick={() => navigate(ROUTES.SETTINGS)}>
+            <button ref={settingsRef} type="button" aria-label="설정" className={styles.iconButton} onClick={() => navigate(ROUTES.SETTINGS)}>
               <SettingsIcon size={24} strokeWidth={1.7} />
             </button>
           </div>
@@ -183,14 +212,14 @@ export default function HomePage({ ratingScore }: Props) {
             <strong>{shownScore}</strong>
             <span>점</span>
           </div>
-          <button type="button" className={styles.reportLink} onClick={() => navigate(ROUTES.EMOTION_REPORT)}>
+          <button ref={reportRef} type="button" className={styles.reportLink} onClick={() => navigate(ROUTES.EMOTION_REPORT)}>
             리포트 보기
             <ChevronRightIcon size={16} />
           </button>
         </section>
 
         {/* 아래: 수면 계획 글래스 띠 (가로 전체, 모서리 없음) */}
-        <section className={styles.plan} aria-label={morning ? '오늘의 수면 계획' : '오늘 밤 수면 계획'}>
+        <section ref={planRef} className={styles.plan} aria-label={morning ? '오늘의 수면 계획' : '오늘 밤 수면 계획'}>
           <div className={styles.planHead}>
             <span>{morning ? '오늘의 수면 계획' : '오늘 밤 수면 계획'} · {duration}</span>
             <button type="button" className={styles.planLink} onClick={() => setPopup('time')}>
@@ -230,6 +259,10 @@ export default function HomePage({ ratingScore }: Props) {
         />
       )}
       {!rating && <ChatLayer mode={chat} onChange={setChat} />}
+      {/* 튜토리얼: 이 기기에서 처음 한 번 + 설정에서 다시 보기를 눌렀을 때 */}
+      {!rating && !chat && (!tutorialSeen || tutorialFromSettings) && (
+        <HomeTutorial morning={morning} targets={tutorialTargets} onDone={finishTutorial} />
+      )}
     </main>
   )
 }

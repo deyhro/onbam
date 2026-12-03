@@ -10,6 +10,7 @@
  * - '화면 테스트 (임시)' → 1분 뒤 실제 알람 / 1분 뒤 취침 알림 / 기상 알람 화면만 보기 (앱에서 흐름 확인용, SHOW_TEST_MENU)
  * - '기상 알람' 토글 → 켜면 매일 기상 시간에 잠금 화면 위로 알람 (휴대폰 앱에서만, store/wakeAlarm)
  * - '취침 알림' 토글 → 켜면 매일 취침 30분 전 상태바 알림 (휴대폰 앱에서만, store/bedAlert)
+ * - '튜토리얼' → 홈에서 튜토리얼을 다시 보여 줌. 끝나면(건너뛰기 · 시작하기) 이 설정 화면으로 돌아옴
  * - '로그아웃' → 로그인/회원가입 화면 (뒤로 가기로 돌아오지 않도록 replace)
  * - 왼쪽 위 '뒤로' → 이전 화면
  */
@@ -170,6 +171,8 @@ export default function SettingsPage() {
     {
       title: '앱·계정',
       rows: [
+        // 튜토리얼 다시 보기: 홈 위에 튜토리얼을 띄움 → 끝나면 이 설정 화면으로 돌아옴 (HomePage 의 state.tutorial)
+        { kind: 'link', label: '튜토리얼', onClick: () => navigate(ROUTES.HOME, { state: { tutorial: true } }) },
         // 서비스 이용약관 전문 (약관 동의 화면의 세부 내용을 '보기 전용'으로)
         { kind: 'link', label: '서비스 이용약관', onClick: () => navigate(`${ROUTES.CONSENT}?doc=terms`, { state: { readOnly: true } }) },
         { kind: 'link', label: '로그아웃', onClick: logout },
