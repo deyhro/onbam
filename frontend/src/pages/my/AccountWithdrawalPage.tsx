@@ -108,7 +108,7 @@ export default function AccountWithdrawalPage({ confirm = false }: { confirm?: b
             onChange={(event) => setChecked(event.currentTarget.checked)}
           />
           <span className={`${styles.box} ${checked ? styles.boxOn : ''}`} aria-hidden="true">{checked && <CheckMark />}</span>
-          {confirm ? '기록이 지워지고 복구할 수 없다는 걸 이해했어요' : '안내 내용을 확인했어요'}
+          {confirm ? '기록이 지워지고 복구할 수 없다는 걸 이해했어요.' : '안내 내용을 확인했어요.'}
         </label>
       </div>
 

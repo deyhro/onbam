@@ -157,7 +157,7 @@ export default function DailyReportPanel({ day, isToday }: Props) {
       {!hasConversation && score === null && !didRoutine ? (
         <div className={styles.empty} role="status">
           <img src={myBamtori.image} alt="" className={styles.emptyImage} />
-          <p className={styles.emptyTitle}>{isToday ? '아직 오늘의 기록이 없어요' : '이날은 남은 기록이 없어요'}</p>
+          <p className={styles.emptyTitle}>{isToday ? '아직 오늘의 기록이 없어요.' : '이날은 남은 기록이 없어요.'}</p>
           <p className={styles.emptyText} role={error ? 'alert' : undefined}>
             {error ? '수면 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
               : isToday ? <>오늘 밤 밤토리와 이야기를 나누면<br />여기에 기록이 채워져요.</>
@@ -170,7 +170,7 @@ export default function DailyReportPanel({ day, isToday }: Props) {
           <div className={styles.kv}>
             <span>수면 만족도</span>
             {score === null
-              ? <span className={styles.none} role={error ? 'alert' : undefined}>{error ? '불러오지 못했어요' : '기록 없음'}</span>
+              ? <span className={styles.none} role={error ? 'alert' : undefined}>{error ? '불러오지 못했어요.' : '기록 없음'}</span>
               : <b className={styles.score}>{score}점</b>}
           </div>
 

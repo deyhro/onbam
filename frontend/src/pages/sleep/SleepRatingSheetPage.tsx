@@ -45,7 +45,7 @@ export default function SleepRatingSheetPage() {
           <img src={tory.image} alt="" className={styles.ratingTory} />
           <div className={styles.ratingText}>
             <h1 className={styles.ratingTitle}>어젯밤 수면, 몇 점인가요?</h1>
-            <span className={styles.ratingLabel}>{morning ? '점수만큼 해가 떠올라요' : '점수만큼 하늘에 별이 떠요'}</span>
+            <span className={styles.ratingLabel}>{morning ? '점수만큼 해가 떠올라요.' : '점수만큼 하늘에 별이 떠요.'}</span>
           </div>
         </div>
 

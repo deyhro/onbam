@@ -109,7 +109,7 @@ export default function WakeAlarmPage() {
         <time className={styles.clock} dateTime={now.toISOString()} aria-label={`현재 시각 ${now.getHours()}시 ${minutes}분`}>
           {hours}<span className={styles.colon}>:</span>{minutes}
         </time>
-        <span className={styles.clockSub}>{sleptText(plan.bed, plan.wake)} 잤어요</span>
+        <span className={styles.clockSub}>{sleptText(plan.bed, plan.wake)} 잤어요.</span>
       </section>
 
       {/* 밤토리 한마디: 말풍선 상자 없이 얼굴 + 이름 + 문장 */}

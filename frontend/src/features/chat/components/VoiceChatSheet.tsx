@@ -18,13 +18,13 @@ import { useVoiceRecognition, type VoiceStatus } from '../useVoiceRecognition'
 import styles from './VoiceChatSheet.module.css'
 
 const statusText: Record<VoiceStatus, string> = {
-  starting: '마이크를 준비하고 있어요',
-  listening: '듣고 있어요. 편하게 말해 주세요',
-  speaking: '말씀을 듣고 있어요',
-  transcribing: '말씀을 글로 바꾸고 있어요',
-  responding: '밤토리가 답변을 준비하고 있어요',
-  muted: '음소거 중이에요. 마이크를 누르면 다시 들어요',
-  error: '마이크 또는 음성 인식에 문제가 생겼어요',
+  starting: '마이크를 준비하고 있어요.',
+  listening: '듣고 있어요. 편하게 말해 주세요.',
+  speaking: '말씀을 듣고 있어요.',
+  transcribing: '말씀을 글로 바꾸고 있어요.',
+  responding: '밤토리가 답변을 준비하고 있어요.',
+  muted: '음소거 중이에요. 마이크를 누르면 다시 들어요.',
+  error: '마이크 또는 음성 인식에 문제가 생겼어요.',
 }
 
 type Props = {
@@ -114,7 +114,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
       } catch (speechError) {
         if (!controller.signal.aborted) {
           console.error('[온밤] 음성 재생 실패', speechError)
-          setEmotionResult((previous) => `${previous} · 음성 재생에 실패했어요`)
+          setEmotionResult((previous) => `${previous} · 음성 재생에 실패했어요.`)
         }
       } finally {
         if (speechAbort.current === controller) speechAbort.current = null
@@ -131,7 +131,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
   return (
     <BottomSheet label={`${bamtori.name}와 음성 대화`} height={325} onClose={onClose} className={styles.sheet}>
       <span className={styles.listening} aria-live="polite">
-        {playing ? '밤토리가 말하고 있어요' : statusText[status]}
+        {playing ? '밤토리가 말하고 있어요.' : statusText[status]}
       </span>
 
       <button type="button" aria-label={`${bamtori.name}, 밤토리 바꾸기`} className={styles.tory} onClick={onPickBamtori}>

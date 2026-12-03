@@ -318,7 +318,7 @@
   gap: 12px;
 }
 
-/* 동그라미 체크: 고르기 24px / 실천하기 28px */
+/* 동그라미 체크: 고르기 · 실천하기 모두 24px (12/3 통일) */
 .circle {
   width: 24px;
   height: 24px;
@@ -376,8 +376,6 @@
 
 /* v4 마이크로 인터랙션: 누르는 동안 동그라미가 작아졌다가, 완료되면 튀어오르며(스프링) 채워짐 */
 .runCircle {
-  width: 28px;
-  height: 28px;
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 

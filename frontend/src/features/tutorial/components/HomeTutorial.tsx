@@ -5,12 +5,14 @@
  *   0. 시작 인사 (ONBAM 워드마크) → 1. 채팅 → 2. 리포트 보기 → 3. 취침·기상 구역 → 4. 설정
  * - 화면 아무 곳이나 누르면 다음 단계. 튜토리얼 중에는 홈의 버튼이 눌리지 않음 (막이 위를 덮음)
  * - '건너뛰기' 또는 마지막 '시작하기' → onDone (HomePage 가 봤음으로 저장)
+ * - 폰의 뒤로가기 버튼 → 앱이 꺼지지 않고 튜토리얼만 닫힘 ('건너뛰기'와 같음, native/backButton)
  * - 뚫는 자리: 고정 숫자가 아니라 실제 버튼의 위치 · 크기를 재서 뚫음
  *   → 화면 크기 · 키보드 · 글자 크기가 바뀌거나 채팅 버튼을 옮겨 둬도 그 자리를 따라감
  * - 설명 글: 뚫린 자리 바로 위나 아래에 붙음 (채팅은 위, 설정은 아래, 나머지는 빈 공간이 넓은 쪽)
  * - 밤 · 아침: 막 색과 취침 · 기상 순서만 다름 (아침은 기상이 먼저)
  */
-import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { pushBackHandler } from '../../../native/backButton'
 import styles from './HomeTutorial.module.css'
 
 /** 튜토리얼이 뚫을 홈 화면의 요소들 (HomePage 가 넘겨줌. 아직 없으면 null) */
@@ -110,6 +112,14 @@ export default function HomeTutorial({ morning, targets, onDone }: Props) {
       document.removeEventListener('scroll', update, true)
     }
   }, [update])
+
+  // 폰 뒤로가기: 튜토리얼이 떠 있는 동안 등록 → 누르면 튜토리얼만 닫힘 (바텀시트와 같은 방식)
+  // onDoneRef: 화면이 다시 그려져도 등록은 한 번만 하고, 누를 때는 가장 최신 onDone 을 부르기 위해
+  const onDoneRef = useRef(onDone)
+  useEffect(() => {
+    onDoneRef.current = onDone
+  }, [onDone])
+  useEffect(() => pushBackHandler(() => onDoneRef.current()), []) // 돌려받은 함수 = 튜토리얼이 사라질 때 등록 해제
 
   const next = () => (step < LAST ? setStep(step + 1) : onDone())
 
