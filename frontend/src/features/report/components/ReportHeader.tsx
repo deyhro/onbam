@@ -54,12 +54,12 @@ export function ReportHelp({ onClose }: { onClose: () => void }) {
       <dl className={styles.helpList}>
         {/* 달력 점: 채팅을 통해 달라진 감정 상태 (그날 마지막 대화 기준) */}
         <div>
-          <dt>심화 · 유지 · 완화</dt>
+          <dt>악화 · 유지 · 완화</dt>
           <dd>
             달력의 점은 그날 밤토리와 채팅한 뒤 감정 상태가 어떻게 달라졌는지 보여줘요.
-            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.worse}`} />심화</b>채팅 전보다 감정이 더 강해졌어요.</span>
-            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.same}`} />유지</b>채팅 전과 비슷해요.</span>
-            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.better}`} />완화</b>채팅 전보다 감정이 누그러졌어요.</span>
+            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.worse}`} />악화</b>채팅 끝 점수가 시작보다 10점 이상 내려갔어요.</span>
+            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.same}`} />유지</b>채팅 끝 점수가 시작과 10점 안쪽으로 비슷해요.</span>
+            <span className={styles.helpKey}><b><i className={`${styles.helpDot} ${styles.better}`} />완화</b>채팅 끝 점수가 시작보다 10점 이상 올랐어요.</span>
           </dd>
         </div>
         <div><dt>수면 만족도</dt><dd>아침에 직접 매긴 지난밤 수면 점수예요.</dd></div>
@@ -68,7 +68,7 @@ export function ReportHelp({ onClose }: { onClose: () => void }) {
         <div>
           <dt>감정 완화</dt>
           <dd>
-            채팅 시작과 끝의 감정을 점수로 보여줘요. 점수가 오르면 완화, 내려가면 악화예요.
+            채팅 시작과 끝의 감정을 점수로 보여줘요. 10점 이상 오르면 완화, 10점 이상 내려가면 악화, 그 사이면 유지예요.
             <span className={styles.helpFaces}>
               {RELIEF_FACES.map((f) => (
                 <span key={f.min}><img src={f.src} alt="" />{f.min}~{f.max}</span>

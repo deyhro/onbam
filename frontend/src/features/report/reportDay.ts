@@ -2,7 +2,7 @@
  * [features/report/reportDay.ts] 리포트 하루치 기록의 모양과 만드는 함수
  * - 실제 기록(서버 리포트 · 기기 저장값)만 씀. 가짜 예시 기록은 만들지 않음
  * - 하루에 대화를 여러 번 하면 conversations 에 시작 시각 순서로 쌓임
- * - change(심화 · 유지 · 완화): 서버가 준 값, 없으면 그날 마지막 대화로 계산 (features/report/emotionRecovery)
+ * - change(악화 · 유지 · 완화): 서버가 준 값, 없으면 그날 마지막 대화로 계산 (features/report/emotionRecovery)
  */
 import type { BamtoriId } from '../../constants/bamtori'
 import type { EmotionId } from '../../constants/emotions'
@@ -17,7 +17,7 @@ export type Sentiment = 'positive' | 'negative'
 /** 방사형 차트에 쓰는 감정 6개의 점수 (0~100) */
 export type EmotionScores = Record<ReportEmotionId, number>
 
-/** 하루 동안 감정 상태가 어떻게 달라졌는지 (월간 달력 점): 심화 · 유지 · 완화 */
+/** 하루 동안 감정 상태가 어떻게 달라졌는지 (월간 달력 점): 악화 · 유지 · 완화 */
 export type EmotionChange = 'worse' | 'same' | 'better'
 
 /** 대화 한 번의 기록 (하루에 여러 번 대화하면 여러 개) */
@@ -72,7 +72,7 @@ export type ReportDay = {
   conversation?: ConversationDetails
   /** 그날 대화 전부 (시작 시각 순서, 마지막이 맨 끝) */
   conversations: ConversationDetails[]
-  /** 하루 변화 (달력 점: 심화 · 유지 · 완화). 없으면 그날은 달력에서 고를 수 없음 */
+  /** 하루 변화 (달력 점: 악화 · 유지 · 완화). 없으면 그날은 달력에서 고를 수 없음 */
   change?: EmotionChange
   /** 그날 실천한 루틴 (기록에 있으면 그 값, 없으면 화면이 기기 저장값을 읽음) */
   routines?: Partial<Record<RoutineKind, ReportRoutineItem[]>>

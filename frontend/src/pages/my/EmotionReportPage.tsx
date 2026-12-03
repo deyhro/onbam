@@ -2,7 +2,7 @@
  * [pages/my] 9. 마이페이지 – OO님의 리포트 화면
  * - 예전 '감정' / '수면 만족도' 두 탭을 한 화면으로 합침 (/emotion_report, /sleepsatisfaction 모두 이 화면)
  * - 월간 캘린더: 날짜 바로 아래 작은 점 = 그날 마지막 채팅 전후로 감정이 어떻게 달라졌는지
- *   심화(다홍) · 유지(회색) · 완화(연두) — 계산은 features/report/emotionRecovery
+ *   악화(다홍) · 유지(회색) · 완화(연두) — 계산은 features/report/emotionRecovery
  *   오늘 날짜는 테두리 선으로 표시
  * - 날짜를 누르면 캘린더가 그 주 한 줄(주간)로 접히고, 아래 빈 공간에 그날의 기록(DailyReportPanel)이 나옴
  *   같은 주의 다른 날짜를 누르면 기록이 바로 바뀜. ‹ › 는 한 주씩 이동, '한 달 펼치기'로 다시 월간 캘린더
@@ -198,11 +198,11 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
     ? weekDays.find(({ date }) => toDateKey(date) === selectedKey) ?? null
     : null
 
-  // 이번 달 심화 · 유지 · 완화 날 수 (달력 점 개수와 같음)
+  // 이번 달 악화 · 유지 · 완화 날 수 (달력 점 개수와 같음)
   const changeCount = (kind: EmotionChange) =>
     records.filter((record) => record.date <= today && record.change === kind).length
 
-  /** 날짜 칸 하나 (월간·주간 공통): 숫자 + 바로 아래 심화/유지/완화 점. 주간에서는 숫자 위에 요일을 작게 */
+  /** 날짜 칸 하나 (월간·주간 공통): 숫자 + 바로 아래 악화/유지/완화 점. 주간에서는 숫자 위에 요일을 작게 */
   function renderDay(record: ReportDay, withWeekday = false) {
     const { date } = record
     const day = date.getDate()
@@ -282,7 +282,7 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
               ))}
               {records.map((day) => renderDay(day))}
             </div>
-            {/* 점 색 안내 + 이번 달 심화 · 유지 · 완화 날 수 */}
+            {/* 점 색 안내 + 이번 달 악화 · 유지 · 완화 날 수 */}
             <div className={styles.calendarLegend}>
               {(['worse', 'same', 'better'] as const).map((kind) => (
                 <span key={kind} className={styles.calendarLegendItem}>
