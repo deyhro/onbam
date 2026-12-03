@@ -2,8 +2,9 @@
  * [features/report/components/EmotionReliefChart.tsx] 일일 리포트 '감정 완화' 차트 (12/3 시안)
  * - 0~100 점수 바: 0 = 악화, 100 = 완화. 바 전체를 왼쪽 끝부터 오른쪽 끝까지 다홍 → 노랑 → 연두로 칠함
  * - 바 위에는 끝 점수 자리에만 구간 표정 (25점 단위)
- * - 시작 → 끝 사이에 화살표: 완화면 오른쪽(›), 악화면 왼쪽(‹), 같은 점수면 화살표 없이 표정만 (12/3 수정)
- *   화살표 간격은 고정(가운데끼리 36px), 시작~끝 길이에 들어가는 만큼 개수를 채움
+ * - 막대 위 화살표: 완화면 오른쪽(›), 악화면 왼쪽(‹), 같은 점수면 화살표 없이 표정만 (12/3 수정)
+ *   · 완화: 10점 자리 ~ 끝 표정 / 악화: 끝 표정 ~ 90점 자리 (시작 점수와 상관없이 막대 전체에 걸쳐 채움)
+ *   화살표 간격은 고정(가운데끼리 36px), 그 길이에 들어가는 만큼 개수를 채움
  * - 아래: 'A점에서 B점으로 완화되었어요 / 악화되었어요', 같은 점수면 'A점 그대로예요'
  * - 점수: 백엔드 startStabilityScore · endStabilityScore (features/report/api.ts), 없으면 '기록이 없어요'
  */
@@ -32,11 +33,15 @@ const clamp = (score: number) => Math.round(Math.min(100, Math.max(0, score)))
 const ARROW_WIDTH = 6
 const ARROW_GAP = 30
 
-/** 시작 점수 쪽은 4px, 표정 쪽은 표정 반쪽(14px) + 4px 를 비우고 그 사이에만 화살표 */
+/** 화살표가 시작하는 막대 자리 (12/3 수정): 완화는 10점 자리부터, 악화는 90점 자리부터 (시작 점수와 상관없음) */
+const UP_FROM = 10
+const DOWN_FROM = 90
+
+/** 10 · 90점 자리 쪽은 4px, 표정 쪽은 표정 반쪽(14px) + 4px 를 비우고 그 사이에만 화살표 */
 const START_SPACE = 4
 const FACE_SPACE = 18
 
-/** 시작 → 끝 사이 화살표 줄. 화면 폭·글자 크기가 바뀌면 길이를 다시 재서 개수를 맞춤 */
+/** 막대 위 화살표 줄. 화면 폭·글자 크기가 바뀌면 길이를 다시 재서 개수를 맞춤 */
 function ReliefArrows({ start, end }: { start: number; end: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [count, setCount] = useState(0)
@@ -54,11 +59,10 @@ function ReliefArrows({ start, end }: { start: number; end: number }) {
   }, [])
 
   const up = end > start
-  const low = Math.min(start, end)
-  const high = Math.max(start, end)
-  // 완화: 왼쪽 = 시작 점수, 오른쪽 = 표정 / 악화: 왼쪽 = 표정, 오른쪽 = 시작 점수
-  const left = `calc(${low}% + ${up ? START_SPACE : FACE_SPACE}px)`
-  const right = `calc(${100 - high}% + ${up ? FACE_SPACE : START_SPACE}px)`
+  // 완화: 왼쪽 = 10점 자리, 오른쪽 = 표정 / 악화: 왼쪽 = 표정, 오른쪽 = 90점 자리
+  // (끝 점수가 10점 근처 이하로 완화 · 90점 근처 이상으로 악화면 자리가 없어 화살표 0개)
+  const left = up ? `calc(${UP_FROM}% + ${START_SPACE}px)` : `calc(${end}% + ${FACE_SPACE}px)`
+  const right = up ? `calc(${100 - end}% + ${FACE_SPACE}px)` : `calc(${100 - DOWN_FROM}% + ${START_SPACE}px)`
 
   return (
     <span ref={ref} className={styles.arrows} style={{ left, right }} aria-hidden="true">
