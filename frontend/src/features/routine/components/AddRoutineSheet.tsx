@@ -5,6 +5,8 @@
  *   · 이모지 칸을 누르면 휴대폰 키보드가 열림 → 안드로이드 기본 이모지 키보드에서 하나 고르면 들어감
  *     (이모지 하나만 남기고 글자는 받지 않음). 비워 두면 목록에서도 빈칸
  * - '추가하기' → 고르기 목록 맨 위에 붙고 바로 선택된 채로 팝업이 닫힘 (이름이 없으면 흐리게 막힘)
+ * - [12/3 추가] 목록에 이미 있는 이름(앞뒤 공백 제외, 추천 루틴 포함)이면 안내를 띄우고 추가를 막음
+ *   (서버도 같은 이름이면 409 로 거부함 → 앱에서 먼저 막아야 폰과 서버 목록이 어긋나지 않음)
  * - 색은 루틴 화면과 같게 (취침: 남색 시트 + 달빛 버튼 / 기상: 흰 시트 + 남색 버튼)
  */
 import { useState, type FormEvent } from 'react'
@@ -14,6 +16,7 @@ import styles from './RoutineBoard.module.css'
 
 type Props = {
   kind: RoutineKind
+  existingLabels: string[] // [12/3 추가] 지금 고르기 목록에 있는 루틴 이름들 (추천 + 직접 추가)
   onAdd: (label: string, emoji: string) => void
   onClose: () => void
 }
@@ -24,15 +27,17 @@ function pickEmoji(text: string) {
   return parts.reverse().find((part) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(part)) ?? ''
 }
 
-export default function AddRoutineSheet({ kind, onAdd, onClose }: Props) {
+export default function AddRoutineSheet({ kind, existingLabels, onAdd, onClose }: Props) {
   const [text, setText] = useState('')
   const [emoji, setEmoji] = useState('')
   const placeholder = kind === 'bed' ? '따뜻한 차 한 잔 마시기' : '창가 화분에 물 주기'
+  // [12/3 추가] 같은 이름이 이미 있는지 (앞뒤 공백을 빼고 글자가 완전히 같으면 같은 이름, 서버 검사와 같은 기준)
+  const duplicate = text.trim() !== '' && existingLabels.some((label) => label.trim() === text.trim())
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     const label = text.trim().slice(0, CUSTOM_ROUTINE_MAX)
-    if (!label) return
+    if (!label || duplicate) return // 이름이 없거나 같은 이름이 있으면 추가하지 않음
     onAdd(label, emoji)
   }
 
@@ -73,8 +78,11 @@ export default function AddRoutineSheet({ kind, onAdd, onClose }: Props) {
           </label>
         </div>
 
-        {/* 주 버튼 하나: 이름을 쓰기 전에는 흐리게 막힘 */}
-        <button type="submit" className={styles.primary} disabled={!text.trim()}>
+        {/* [12/3 추가] 같은 이름 안내 (저장 실패 안내와 같은 글씨 모양) */}
+        {duplicate && <p className={styles.note} role="alert">이미 있는 루틴이에요.</p>}
+
+        {/* 주 버튼 하나: 이름을 쓰기 전이나 같은 이름이면 흐리게 막힘 */}
+        <button type="submit" className={styles.primary} disabled={!text.trim() || duplicate}>
           추가하기
         </button>
       </form>
