@@ -1,6 +1,6 @@
 /**
  * [features/report/components/EmotionReliefChart.tsx] 일일 리포트 '감정 완화' 차트 (12/3 시안)
- * - 0~100 점수 바: 0 = 악화, 100 = 완화. 대화 시작 점수와 끝 점수 사이만 다홍 → 노랑 → 연두로 칠함
+ * - 0~100 점수 바: 0 = 악화, 100 = 완화. 바 전체를 왼쪽 끝부터 오른쪽 끝까지 다홍 → 노랑 → 연두로 칠함 (12/3 수정)
  * - 바 위 시작 · 끝 자리에 점수 구간 표정 (25점 단위)
  * - 아래: 'A점에서 B점으로 완화되었어요 / 악화되었어요', 같은 점수면 표정 하나 + 'A점 그대로예요'
  * - 점수: 백엔드 startStabilityScore · endStabilityScore (features/report/api.ts), 없으면 '기록이 없어요'
@@ -31,14 +31,11 @@ export default function EmotionReliefChart({ conversation }: { conversation: Con
 
   const start = clamp(startRelief)
   const end = clamp(endRelief)
-  const lo = Math.min(start, end)
-  const hi = Math.max(start, end)
   const message = end > start ? '완화되었어요' : end < start ? '악화되었어요' : '그대로예요'
 
   return (
     <div className={styles.relief}>
       <div className={styles.bar} role="img" aria-label={end === start ? `${start}점 ${message}` : `${start}점에서 ${end}점으로 ${message}`}>
-        <div className={styles.fill} style={{ left: `${lo}%`, width: `${hi - lo}%` }} />
         <img src={reliefFace(start)} alt="" className={styles.face} style={{ left: `${start}%` }} />
         {end !== start && <img src={reliefFace(end)} alt="" className={styles.face} style={{ left: `${end}%` }} />}
       </div>

@@ -7,14 +7,7 @@
   position: relative;
   height: 8px;
   border-radius: 4px;
-  background: var(--color-report-track);
-}
-
-.fill {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  background: linear-gradient(90deg, #f43f45, #f7a23a 45%, #c9e24f);
+  background: linear-gradient(90deg, #f43f45, #f7a23a 45%, #c9e24f); /* 바 전체: 악화(다홍) → 완화(연두) */
 }
 
 .face {
