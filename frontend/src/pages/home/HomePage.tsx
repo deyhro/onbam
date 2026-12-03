@@ -171,17 +171,17 @@ export default function HomePage({ ratingScore }: Props) {
 
   // 수면 계획 줄 두 개 (아침: 기상 → 취침, 밤: 취침 → 기상). 지금 할 루틴은 글자 색으로만 강조
   const progressText = (p: { total: number; done: number }) =>
-    !p.total ? '루틴을 골라주세요' : p.done >= p.total ? `${p.total}개 모두 완료` : `${p.total}개 중 ${p.done}개 완료`
+    !p.total ? '루틴을 골라주세요.' : p.done >= p.total ? `${p.total}개 모두 완료` : `${p.total}개 중 ${p.done}개 완료`
   const bedRow = {
     key: 'bed', label: '취침', time: plan.bed, name: '취침 루틴', route: ROUTES.ROUTINE_BED, now: !morning, progress: bedProgress,
     sub: !morning ? progressText(bedProgress)
-      : [bedProgress.total ? `${bedProgress.total}개` : '', bedAlert ? `${clockBefore(plan.bed, 30)}에 알려드려요` : ''].filter(Boolean).join(' · ') || '루틴을 골라주세요',
+      : [bedProgress.total ? `${bedProgress.total}개` : '', bedAlert ? `${clockBefore(plan.bed, 30)}에 알려드려요.` : ''].filter(Boolean).join(' · ') || '루틴을 골라주세요.',
   }
   const wakeRow = {
     key: 'wake', label: '기상', time: plan.wake, name: '기상 루틴', route: ROUTES.ROUTINE_WAKE, now: morning,
     // 밤에는 '내일 아침' 루틴이라 아직 0개 (오늘 아침에 한 기록을 보여주지 않음)
     progress: morning ? wakeProgress : { total: wakeProgress.total, done: 0 },
-    sub: morning ? progressText(wakeProgress) : wakeProgress.total ? `내일 아침 ${wakeProgress.total}개` : '루틴을 골라주세요',
+    sub: morning ? progressText(wakeProgress) : wakeProgress.total ? `내일 아침 ${wakeProgress.total}개` : '루틴을 골라주세요.',
   }
   const rows = morning ? [wakeRow, bedRow] : [bedRow, wakeRow]
 
@@ -201,7 +201,7 @@ export default function HomePage({ ratingScore }: Props) {
             </button>
           </div>
           <h1 className={styles.title}>
-            {morning ? `${nickname}님, 좋은 아침이에요` : `${nickname}님, 오늘 하루 수고 많았어요`}
+            {morning ? `${nickname}님, 좋은 아침이에요.` : `${nickname}님, 오늘 하루 수고 많았어요.`}
           </h1>
         </header>
 

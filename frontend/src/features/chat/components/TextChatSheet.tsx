@@ -143,7 +143,7 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchTo
           id="chatInput"
           type="text"
           value={input}
-          placeholder="마음을 편하게 적어보세요"
+          placeholder="마음을 편하게 적어보세요."
           className={styles.chatInput}
           onChange={(e) => setInput(e.target.value)}
         />

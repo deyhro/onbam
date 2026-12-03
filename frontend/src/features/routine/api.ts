@@ -41,7 +41,7 @@ export type RoutineResponse = {
 
 function routinesPath() {
   const userId = getUserId()
-  if (userId == null) throw new Error('로그인 정보가 없어요')
+  if (userId == null) throw new Error('로그인 정보가 없어요.')
   return `/api/users/${userId}/routines`
 }
 

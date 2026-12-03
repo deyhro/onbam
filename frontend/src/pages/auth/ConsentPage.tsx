@@ -171,7 +171,7 @@ export default function ConsentPage() {
       {/* 제목 묶음: 장식 없이 제목이 화면의 주인공 */}
       <section className={styles.intro}>
         <p className={styles.eyebrow}>당신의 편안한 밤을 위해</p>
-        <h1>온밤을 시작하기 전,<br />동의가 필요해요</h1>
+        <h1>온밤을 시작하기 전,<br />동의가 필요해요.</h1>
         <p className={styles.description}>안심하고 마음을 나눌 수 있도록<br />아래 내용을 확인해 주세요.</p>
       </section>
 

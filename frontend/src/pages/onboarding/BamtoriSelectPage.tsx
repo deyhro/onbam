@@ -26,7 +26,7 @@ export default function BamtoriSelectPage() {
     <main className={`screen ${styles.page}`}>
       <SurveyHeader
         step={1}
-        title={'함께 이야기할\n밤토리를 골라주세요'}
+        title={'함께 이야기할\n밤토리를 골라주세요.'}
         desc={'서로 다른 네 친구가\n당신의 마음 이야기를 함께 만들어 가요.'}
       />
 

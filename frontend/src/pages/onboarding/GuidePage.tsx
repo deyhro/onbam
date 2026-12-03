@@ -78,7 +78,7 @@ export default function GuidePage() {
   return (
     <main className={`screen ${styles.page}`}>
       <SurveyHeader step={4} title={`온밤은 이렇게
-${nickname}님의 수면을 챙겨요`} />
+${nickname}님의 수면을 챙겨요.`} />
 
       {/* 기능 두 개: 카드 없이 줄과 선 */}
       <div className={styles.features}>
@@ -96,7 +96,7 @@ ${nickname}님의 수면을 챙겨요`} />
       </div>
 
       {/* 하루 예시: 카드 없이 시간 줄 세 개 */}
-      <p className={styles.exampleTitle}>이렇게 흘러가요</p>
+      <p className={styles.exampleTitle}>이렇게 흘러가요.</p>
       {example.map((e) => (
         <div key={e.label} className={styles.exampleRow}>
           <span className={styles.exampleDot} style={{ background: e.color }} aria-hidden="true" />

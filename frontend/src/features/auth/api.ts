@@ -57,7 +57,7 @@ export function logout() {
  */
 export async function withdrawAccount(): Promise<void> {
   const userId = getUserId()
-  if (userId == null) throw new Error('로그인 정보가 없어요')
+  if (userId == null) throw new Error('로그인 정보가 없어요.')
   await apiRequest<void>(`/api/users/${userId}`, { method: 'DELETE' })
   clearAccessToken()
   // 채팅 버튼을 옮겨 둔 위치도 지움 → 다시 가입하면 처음 자리(가운데)에서 시작

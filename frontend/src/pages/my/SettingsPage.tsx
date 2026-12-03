@@ -108,7 +108,7 @@ export default function SettingsPage() {
       title: '수면',
       rows: [
         { kind: 'link', label: '수면 시간 설정', sub: sleepTimeSummary, onClick: () => setPopup('time') },
-        { kind: 'toggle', label: '취침 준비 알림', sub: '취침 30분 전에 알려드려요', toggle: 'bedAlert' },
+        { kind: 'toggle', label: '취침 준비 알림', sub: '취침 30분 전에 알려드려요.', toggle: 'bedAlert' },
         { kind: 'toggle', label: '기상 알람', toggle: 'wakeAlarm' },
         { kind: 'link', label: '수면 사운드', sub: `${noise === '끄기' ? '사용 안 함' : noise} · ${timerLabel}`, onClick: () => setPopup('noise') },
       ],
@@ -128,13 +128,13 @@ export default function SettingsPage() {
               {
                 kind: 'link' as const,
                 label: '1분 뒤 실제 알람 울려 보기',
-                sub: '누른 뒤 화면을 끄고 기다리면 잠금 화면 위로 울려요',
+                sub: '누른 뒤 화면을 끄고 기다리면 잠금 화면 위로 울려요.',
                 onClick: () => void testWakeAlarmIn(1),
               },
               {
                 kind: 'link' as const,
                 label: '1분 뒤 취침 알림 받아 보기',
-                sub: '누른 뒤 앱을 닫고 기다리면 상태바에 알림이 와요',
+                sub: '누른 뒤 앱을 닫고 기다리면 상태바에 알림이 와요.',
                 onClick: async () => {
                   const ok = await testBedReminderIn(1)
                   window.alert(

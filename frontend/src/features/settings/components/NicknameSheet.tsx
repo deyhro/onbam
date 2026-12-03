@@ -31,7 +31,7 @@ export default function NicknameSheet({ value, onSave, onClose }: Props) {
             maxLength={NICKNAME_MAX}
             value={nick}
             aria-label="닉네임"
-            placeholder="2~10자로 입력해 주세요"
+            placeholder="2~10자로 입력해 주세요."
             onChange={(e) => setNick(e.target.value.slice(0, NICKNAME_MAX))}
           />
           <span className={styles.counter}>

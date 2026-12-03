@@ -30,7 +30,7 @@ export default function NicknamePage() {
     <main className={`screen ${styles.page}`}>
       <SurveyHeader
         step={3}
-        title={'온밤에서 불릴\n닉네임을 정해주세요'}
+        title={'온밤에서 불릴\n닉네임을 정해주세요.'}
         desc={'밤토리가 이 이름으로 불러드려요.\n설정에서 언제든 바꿀 수 있어요.'}
       />
 
@@ -41,7 +41,7 @@ export default function NicknamePage() {
           maxLength={MAX}
           value={nick}
           aria-label="닉네임"
-          placeholder="2~10자로 입력해 주세요"
+          placeholder="2~10자로 입력해 주세요."
           className={styles.input}
           onChange={(e) => setNick(e.target.value.slice(0, MAX))}
         />

@@ -56,11 +56,11 @@ const COPY: Record<RoutineKind, {
   runGreeting: string; runLabel: string
 }> = {
   bed: {
-    pickGreeting: '오늘 하루도 수고했어요', pickTitle: '포근한 밤을 준비해요', pickGuide: '오늘 밤 할 루틴을 골라주세요.',
-    runGreeting: '오늘 하루 수고 많았어요', runLabel: '오늘 밤 루틴',
+    pickGreeting: '오늘 하루도 수고했어요', pickTitle: '포근한 밤을 준비해요.', pickGuide: '오늘 밤 할 루틴을 골라주세요.',
+    runGreeting: '오늘 하루 수고 많았어요.', runLabel: '오늘 밤 루틴',
   },
   wake: {
-    pickGreeting: '잘 잤어요', pickTitle: '상쾌하게 하루를 시작해요', pickGuide: '오늘 할 기상 루틴을 골라주세요.',
+    pickGreeting: '잘 잤어요', pickTitle: '상쾌하게 하루를 시작해요.', pickGuide: '오늘 할 기상 루틴을 골라주세요.',
     runGreeting: '잘 잤어요?', runLabel: '오늘 기상 루틴',
   },
 }
@@ -208,7 +208,7 @@ function RoutineSession({ kind, storageKey }: { kind: RoutineKind; storageKey: s
         <div className={styles.heading}>
           {draft ? (
             <div>
-              <span className={styles.greeting}>{copy.pickGreeting}, {displayName}님</span>
+              <span className={styles.greeting}>{copy.pickGreeting}, {displayName}님.</span>
               <p className={styles.title}>{tori.name}와 함께<br />{copy.pickTitle}</p>
             </div>
           ) : (
@@ -221,7 +221,7 @@ function RoutineSession({ kind, storageKey }: { kind: RoutineKind; storageKey: s
         <>
           {/* 고르기: 고른 개수 */}
           <section className={styles.count} aria-live="polite">
-            <div className={`${styles.countLine} ${styles.countTight}`}><strong>{draft.selectedIds.length}</strong><span>개 골랐어요</span></div>
+            <div className={`${styles.countLine} ${styles.countTight}`}><strong>{draft.selectedIds.length}</strong><span>개 골랐어요.</span></div>
             <p className={styles.countSub}>{copy.pickGuide}</p>
           </section>
 

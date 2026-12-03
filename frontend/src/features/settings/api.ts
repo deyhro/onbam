@@ -54,7 +54,7 @@ export type SettingsResponse = {
 /** 로그인한 회원의 설정 주소 (로그인 전이면 에러) */
 function settingsPath() {
   const userId = getUserId()
-  if (userId == null) throw new Error('로그인 정보가 없어요')
+  if (userId == null) throw new Error('로그인 정보가 없어요.')
   return `/api/users/${userId}/settings`
 }
 
