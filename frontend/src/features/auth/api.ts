@@ -53,13 +53,20 @@ export function logout() {
 /**
  * 회원탈퇴: DELETE /api/users/{userId}
  * - 명세(PDF)에 없던 API → 프론트에서 이 주소로 요청. 백엔드 구현 필요
- * - 성공하면 기기 토큰을 지움. 실패하면 에러를 그대로 던져서 화면이 '실패'를 보여주게 함
+ * - 성공하면 기기 토큰과 채팅 버튼 위치를 지움. 실패하면 에러를 그대로 던져서 화면이 '실패'를 보여주게 함
  */
 export async function withdrawAccount(): Promise<void> {
   const userId = getUserId()
   if (userId == null) throw new Error('로그인 정보가 없어요')
   await apiRequest<void>(`/api/users/${userId}`, { method: 'DELETE' })
   clearAccessToken()
+  // 채팅 버튼을 옮겨 둔 위치도 지움 → 다시 가입하면 처음 자리(가운데)에서 시작
+  // (키 이름은 features/chat/components/ChatFab.tsx 의 STORAGE_KEY 와 같아야 함. 로그아웃 때는 지우지 않음)
+  try {
+    localStorage.removeItem('onbam.chatFab.ratio.v3')
+  } catch {
+    // 저장소가 막혀 있어도 탈퇴는 이미 끝났으므로 그대로 진행
+  }
 }
 
 /** POST /api/users/{userId}/consents 요청 본문 (동의 화면의 항목 id: terms, privacy, sensitive, news) */
