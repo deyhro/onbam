@@ -8,9 +8,9 @@
 
 | 구분 | 호출 주체 | 수신 서버 | 주요 역할 |
 |---|---|---|---|
-| Backend API | Frontend | Spring Boot | 사용자 정보, 대화 기록, 수면 기록, 리포트 등 |
-| AI API | Spring Boot | FastAPI | 감정 분석, AI 챗봇 응답 생성 등 |
-| External API | Backend / AI Server | 외부 서비스 | LLM API 등 외부 서비스 연동 |
+| Backend API | Frontend | Spring Boot | 회원·설정, 대화 저장·기록, 수면·휴식, 루틴, 리포트 등 |
+| AI API | Frontend / Spring Boot | FastAPI | 앱: 감정 분석 · 챗봇 답변 · 음성 인식(STT) / 백엔드: 대화 요약 |
+| External API | Backend / AI Server | 외부 서비스 | 구글 · 카카오 로그인 확인, 음성 합성(Typecast), LLM 등 |
 
 > 개발 과정에서 변경될 수 있음.
 
@@ -25,16 +25,16 @@
 8. 파일 업로드 등 JSON이 적합하지 않은 경우에는 별도의 Content-Type을 명시
 
 ### Endpoint 예시
-- GET /api/chat-sessions<br/>
-- GET /api/chat-sessions/1/messages<br/>
-- POST /api/chat-sessions<br/>
-- POST /api/chat-sessions/1/messages<br/>
+- GET /api/chat/messages?limit=50<br/>
+- POST /api/chat/turns<br/>
+- GET /api/users/1006/reports/daily?date=2026-11-23<br/>
+- PUT /api/users/1006/routines/selection?kind=bed<br/>
 
 ### JSON 필드 명명 규칙
 JSON의 필드명은 **camelCase**를 사용<br/>
 
 {<br/>
-    "sessionId" : 1,<br/>
+    "chatId" : 1,<br/>
     "userMessage" : "오늘 하루가 너무 힘들었어."<br/>
 }
 
@@ -73,6 +73,20 @@ Authorization: Bearer {accessToken}
 ---
 
 ## 2. 시스템 간 통신 구조
+
+(2026-12-03 코드 기준)
+
+| 흐름 | 보내는 쪽 → 받는 쪽 | 내용 |
+|---|---|---|
+| 로그인 | 앱 → Spring Boot → 구글 · 카카오 | 소셜 토큰을 확인한 뒤 서비스 JWT 발급 (3장) |
+| 챗봇 답변 + 감정 분석 | 앱 → FastAPI `POST /chat/reply` · `POST /chat/reply/stream` | 밤토리 답변과 그 발화의 감정 분석(`emotion_analysis`)을 함께 받음 (5장) |
+| 음성 인식 | 앱 → FastAPI `POST /stt` | 음성 → 텍스트 |
+| 대화 저장 | 앱 → Spring Boot `POST /api/chat/turns` | 발화 · 답변 · 감정 분석을 한 번에 저장 (4-3) |
+| 음성 합성 | 앱 → Spring Boot `POST /api/chat/speech` → Typecast | 답변 글 → mp3 (4-5) |
+| 대화 요약 | Spring Boot → FastAPI `POST /chat/summarize` | 대화가 끝날 때 요약 · 안정도 · 회복 정도 계산 (4-4, 자동 종료) |
+| 그 밖의 기록 | 앱 → Spring Boot | 설정 · 수면 · 휴식 · 아침 체크인 · 루틴 · 리포트 |
+
+> 답변과 감정 분석은 앱이 AI 서버를 직접 부르고, 그 결과를 백엔드에 저장한다. 백엔드는 대화를 끝낼 때만 AI 서버에 요약을 요청한다.
 
 ## 3. 사용자 및 인증 API
 
@@ -206,17 +220,19 @@ Authorization: Bearer {accessToken}
 |---|---|---|---|
 | termsAgreed | boolean | X | 서비스 이용약관 동의 (필수 약관이라 가입하면 항상 동의 → 받기만 하고 저장하지 않음) |
 | privacyAgreed | boolean | O | 개인정보 수집·이용 동의 → true면 `Y`, false면 `N`으로 저장 |
+| sensitiveAgreed | boolean | X | 민감정보(대화·감정) 처리 동의 (필수 약관이라 동의해야 가입이 진행됨 → 받기만 하고 저장하지 않음) |
 | newsAgreed | boolean | X | 이벤트·혜택 안내 수신 동의 (선택) → true면 `Y`, false이거나 보내지 않으면 `N`으로 저장 (2026-12-02) |
 
 ```json
 {
   "termsAgreed": true,
   "privacyAgreed": true,
+  "sensitiveAgreed": true,
   "newsAgreed": false
 }
 ```
 
-> 개인정보 동의는 `users.privacy_agree_yn`, 이벤트·혜택 안내 동의는 `users.news_agree_yn`(2026-12-02 추가)에 저장한다. 이용약관 동의는 필수라 저장하지 않는다.
+> 개인정보 동의는 `users.privacy_agree_yn`, 이벤트·혜택 안내 동의는 `users.news_agree_yn`(2026-12-02 추가)에 저장한다. 이용약관 · 민감정보 처리 동의는 필수라 저장하지 않는다.
 
 **Response 204** (응답 본문 없음)
 
@@ -399,7 +415,252 @@ Authorization: Bearer {accessToken}
 
 ## 4. 챗봇 대화 API
 
+밤토리와 나눈 대화를 저장하고, 지난 대화를 불러오고, 대화를 끝낸다. 답변 생성은 앱이 AI 서버(`/chat/reply`)에 직접 요청하고, 백엔드는 **완성된 한 턴(사용자 발화 + 답변 + 감정 분석)을 저장**한다. (2026-11-30 구현, 12/02 사용자 종료 · 음성 합성 추가)
+
+**대화 규칙**
+
+- 대화방(`chat_sessions`)은 **첫 턴을 저장할 때(4-3)** 생긴다. 앱이 대화방 번호(`chatId`)를 보내면 그 대화방에 이어서 저장한다.
+- **자동 종료:** 마지막 사용자 발화 후 **33분** 동안 말이 없으면 서버가 1분마다 확인해 대화를 끝낸다. AI 서버에 요약을 받아 저장하고, 종료 시각은 `마지막 발화 + 33분`이다.
+- **종료 사유(`end_reason`)**
+
+| 값 | 언제 |
+|---|---|
+| `USER_END` | 사용자가 대화창을 닫거나 새 채팅을 누름 (4-4) |
+| `REST_MODE` | 33분 자동 종료 때 **그 대화를 시작한 뒤 켠 수면 모드(휴식)**가 아직 켜져 있음 |
+| `IDLE` | 33분 자동 종료 때 수면 모드가 꺼져 있음 |
+
+- `REST_MODE`로 끝나면 그 대화를 수면 모드의 하룻밤 기록과 연결(`chat_sessions.sleep_id`)한다. 그날 밤 **첫 번째** 수면 모드였다면 하룻밤 기록의 잠든 시각(`sleep_started_at`)을 대화 종료 시각으로 고친다. 두 번째 이후 수면 모드에서는 처음 잠든 시각을 그대로 둔다. (2026-12-02 · 12/03)
+- 수면 모드를 켤 때(7-1)도 마지막 발화가 33분 안인 대화를 그 하룻밤 기록에 연결한다. 텍스트 대화를 닫고 수면 모드를 켠 경우도 연결된다. (2026-12-03)
+- 대화방의 밤토리(`characterType`)는 **마지막으로 대화한 밤토리**로 저장한다. 대화 중에 밤토리를 바꾸면 메시지를 저장할 때마다 바뀐다. (2026-12-02)
+- 대화 내용 · 감정 분석 원본 · 대화 요약은 DB에 **암호화**해서 저장한다(`ENC:v1:...`). API 응답에는 원래 글로 되돌려서 보낸다. (2026-12-02)
+
+### 4-1. 지난 대화 불러오기
+
+채팅창에 지난 메시지를 보여줄 때 호출한다. **로그인한 본인의 메시지만** 최근 것부터 잘라 오고, 응답 안에서는 **오래된 순서**로 정렬한다. 여러 대화방의 메시지가 이어서 나온다.
+
+- **GET** `/api/chat/messages?beforeId={메시지 번호}&limit={개수}`
+- 인증: 필요 (본인 메시지만)
+
+**Query Parameter**
+
+| 이름 | 필수 | 설명 |
+|---|---|---|
+| beforeId | X | 이 메시지 번호보다 **앞(오래된)** 메시지만 가져옴. 처음 열 때는 보내지 않음 → 가장 최근 메시지부터 |
+| limit | X | 가져올 개수 1 ~ 100 (기본 50) |
+
+**Response 200**
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| messages | array | 메시지 목록 (오래된 순서) |
+| messages[].messageId | number | 메시지 번호 |
+| messages[].chatId | number | 대화방 번호 |
+| messages[].sender | string | `USER` 사용자 / `AI` 밤토리 |
+| messages[].content | string | 대화 내용 |
+| messages[].inputType | string | `TEXT` / `VOICE` (AI 메시지는 `TEXT`) |
+| messages[].characterType | string | 그 대화방의 밤토리 |
+| messages[].createdAt | string | 저장 시각 |
+| nextCursor | number \| null | 더 오래된 메시지를 가져올 때 다음 `beforeId`로 보낼 값. 더 없으면 null |
+| hasMore | boolean | 더 오래된 메시지가 있으면 true |
+
+```json
+{
+  "messages": [
+    { "messageId": 201, "chatId": 40, "sender": "USER", "content": "오늘 좀 피곤했어", "inputType": "TEXT", "characterType": "DANBAM", "createdAt": "2026-12-03T11:53:07" },
+    { "messageId": 202, "chatId": 40, "sender": "AI", "content": "고생 많았어. 천천히 쉬어 보자.", "inputType": "TEXT", "characterType": "DANBAM", "createdAt": "2026-12-03T11:53:08" }
+  ],
+  "nextCursor": 201,
+  "hasMore": true
+}
+```
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 400 | `limit`이 1 ~ 100이 아님 / `beforeId`가 1보다 작음 |
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+
+### 4-2. 말하는 중 표시 (활동 시각 갱신)
+
+사용자가 말을 보내는 순간 호출한다. 내용은 저장하지 않고, **이어 쓸 대화방이 있으면 마지막 발화 시각(`last_user_at`)만 지금으로 갱신**한다. 답변을 기다리는 동안 33분 자동 종료가 일어나지 않게 하는 용도이다.
+
+- **POST** `/api/chat/activity`
+- 인증: 필요
+
+**Request Body**
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| characterType | string | O | `DANBAM` / `TANBAM` / `KKULBAM` / `BYEOLBAM` |
+
+```json
+{ "characterType": "DANBAM" }
+```
+
+**Response 200**
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| chatId | number \| null | 이어 쓸 대화방 번호. 끝나지 않았고 마지막 발화가 33분 안인 대화가 없으면 null (새 대화방은 4-3에서 생김) |
+| occurredAt | string | 기록한 시각 |
+
+```json
+{ "chatId": 40, "occurredAt": "2026-12-03T11:53:07.1234567" }
+```
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 400 | `characterType`이 없음 / 4종이 아님 |
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+| 404 | 회원이 없음 |
+
+### 4-3. 대화 한 턴 저장
+
+AI 답변까지 완성되면 호출한다. 사용자 메시지, AI 메시지, 사용자 메시지의 감정 분석 결과를 **한 번에** 저장한다.
+
+- **POST** `/api/chat/turns`
+- 인증: 필요
+
+**Request Body**
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| userMessage | string | O | 사용자 발화 (최대 1000자, 음성은 STT로 바꾼 글) |
+| assistantMessage | string | O | 밤토리 답변 |
+| characterType | string | O | 이번에 대화한 밤토리 (4종) → 대화방의 밤토리도 이 값으로 바뀜 |
+| inputType | string | O | `TEXT` / `VOICE` |
+| emotionAnalysis | object | O | AI 서버 답변에 함께 온 `emotion_analysis`를 그대로 보냄 (5장). `probabilities`(객체)와 `sleep_stability_score`(숫자)가 꼭 있어야 함 |
+| chatId | number | X | 이어 쓸 대화방 번호 (4-2 응답). 없거나 이미 끝난 대화방이면 **새 대화방**을 만듦 |
+| userActivityAt | string | O | 사용자가 말한 시각. 새 대화방이면 마지막 발화 시각으로 저장 |
+
+```json
+{
+  "userMessage": "오늘 좀 피곤했어",
+  "assistantMessage": "고생 많았어. 천천히 쉬어 보자.",
+  "characterType": "DANBAM",
+  "inputType": "TEXT",
+  "emotionAnalysis": {
+    "probabilities": { "기쁨": 0.02, "당황": 0.03, "분노": 0.01, "불안": 0.12, "상처": 0.05, "슬픔": 0.61 },
+    "major_emotions": ["슬픔"],
+    "arousal_score": 38,
+    "sleep_stability_score": 64
+  },
+  "chatId": 40,
+  "userActivityAt": "2026-12-03T11:53:07"
+}
+```
+
+> `emotionAnalysis`에는 위 값 말고도 AI 서버가 준 값이 더 있을 수 있으며, 받은 그대로 `chat_messages.analysis_json`에 저장해 대화 요약 때 쓴다.
+
+**Response 201**
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| chatId | number | 저장된 대화방 번호 (새로 만들었으면 새 번호) |
+| userMessageId | number | 사용자 메시지 번호 |
+| assistantMessageId | number | AI 메시지 번호 |
+
+```json
+{ "chatId": 40, "userMessageId": 201, "assistantMessageId": 202 }
+```
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 400 | 필수 값이 없음 / `userMessage`가 1000자 초과 / 밤토리 · 입력 방식이 올바르지 않음 / `emotionAnalysis`에 `probabilities`나 `sleep_stability_score`가 없음 |
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+| 403 | 다른 회원의 대화방 번호 |
+| 404 | 대화방이 없음 / 회원이 없음 |
+
+### 4-4. 대화 끝내기 (사용자 종료)
+
+사용자가 대화창을 닫거나(끌어내리기 · 바깥 누르기) **새 채팅**을 누르면 호출한다. 로그인한 본인의 **지금 하고 있는 대화**(끝나지 않았고 마지막 발화가 33분 안인 가장 최근 대화)를 끝낸다.
+
+- **POST** `/api/chat/end` (Request Body 없음)
+- 인증: 필요
+
+처리 순서: ① 대화 내용을 읽음 → ② AI 서버에 요약 요청(몇 초) → ③ 요약 · 안정도 · 회복 정도와 함께 `USER_END`로 저장 (종료 시각 = 지금)
+
+**Response 200**
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| chatId | number \| null | 대상 대화방 번호. 끝낼 대화가 없으면 null |
+| ended | boolean | 이번 요청으로 끝냈으면 true |
+
+| 경우 | 응답 |
+|---|---|
+| 끝냄 | `{ "chatId": 40, "ended": true }` |
+| 끝낼 대화가 없음 (이미 끝남 / 대화를 안 함) | `{ "chatId": null, "ended": false }` |
+| 요약을 기다리는 사이 새 말이 들어옴 → 끝내지 않음 | `{ "chatId": 40, "ended": false }` |
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+| 502 | AI 요약 실패 ("대화 요약에 실패했습니다. 잠시 후 자동으로 종료됩니다.") → 대화는 열어 두고, 33분 자동 종료가 다시 처리 |
+
+### 4-5. 답변 음성 합성 (TTS)
+
+밤토리 답변을 음성(mp3)으로 바꾼다. 백엔드가 외부 음성 서비스(Typecast)에 밤토리별 목소리로 요청한다. 저장하지 않는다.
+
+- **POST** `/api/chat/speech`
+- 인증: 필요
+
+**Request Body**
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| text | string | O | 읽을 글 (최대 2000자) |
+| characterType | string | O | 목소리를 고를 밤토리 (4종) |
+
+```json
+{ "text": "고생 많았어. 천천히 쉬어 보자.", "characterType": "DANBAM" }
+```
+
+**Response 200** — 본문은 JSON이 아니라 **mp3 파일**이다. (`Content-Type: audio/mpeg`, `Cache-Control: no-store`)
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 400 | `text`가 없음 / 2000자 초과 / 밤토리가 4종이 아님 |
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+| 502 | 음성 생성 실패 / 음성 서비스에 연결하지 못함 |
+| 503 | 음성 서비스가 설정되지 않음 / 사용량 초과 등으로 잠시 사용할 수 없음 |
+
 ## 5. 감정 분석 API
+
+감정 분석은 **백엔드에 따로 부르는 주소가 없다.** AI 서버가 챗봇 답변을 만들 때 그 발화의 감정을 함께 분석해 `/chat/reply` 응답의 `emotion_analysis`로 돌려주고, 앱이 이 값을 4-3 대화 저장의 `emotionAnalysis`로 그대로 보낸다. (AI 서버에는 감정만 분석하는 `POST /emotion/analyze`도 있지만, 저장되는 감정 분석은 답변과 함께 온 값이다.)
+
+**저장 규칙** (사용자 메시지 1개 → `emotion_analyses` 1줄, AI 메시지는 분석하지 않음)
+
+| 저장 칸 | 값 |
+|---|---|
+| emotion_label | `major_emotions`의 첫 번째 감정. 비어 있으면 `중립/일상` |
+| score | 그 감정의 확률 0 ~ 1 (소수 4자리) |
+| all_scores | `probabilities` 전체 (감정 6종의 확률) |
+| model_version | `koelectra-v5` |
+
+**감정 6종** — 리포트(9장)에서는 영어 이름으로 보낸다.
+
+| 저장 값 | 리포트 이름 |
+|---|---|
+| 기쁨 | happy |
+| 분노 | anger |
+| 슬픔 | sad |
+| 상처 | disgust |
+| 불안 | fear |
+| 당황 | surprise |
+
+- `중립/일상`은 리포트에서 감정 없음(null)으로 본다.
+- `sleep_stability_score`(수면 준비 안정도 0 ~ 100)는 대화가 끝날 때 AI 서버가 대화 시작 · 종료 안정도와 회복 정도(종료 − 시작)를 계산하는 데 쓴다. → 9-2 `startStabilityScore` · `endStabilityScore` · `recoveryAmount`
+- 백엔드 `emotion` 패키지의 Controller · Service · DTO 파일은 비어 있다. (감정 저장은 4-3에서 함께 처리)
 
 ## 6. 수면 기록 API
 
@@ -455,6 +716,8 @@ Authorization: Bearer {accessToken}
 ### 6-2. 수면 기록 갱신 (잠든 시각 / 기상 시각)
 
 수면 모드를 켤 때 잠든 시각, 기상 알람을 끌 때 기상 시각을 저장한다. **보낸 값만 바뀌고, 안 보낸 값은 그대로** 둔다.
+
+> 앱이 수면 모드를 켤 때 보낸 잠든 시각은 임시값이다. 그날 밤 첫 수면 모드 중에 대화가 끝나면(`REST_MODE`) 서버가 잠든 시각을 그 대화의 종료 시각으로 고친다. (4장 대화 규칙, 2026-12-02)
 
 - **PATCH** `/api/sleep-records/{sleepId}`
 - 인증: 필요 (본인 기록만)
@@ -526,6 +789,43 @@ Authorization: Bearer {accessToken}
 | 400 | `from` 또는 `to`가 없음 / 날짜 형식이 틀림 / `from`이 `to`보다 늦음 |
 | 401 | 토큰이 없음 / 위조됨 / 만료됨 |
 
+### 6-4. 홈 화면 조회
+
+홈 화면에 보여줄 닉네임, 최근 수면 만족도, 목표 취침 · 기상 시각을 한 번에 돌려준다. 시각을 바꿀 때는 설정 변경(3-9)을 쓴다.
+
+- **GET** `/api/users/{userId}/home`
+- 인증: 필요 (본인만)
+
+**Response 200**
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| userId | number | 회원 번호 |
+| nick | string | 닉네임 |
+| satisfaction | number \| null | 가장 최근 아침 체크인의 수면 만족도 0 ~ 100. 기록이 없으면 null |
+| satisfactionDate | string \| null | 그 만족도를 저장한 날짜(`checked_at`의 날짜). 기록이 없으면 null |
+| bedTime | string | 목표 취침 시각 `HH:mm:ss`. 설정이 없으면 `23:00:00` |
+| wakeupTime | string | 목표 기상 시각 `HH:mm:ss`. 설정이 없으면 `07:00:00` |
+
+```json
+{
+  "userId": 1006,
+  "nick": "홍길동",
+  "satisfaction": 78,
+  "satisfactionDate": "2026-11-24",
+  "bedTime": "23:00:00",
+  "wakeupTime": "07:00:00"
+}
+```
+
+**오류**
+
+| 상태 | 상황 |
+|---|---|
+| 401 | 토큰이 없음 / 위조됨 / 만료됨 |
+| 403 | 남의 `{userId}`로 요청 |
+| 404 | 회원이 없음 |
+
 ## 7. 휴식 모드 API
 
 수면 기록 하나에 휴식 기록(`rest_sessions`)을 **여러 번** 남길 수 있다. (수면 기록 1 : 휴식 N)
@@ -574,6 +874,8 @@ Authorization: Bearer {accessToken}
   "endedAt": null
 }
 ```
+
+> **잠들기 전 대화 연결 (2026-12-03):** 휴식을 시작하면 서버가 이 회원의 대화 중 **마지막 발화가 33분(대화 자동 종료 시간) 안인 대화**를 이 하룻밤 기록에 연결한다(`chat_sessions.sleep_id`). 이미 끝난 대화(직접 종료 · 무응답)든 진행 중인 대화든 연결하며, 이미 다른 하룻밤 기록과 연결된 대화는 그대로 둔다. 응답 모양은 바뀌지 않는다.
 
 **오류**
 
@@ -667,7 +969,8 @@ Authorization: Bearer {accessToken}
 - **날짜 기준 (정오 규칙) · 대화**: **대화 시작 시각**으로 정한다. 00:00 ~ 11:59에 시작하면 **전날**, 12:00 ~ 23:59에 시작하면 **그날**이다. (예: 11/24 01:30에 시작한 대화 → 11/23)
 - **날짜 기준 · 루틴**: 루틴 기록의 **'루틴 하루'**(앱이 계산해서 보낸 날짜, 10장 참고)를 그대로 쓴다. (2026-11-27 추가)
 - **종료된 대화만** 나온다. 진행 중인 대화는 종료된 뒤에 나온다.
-- 회복 정도(`recoveryAmount`): 대화 전 감정에서 대화 후 얼마나 회복됐는지, **AI 모델이 대화마다 계산한 0 ~ 100 정수**를 그대로 보낸다. AI 값이 아직 저장되지 않았으면 `null`.
+- 회복 정도(`recoveryAmount`): 대화 전 감정에서 대화 후 얼마나 회복됐는지, **AI 모델이 대화마다 계산한 -100 ~ 100 정수**(= 종료 안정도 − 시작 안정도, 나빠지면 음수)를 그대로 보낸다. AI 값이 아직 저장되지 않았으면 `null`. (2026-12-03 범위 바로잡음)
+- 감정 완화 점수(`startStabilityScore`, `endStabilityScore`): 대화 시작 · 종료 때의 **수면 준비 안정도 0 ~ 100** (AI 계산). 리포트의 '감정 완화' 차트에 쓴다. (2026-12-03 추가)
 - 긍정/부정(`sentiment`), 각성도(`startArousal`, `endArousal`)는 보내지 않는다. (2026-11-26 결정)
 
 **감정 이름 (DB 한글 → 응답 영어)**
@@ -708,7 +1011,7 @@ Authorization: Bearer {accessToken}
 | days | array | 기록이 있는 날 목록, 날짜 오름차순. 없으면 `[]` |
 | days[].date | string | 날짜 `YYYY-MM-DD` |
 | days[].score | number \| null | 수면 만족도 0 ~ 100. 그날 수면 기록이 여러 건이면 **마지막 기록**(기록 번호가 가장 큰 것)의 값. 없으면 null |
-| days[].recoveryAmount | number \| null | 회복 정도 0 ~ 100. 그날 대화가 여러 번이면 **마지막 대화**(가장 늦게 시작한 종료된 대화)의 값. 대화가 없거나 AI 값이 없으면 null |
+| days[].recoveryAmount | number \| null | 회복 정도 -100 ~ 100. 그날 대화가 여러 번이면 **마지막 대화**(가장 늦게 시작한 종료된 대화)의 값. 대화가 없거나 AI 값이 없으면 null |
 | days[].change | string \| null | 달력 점 색 = 그날 **마지막 대화**의 감정 변화. `worse`(심화) / `same`(유지) / `better`(완화). 대화가 없거나 그 대화에 감정 분석이 없으면 null (2026-11-30 추가) |
 
 **감정 변화(`change`) 계산** (프론트 `features/report/emotionRecovery.ts`와 같은 규칙)
@@ -742,7 +1045,7 @@ Authorization: Bearer {accessToken}
 
 ### 9-2. 일별 리포트 (마음 기록)
 
-하루의 수면 만족도와, 그날 **종료된 대화마다** 밤토리 · 대화 전후 감정 · 감정 점수 · 회복 정도 · 요약을 보낸다. 그리고 그날 **고른 루틴과 실천 여부**(`routines`)를 보낸다. (루틴은 2026-11-27 추가)
+하루의 수면 만족도와, 그날 **종료된 대화마다** 밤토리 · 대화 전후 감정 · 감정 점수 · 회복 정도 · 감정 완화 점수 · 요약을 보낸다. 그리고 그날 **고른 루틴과 실천 여부**(`routines`)를 보낸다. (루틴은 2026-11-27 추가)
 
 - **GET** `/api/users/{userId}/reports/daily?date=YYYY-MM-DD`
 - 인증: 필요 (본인만)
@@ -766,9 +1069,11 @@ Authorization: Bearer {accessToken}
 | conversations[].end | string \| null | 대화 후 감정 = 그 대화의 **마지막** 감정 분석 결과 (영어 이름) |
 | conversations[].startScores | object \| null | 대화 전 감정 점수 6개 (0 ~ 100). 감정 분석이 없으면 null |
 | conversations[].endScores | object \| null | 대화 후 감정 점수 6개 (0 ~ 100). 감정 분석이 없으면 null |
-| conversations[].recoveryAmount | number \| null | 회복 정도 0 ~ 100 (AI 값이 없으면 null) |
+| conversations[].recoveryAmount | number \| null | 회복 정도 -100 ~ 100 (AI 값이 없으면 null) |
 | conversations[].summary | string \| null | 대화 요약 (AI 값이 없으면 null) |
-| conversations[].keywords | array | 대화 키워드. **저장 위치가 정해질 때까지 항상 `[]`** |
+| conversations[].keywords | array | 대화 키워드. **만들지 않기로 결정해서(2026-12-02) 항상 `[]`** |
+| conversations[].startStabilityScore | number \| null | 시작 감정 완화 점수 = 대화 시작 안정도 0 ~ 100 (AI 값이 없으면 null) (2026-12-03 추가) |
+| conversations[].endStabilityScore | number \| null | 끝 감정 완화 점수 = 대화 종료 안정도 0 ~ 100 (AI 값이 없으면 null) (2026-12-03 추가) |
 | routines | object | 그날 루틴 기록. `bed`(취침 전) · `wake`(기상 후) 두 목록이 **항상** 들어 있다. 기록이 없으면 둘 다 `[]` (2026-11-27 추가) |
 | routines.bed[] | array | 그날 고른 취침 전 루틴, **그날 순서대로**. 목록 길이 = 그날 고른 루틴 개수. `routines.wake[]`도 같은 모양 |
 | routines.bed[].routineId | number \| null | 루틴 번호 (추천 1 ~ 20, 직접 추가 21 ~). 그 뒤에 **지운 직접 추가 루틴이면 null** |
@@ -801,7 +1106,9 @@ Authorization: Bearer {accessToken}
       "endScores": { "happy": 8, "anger": 3, "sad": 61, "disgust": 4, "fear": 20, "surprise": 4 },
       "recoveryAmount": 40,
       "summary": "내일 발표 걱정으로 잠이 오지 않았던 이야기",
-      "keywords": []
+      "keywords": [],
+      "startStabilityScore": 35,
+      "endStabilityScore": 75
     },
     {
       "bamtori": "DANBAM",
@@ -812,7 +1119,9 @@ Authorization: Bearer {accessToken}
       "endScores": { "happy": 70, "anger": 2, "sad": 10, "disgust": 3, "fear": 10, "surprise": 5 },
       "recoveryAmount": 75,
       "summary": "친구와 통화한 일을 떠올리며 마음이 편해진 이야기",
-      "keywords": []
+      "keywords": [],
+      "startStabilityScore": 15,
+      "endStabilityScore": 90
     }
   ],
   "routines": {
@@ -1053,3 +1362,5 @@ Authorization: Bearer {accessToken}
 | 409 | Conflict | 이미 있어서 만들 수 없음 (예: 설정이 이미 있는데 또 만들기) / DB 제약 위반 | "이미 설정이 있습니다." / "이미 있는 데이터이거나 저장할 수 없는 값입니다." |
 | 415 | Unsupported Media Type | Body를 JSON이 아닌 형식으로 보냄 (`Content-Type`) | "요청 형식(Content-Type)은 application/json 이어야 합니다." |
 | 500 | Internal Server Error | 예상 못 한 서버 오류 | "서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요." |
+| 502 | Bad Gateway | 백엔드가 부른 외부 서버가 실패 — AI 대화 요약(4-4), 음성 합성(4-5) (2026-12-03 추가) | "대화 요약에 실패했습니다. 잠시 후 자동으로 종료됩니다." / "음성 생성에 실패했습니다." |
+| 503 | Service Unavailable | 음성 서비스가 설정되지 않았거나 잠시 사용할 수 없음 (4-5) (2026-12-03 추가) | "음성 서비스가 설정되지 않았습니다." / "음성 서비스를 잠시 사용할 수 없습니다." |
