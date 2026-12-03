@@ -217,7 +217,7 @@ public class ChatService {
 
         SummaryResult summary = parseSummary(result);
         LocalDateTime endedAt = lastUserAt.plusMinutes(idleMinutes); // 대화 종료 시각 = 마지막 발화 + 33분
-        session.finish(endedAt, endReasonWithSleep(session.getUserId(), endedAt),
+        session.finish(endedAt, endReasonWithSleep(session.getUserId(), session.getStartedAt(), endedAt),
                 summary.summary(), summary.start(), summary.end(), summary.amount(), summary.status());
         return true;
     }
@@ -279,6 +279,8 @@ public class ChatService {
     /**
      * [12/2 추가] 대화가 끝날 때 수면모드가 켜져 있는지 보고 종료 사유를 정합니다.
      *   - 수면모드 켜짐 = 이 회원에게 아직 끝나지 않은 휴식 기록(rest_sessions.ended_at 이 NULL)이 있음
+     *     [12/3 수정] 단, 이 대화가 시작된 뒤(chatStartedAt 이후)에 켠 휴식만 봄
+     *       (수면모드를 안 끄고 앱을 닫아 '진행 중'으로 남은 예전 휴식은 무시 → 그 경우 IDLE)
      *     → "REST_MODE"
      *     → 그 휴식이 그날 밤 "첫 수면모드"면 잠든 시각(sleep_records.sleep_started_at)을 대화 종료 시각으로 고침
      *        (앱이 수면모드에 들어갈 때 넣은 임시값을 더 정확한 값으로 바꿈)
@@ -286,9 +288,10 @@ public class ChatService {
      *   - 수면모드 꺼짐 → "IDLE"
      * 잠든 시각은 값만 바꾸면 트랜잭션이 끝날 때 JPA 가 알아서 UPDATE 함 (변경 감지)
      */
-    private String endReasonWithSleep(Long userId, LocalDateTime endedAt) {
+    private String endReasonWithSleep(Long userId, LocalDateTime chatStartedAt, LocalDateTime endedAt) {
         RestSessionEntity rest = restSessionRepository
-                .findTopByUser_UserIdAndEndedAtIsNullOrderByStartedAtDescRestIdDesc(userId)
+                .findTopByUser_UserIdAndEndedAtIsNullAndStartedAtGreaterThanEqualOrderByStartedAtDescRestIdDesc(
+                        userId, chatStartedAt)
                 .orElse(null);
         if (rest == null) {
             return "IDLE";
