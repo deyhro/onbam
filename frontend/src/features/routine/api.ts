@@ -101,7 +101,7 @@ function selectedServerIds(kind: RoutineKind, selection: RoutineSelection) {
 async function putSelection(kind: RoutineKind) {
   const routineIds = selectedServerIds(kind, getRoutineSelection(kind))
   if (!routineIds.length) return
-  await apiRequest<RoutineResponse[]>(`${routinesPath()}/selection?kind=${kind}`, {
+  await apiRequest<RoutineResponse[]>(`${routinesPath()}/selection?kind=${kind}&date=${getRoutineDateKey()}`, {
     method: 'PUT',
     body: JSON.stringify({ routineIds }),
   })

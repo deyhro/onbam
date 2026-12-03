@@ -16,9 +16,12 @@ import type { BamtoriId } from '../../constants/bamtori'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import type { EmotionId } from '../../constants/emotions'
 import { EMOTION_BY_ID } from '../../constants/emotions'
+import { RECOMMENDED_ROUTINES, type RoutineKind } from '../../constants/routines'
+import { getRoutineSelection } from '../../store/routineSelection'
 import { getUserId } from '../auth/tokenStorage'
 import type { ConversationDetails, EmotionChange, EmotionScores, ReportRecord, Sentiment } from './reportDay'
 import type { YearMonth } from './reportMonth'
+import type { ReportRoutineItem } from './reportRoutines'
 
 /** 월별 리포트의 하루 (기록이 있는 날만 보내면 됨) */
 export type MonthlyReportDay = {
@@ -62,6 +65,34 @@ export type DailyReportResponse = {
   date: string // 'YYYY-MM-DD'
   score: number | null
   conversations: DailyConversationResponse[] // 그날 끝난 대화들 (시작 시각 순서), 없으면 []
+  routines?: Partial<Record<RoutineKind, DailyRoutineResponse[]>>
+}
+
+export type DailyRoutineResponse = {
+  routineId: number | null
+  label: string
+  emoji: string | null
+  order: number
+  done: boolean
+}
+
+function toReportRoutines(kind: RoutineKind, items: DailyRoutineResponse[]): ReportRoutineItem[] {
+  const byServerId = new Map(
+    [...RECOMMENDED_ROUTINES[kind], ...getRoutineSelection(kind).custom]
+      .filter((routine) => routine.serverId != null)
+      .map((routine) => [routine.serverId!, routine]),
+  )
+  return [...items].sort((a, b) => a.order - b.order).map((item) => {
+    const local = item.routineId == null ? undefined : byServerId.get(item.routineId)
+    return {
+      id: local?.id ?? (item.routineId == null
+        ? `${kind}-archived-${encodeURIComponent(item.label)}-${item.order}`
+        : `${kind}-custom-server-${item.routineId}`),
+      label: item.label,
+      emoji: item.emoji ?? RECOMMENDED_ROUTINES[kind].find((routine) => routine.serverId === item.routineId)?.emoji ?? '',
+      done: item.done,
+    }
+  })
 }
 
 function reportsPath() {
@@ -150,9 +181,15 @@ export function fetchDailyReport(dateKey: string) {
     const response = await apiRequest<DailyReportResponse>(`${reportsPath()}/daily?date=${dateKey}`)
     const conversations = (response.conversations ?? []).map(toConversation)
     const last = conversations[conversations.length - 1]
+    const routines: NonNullable<ReportRecord['routines']> = {}
+    for (const kind of ['bed', 'wake'] as const) {
+      const items = response.routines?.[kind]
+      if (items?.length) routines[kind] = toReportRoutines(kind, items)
+    }
     const record: ReportRecord = {
       score: response.score,
       ...(last ? { emotion: last.end ?? null, conversation: last, conversations } : {}),
+      ...(Object.keys(routines).length ? { routines } : {}),
     }
     return record
   })
