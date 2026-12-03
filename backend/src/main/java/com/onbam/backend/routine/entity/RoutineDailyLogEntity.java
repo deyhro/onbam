@@ -88,6 +88,18 @@ public class RoutineDailyLogEntity {
         this.routineOrder = routineOrder;
     }
 
+    // ★ [12/3 추가] 수정용 메서드 : 지워진 루틴의 줄(routine = NULL)을 새 루틴에 다시 연결
+    //   예) 오늘 실천한 "원숭이 따라하기"를 지웠다가 같은 이름으로 다시 추가 → 새 줄을 만들지 않고 이 줄을 이어 씀
+    //       (안 하면 그날 기록 · 리포트에 같은 루틴이 두 줄로 보임)
+    //   실천 여부(doneYn)는 그대로 둠 → 오늘 이미 한 건 그대로 인정
+    //   이름 · 이모지는 새 루틴 값으로 다시 복사 (이름은 같지만 이모지는 바뀌었을 수 있음)
+    //   @Transactional 안에서 호출하면 변경 감지로 UPDATE 자동 실행
+    public void relink(RoutineListEntity routine) {
+        this.routine = routine;
+        this.routineName = routine.getRoutineName();
+        this.routineEmoji = routine.getRoutineEmoji();
+    }
+
     // ★ 수정용 메서드 : 실천 표시 (Y)
     public void complete() {
         this.doneYn = "Y";
