@@ -106,9 +106,18 @@ public class RoutineService {
                 ? null
                 : request.getEmoji().trim();
 
-        // routine_list 에 저장 (팀원이 만든 생성자 : routine_add = 'Y' 로 들어감)
         // trim() : 앞뒤 공백 제거 (예: "  물 한 잔 " → "물 한 잔")
-        RoutineListEntity routine = new RoutineListEntity(user, request.getLabel().trim(), routineType, emoji);
+        String label = request.getLabel().trim();
+
+        // [12/3 추가] 같은 종류(취침 / 기상)에 같은 이름 루틴이 이미 있으면 409
+        //   (추천 루틴 + 내가 추가한 루틴 중, 앞뒤 공백을 뺀 이름이 완전히 같은 것)
+        //   프론트가 추가 창에서 먼저 막고, 서버는 놓쳤을 때를 위한 안전장치
+        if (hasSameName(userId, routineType, label)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 있는 루틴입니다.");
+        }
+
+        // routine_list 에 저장 (팀원이 만든 생성자 : routine_add = 'Y' 로 들어감)
+        RoutineListEntity routine = new RoutineListEntity(user, label, routineType, emoji);
         routineListRepository.save(routine); // 저장 후 routine.getRoutineNo() 에 자동 번호가 채워짐
 
         // 고른 목록 맨 뒤 순서 = 지금 가장 큰 순서 + 1 (고른 게 없으면 1)
@@ -296,6 +305,13 @@ public class RoutineService {
         // 그날 기록에 없는 루틴을 완료 표시한 경우 (예: 그날 기록을 만든 뒤에 새로 추가한 루틴)
         //   → 그날 기록 맨 뒤에 실천(Y)으로 추가
         if (done) {
+            // [12/3 추가] 오늘 지운 같은 이름 루틴의 줄이 남아 있으면 → 새 줄 대신 그 줄을 이어 씀
+            RoutineDailyLogEntity deleted = findDeletedSameName(dailyLogs, routine);
+            if (deleted != null) {
+                deleted.relink(routine);
+                deleted.complete();
+                return;
+            }
             int lastOrder = 0;
             for (RoutineDailyLogEntity dailyLog : dailyLogs) {
                 lastOrder = Math.max(lastOrder, dailyLog.getRoutineOrder());
@@ -335,8 +351,21 @@ public class RoutineService {
             RoutineDailyLogEntity dailyLog = logByNo.remove(no); // 꺼내면서 목록에서 지움
             if (dailyLog != null) {
                 dailyLog.changeOrder(order); // 이미 있는 줄 → 순서만 바꿈 (UPDATE)
+                continue;
+            }
+            RoutineListEntity routine = routineByNo.get(no);
+            // [12/3 추가] 오늘 지운 같은 이름 루틴의 줄이 남아 있으면 → 새 줄 대신 그 줄을 이 루틴에 다시 연결
+            //   (지금 leftovers 에는 루틴이 지워진 줄만 들어 있음)
+            RoutineDailyLogEntity deleted = findDeletedSameName(leftovers, routine);
+            if (deleted != null) {
+                leftovers.remove(deleted); // 아래 "빠진 줄" 정리에서 다시 다루지 않도록 꺼냄
+                deleted.relink(routine);
+                deleted.changeOrder(order);
+                if (deleted.isDone()) {
+                    completeToday(user, userId, routine, date); // 앱 실천하기 화면에도 완료로 보이게
+                }
             } else {
-                routineDailyLogRepository.save(new RoutineDailyLogEntity(user, date, routineByNo.get(no), order)); // INSERT
+                routineDailyLogRepository.save(new RoutineDailyLogEntity(user, date, routine, order)); // INSERT
             }
         }
 
@@ -355,6 +384,46 @@ public class RoutineService {
             }
         }
         routineDailyLogRepository.deleteAll(removed); // DELETE
+    }
+
+    // [12/3 추가] 같은 종류에 같은 이름 루틴이 이미 있는지 (직접 추가할 때 검사)
+    //   추천 루틴 + 내가 추가한 루틴 중, 앞뒤 공백을 뺀 이름이 label 과 완전히 같으면 true
+    //   예) "물 한 잔 마시기" 가 추천 루틴에 있으면 같은 이름으로 추가 불가 / "물 한잔 마시기" 는 다른 이름
+    private boolean hasSameName(Long userId, String routineType, String label) {
+        List<RoutineListEntity> routines = new ArrayList<>();
+        routines.addAll(routineListRepository.findByRoutineTypeAndUserIsNullOrderByRoutineNo(routineType));
+        routines.addAll(routineListRepository.findByRoutineTypeAndUser_UserIdOrderByRoutineNo(routineType, userId));
+        for (RoutineListEntity routine : routines) {
+            if (label.equals(routine.getRoutineName().trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // [12/3 추가] 그날 기록 중 "루틴이 지워진 줄(routine = NULL)"이면서 이름이 같은 줄 찾기, 없으면 null
+    //   오늘 실천하고 지운 루틴을 같은 이름으로 다시 추가했을 때 기록이 두 줄이 되지 않게 하려고 씀
+    private RoutineDailyLogEntity findDeletedSameName(List<RoutineDailyLogEntity> dailyLogs, RoutineListEntity routine) {
+        for (RoutineDailyLogEntity dailyLog : dailyLogs) {
+            if (dailyLog.getRoutine() == null && routine.getRoutineName().equals(dailyLog.getRoutineName())) {
+                return dailyLog;
+            }
+        }
+        return null;
+    }
+
+    // [12/3 추가] 이 루틴을 그날(date) 완료로 저장 (routine_completion)
+    //   지운 루틴의 실천 기록(Y)을 새 루틴이 이어받았을 때, 앱 실천하기 화면에도 완료로 보이게 함
+    //   기록이 있으면 날짜만 바꾸고(변경 감지로 UPDATE), 없으면 새로 저장(INSERT) : setDone 과 같은 방식
+    private void completeToday(UserEntity user, Long userId, RoutineListEntity routine, LocalDate date) {
+        RoutineCompletionEntity completion = routineCompletionRepository
+                .findById(new RoutineUserId(userId, routine.getRoutineNo()))
+                .orElse(null);
+        if (completion != null) {
+            completion.complete(date);
+        } else {
+            routineCompletionRepository.save(new RoutineCompletionEntity(user, routine, date));
+        }
     }
 
     // 공통 : 프론트 값(bed / wake) → DB 값(NIGHT / MORNING), 그 외 값이면 400
