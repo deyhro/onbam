@@ -178,7 +178,9 @@ public class ReportService {
                     toScores(first),                       // startScores
                     toScores(last),                        // endScores
                     toInteger(session.getRecoveryScore()), // recoveryAmount
-                    session.getSummary()));                // summary
+                    session.getSummary(),                  // summary
+                    toInteger(session.getStartStabilityScore()), // [12/3 추가] startStabilityScore (감정 완화 차트)
+                    toInteger(session.getEndStabilityScore())));  // [12/3 추가] endStabilityScore
         }
 
         return new DailyReportResponseDto(date, score, conversations, routines);

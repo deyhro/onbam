@@ -10,7 +10,8 @@ import java.util.Map;
 // 하루에 대화를 여러 번 하면 이 DTO 가 여러 개 → DailyReportResponseDto.conversations 목록에 담김
 //   { "bamtori": "DANBAM", "startedAt": "2026-11-24T01:30:00", "start": "fear", "end": "sad",
 //     "startScores": { "happy": 3, ... }, "endScores": { "happy": 8, ... },
-//     "recoveryAmount": 40, "summary": "...", "keywords": [] }
+//     "recoveryAmount": 40, "summary": "...", "keywords": [],
+//     "startStabilityScore": 45, "endStabilityScore": 52 }   ← [12/3 추가] 감정 완화 점수
 @Getter
 public class DailyConversationDto {
 
@@ -24,11 +25,15 @@ public class DailyConversationDto {
     private final Integer recoveryAmount;           // 회복 정도 0~100 (chat_sessions.recovery_score, AI 서버가 보내 준 값 그대로), 없으면 null
     private final String summary;                   // 대화 요약 (chat_sessions.summary), 없으면 null
     private final List<String> keywords;            // 대화 키워드 : DB 에 저장할 곳이 아직 없어서 항상 빈 목록 []
+    // [12/3 추가] 프론트 리포트 '감정 완화' 차트용 (AI 서버가 대화 종료 때 계산해 준 값)
+    private final Integer startStabilityScore;      // 시작 감정 완화 점수 0~100 (chat_sessions.start_stability_score), 없으면 null
+    private final Integer endStabilityScore;        // 끝 감정 완화 점수 0~100 (chat_sessions.end_stability_score), 없으면 null
 
     // Service 가 한글 → 영어 변환, 점수 ×100 계산을 끝낸 값을 받아서 그대로 담음
     public DailyConversationDto(String bamtori, LocalDateTime startedAt, String start, String end,
                                 Map<String, Integer> startScores, Map<String, Integer> endScores,
-                                Integer recoveryAmount, String summary) {
+                                Integer recoveryAmount, String summary,
+                                Integer startStabilityScore, Integer endStabilityScore) {
         this.bamtori = bamtori;
         this.startedAt = startedAt;
         this.start = start;
@@ -38,5 +43,7 @@ public class DailyConversationDto {
         this.recoveryAmount = recoveryAmount;
         this.summary = summary;
         this.keywords = List.of(); // 키워드 저장 칸이 생기면 그때 값을 받도록 바꿈
+        this.startStabilityScore = startStabilityScore;
+        this.endStabilityScore = endStabilityScore;
     }
 }
