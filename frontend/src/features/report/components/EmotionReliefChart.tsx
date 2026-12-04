@@ -1,10 +1,10 @@
 /**
  * [features/report/components/EmotionReliefChart.tsx] 일일 리포트 '감정 완화' 차트 (12/3 시안)
  * - 0~100 점수 바: 0 = 악화, 100 = 완화. 바 전체를 왼쪽 끝부터 오른쪽 끝까지 다홍 → 노랑 → 연두로 칠함
- * - 바 위에는 끝 점수 자리에만 구간 표정 (25점 단위)
+ * - 바 위에는 처음·끝 점수 자리에 구간 표정 (25점 단위). 완화·악화가 아니면(유지) 끝 표정 하나만 (두 표정이 겹치지 않게)
  * - 악화 · 유지 · 완화 판정은 AI 서버와 같은 기준 (features/report/emotionRecovery 의 reliefChange, 10점 이상 차이)
  * - 막대 위 화살표: 완화면 오른쪽(›), 악화면 왼쪽(‹), 유지면 화살표 없이 표정만 (12/3 수정)
- *   · 완화: 10점 자리 ~ 끝 표정 / 악화: 끝 표정 ~ 90점 자리 (시작 점수와 상관없이 막대 전체에 걸쳐 채움)
+ *   · 완화: 처음 표정 옆 ~ 끝 표정 옆 / 악화: 끝 표정 옆 ~ 처음 표정 옆 (12/4 수정: 두 표정 사이만 채움)
  *   화살표 간격은 고정(가운데끼리 36px), 그 길이에 들어가는 만큼 개수를 채움
  * - 아래: 'A점에서 B점으로 완화되었어요 / 악화되었어요 / 유지되었어요', 같은 점수면 'A점 그대로예요'
  * - 점수: 백엔드 startStabilityScore · endStabilityScore (features/report/api.ts), 없으면 '기록이 없어요'
@@ -35,16 +35,11 @@ const clamp = (score: number) => Math.round(Math.min(100, Math.max(0, score)))
 const ARROW_WIDTH = 6
 const ARROW_GAP = 30
 
-/** 화살표가 시작하는 막대 자리 (12/3 수정): 완화는 10점 자리부터, 악화는 90점 자리부터 (시작 점수와 상관없음) */
-const UP_FROM = 10
-const DOWN_FROM = 90
-
-/** 10 · 90점 자리 쪽은 4px, 표정 쪽은 표정 반쪽(14px) + 4px 를 비우고 그 사이에만 화살표 */
-const START_SPACE = 4
+/** 표정 반쪽(14px) + 4px 를 비우고 그 사이에만 화살표 (12/4: 처음 표정 옆 ~ 끝 표정 옆) */
 const FACE_SPACE = 18
 
 /** 막대 위 화살표 줄. 화면 폭·글자 크기가 바뀌면 길이를 다시 재서 개수를 맞춤 */
-function ReliefArrows({ end, up }: { end: number; up: boolean }) {
+function ReliefArrows({ start, end, up }: { start: number; end: number; up: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [count, setCount] = useState(0)
 
@@ -60,10 +55,12 @@ function ReliefArrows({ end, up }: { end: number; up: boolean }) {
     return () => observer.disconnect() // 화면에서 사라지면 감시 끝
   }, [])
 
-  // 완화: 왼쪽 = 10점 자리, 오른쪽 = 표정 / 악화: 왼쪽 = 표정, 오른쪽 = 90점 자리
-  // (끝 점수가 10점 근처 이하로 완화 · 90점 근처 이상으로 악화면 자리가 없어 화살표 0개)
-  const left = up ? `calc(${UP_FROM}% + ${START_SPACE}px)` : `calc(${end}% + ${FACE_SPACE}px)`
-  const right = up ? `calc(${100 - end}% + ${FACE_SPACE}px)` : `calc(${100 - DOWN_FROM}% + ${START_SPACE}px)`
+  // 완화: 왼쪽 = 처음 표정 옆, 오른쪽 = 끝 표정 옆 / 악화: 왼쪽 = 끝 표정 옆, 오른쪽 = 처음 표정 옆
+  // (두 표정 사이 자리가 없으면 화살표 0개)
+  const from = up ? start : end
+  const to = up ? end : start
+  const left = `calc(${from}% + ${FACE_SPACE}px)`
+  const right = `calc(${100 - to}% + ${FACE_SPACE}px)`
 
   return (
     <span ref={ref} className={styles.arrows} style={{ left, right }} aria-hidden="true">
@@ -88,7 +85,8 @@ export default function EmotionReliefChart({ conversation }: { conversation: Con
   return (
     <div className={styles.relief}>
       <div className={styles.bar} role="img" aria-label={end === start ? `${start}점 ${message}` : `${start}점에서 ${end}점으로 ${message}`}>
-        {change !== 'same' && <ReliefArrows end={end} up={change === 'better'} />}
+        {change !== 'same' && <ReliefArrows start={start} end={end} up={change === 'better'} />}
+        {change !== 'same' && <img src={reliefFace(start)} alt="" className={styles.face} style={{ left: `${start}%` }} />}
         <img src={reliefFace(end)} alt="" className={styles.face} style={{ left: `${end}%` }} />
       </div>
       <p className={styles.text}>
