@@ -23,7 +23,7 @@
 
 .desc {
   margin: -8px 0 0;
-  font-size: 14px;
+  font-size: 12px;
   color: var(--color-text-sub);
 }
 
@@ -71,7 +71,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -138,18 +138,18 @@
 }
 
 .summary span {
-  font-size: 14px;
+  font-size: 12px;
   color: var(--color-text-sub);
 }
 
 .summary strong {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .compactWheels .summary strong {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 /* ---------- 수면 사운드: 이름표 + 휠 한 칸 ---------- */
@@ -162,7 +162,7 @@
 .wheelLabel {
   width: 64px;
   flex-shrink: 0;
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -226,24 +226,24 @@
   outline: none;
   background: transparent;
   color: var(--color-text);
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .nameField input::placeholder {
   color: var(--color-text-faint);
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 400;
 }
 
 .counter {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--color-text-faint);
   font-variant-numeric: tabular-nums;
 }
 
 .hintError {
   margin: -8px 0 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--color-danger);
 }

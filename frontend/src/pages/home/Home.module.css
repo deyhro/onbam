@@ -42,7 +42,7 @@
 }
 
 .date {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--sky-text-sub);
 }
 
@@ -61,7 +61,7 @@
 
 .title {
   margin: 2px 0 0;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.45;
   word-break: keep-all;
@@ -76,7 +76,7 @@
 
 .scoreLabel {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--sky-text-sub);
 }
 
@@ -85,7 +85,7 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 17px;
+  font-size: 14px;
   color: var(--sky-text-sub);
 }
 
@@ -105,7 +105,7 @@
   border: none;
   background: transparent;
   color: var(--sky-text);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -130,7 +130,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--sky-text-sub);
 }
 
@@ -141,7 +141,7 @@
   flex-shrink: 0;
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--sky-text);
   text-decoration: underline;
@@ -181,7 +181,7 @@
 .planName {
   grid-column: 2;
   grid-row: 1;
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -189,7 +189,7 @@
   grid-column: 1;
   grid-row: 2;
   padding-right: 8px;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.15;
