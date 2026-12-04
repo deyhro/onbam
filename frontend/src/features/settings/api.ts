@@ -4,8 +4,9 @@
  * - 명세(PDF)에만 있는 API: PATCH /api/users/{userId} (닉네임 변경) → 백엔드 구현 필요
  * - 서버에 보내는 값: 밤토리, 취침·기상 시간, 요일별 취침·기상 시간(월~일 7칸), 취침·기상 알림 켜짐 여부, 음량,
  *   수면 사운드 종류 (코드 S001~S006. 서버 설정에는 '끄기'를 저장할 수 없어 끄기일 때는 보내지 않음)
+ *   · 수면 시간 팝업에서 고른 요일(selectedDays)은 따로 보내지 않고, 고르지 않은 요일을 요일별 시간의 null 로 보냄
  * - 서버에 보내지 않는 값 (받을 필드가 없어서 기기에만 저장):
- *   자동 종료 타이머, 수면 시간 팝업에서 고른 편집용 요일(selectedDays), 알람 예외
+ *   자동 종료 타이머, 알람 예외
  * - '아직 서버에 못 올린 설정' 메모(onbam.settingsPending):
  *   설정을 바꾸면 먼저 메모를 남기고, 서버 저장이 성공하면 지움.
  *   메모가 있는 동안에는 서버 값으로 기기 값을 덮어쓰지 않고, 기기 값을 서버로 다시 올림
@@ -15,7 +16,7 @@ import { ApiError, apiRequest, trySync } from '../../api/client'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../constants/bamtori'
 import { getBamtori, setBamtori } from '../../store/bamtori'
 import { getBedAlert, setBedAlert } from '../../store/bedAlert'
-import { getSleepPlan, setSleepPlan } from '../../store/sleepPlan'
+import { ALL_DAYS, alarmDays, getSleepPlan, setSleepPlan } from '../../store/sleepPlan'
 import { getWakeAlarmOn, setWakeAlarmOn } from '../../store/wakeAlarm'
 import { getAccessToken, getUserId } from '../auth/tokenStorage'
 import { getSoundVolume, setSoundVolume } from './sleepSoundAudio'
@@ -26,8 +27,8 @@ export type SettingsRequest = {
   characterType?: BamtoriId // DANBAM / TANBAM / KKULBAM / BYEOLBAM
   bedTime?: string // 'HH:MM' (서버 LocalTime)
   wakeupTime?: string
-  bedTimes?: string[] // 요일별 취침 시간 (월~일 7칸, 'HH:MM')
-  wakeupTimes?: string[] // 요일별 기상 시간 (월~일 7칸, 'HH:MM')
+  bedTimes?: (string | null)[] // 요일별 취침 시간 (월~일 7칸, 'HH:MM', 고르지 않은 요일 = null = 알람 없음)
+  wakeupTimes?: (string | null)[] // 요일별 기상 시간 (월~일 7칸, 'HH:MM', 고르지 않은 요일 = null = 알람 없음)
   noiseType?: string // 수면 사운드 코드 S001 ~ S006
   noiseVolume?: number // 0~100
   bedAlarmYn?: 'Y' | 'N'
@@ -68,7 +69,7 @@ const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 
 /**
  * 서버 요일별 시간(7칸) → 기기 요일별 시간(7칸)
- * - null 칸(서버에서 알람 없는 요일)은 대표 시간(fallback)으로 채움 (앱에는 '안 울리는 요일' 기능이 없어서)
+ * - null 칸(서버에서 알람 없는 요일)은 대표 시간(fallback)으로 채움 (울릴지 말지는 toSelectedDays 의 고른 요일로 따로 기억)
  * - 7칸이 아니거나 형식이 틀리면 undefined (요일별 시간은 반영하지 않음)
  */
 function toDeviceDays(times: (string | null)[] | undefined, fallback: string): string[] | undefined {
@@ -77,9 +78,25 @@ function toDeviceDays(times: (string | null)[] | undefined, fallback: string): s
   return days.every((day) => CLOCK.test(day)) ? days : undefined
 }
 
+/**
+ * 서버 요일별 시간(7칸) → 고른 요일(알람 요일) 번호
+ * - 취침 · 기상 모두 시간이 있는 요일만 고른 요일 (null = 알람 없는 요일)
+ * - 7칸이 아니거나 고른 요일이 하나도 없으면 undefined (기기의 고른 요일은 그대로 둠)
+ */
+function toSelectedDays(bedTimes: (string | null)[] | undefined, wakeupTimes: (string | null)[] | undefined) {
+  if (!Array.isArray(bedTimes) || !Array.isArray(wakeupTimes) || bedTimes.length !== 7 || wakeupTimes.length !== 7) return undefined
+  const days = ALL_DAYS.filter((day) => bedTimes[day] != null && wakeupTimes[day] != null)
+  return days.length > 0 ? days : undefined
+}
+
 /** 두 요일별 시간 목록이 같은지 (7칸을 한 줄 글자로 이어 붙여 비교) */
 function sameDays(a: string[], b: string[]) {
   return a.join() === b.join()
+}
+
+/** 두 고른 요일 목록이 같은지 (고른 순서와 상관없이 비교) */
+function sameSelection(a: number[], b: number[]) {
+  return [...a].sort().join() === [...b].sort().join()
 }
 
 /** 지금 기기에 저장된 값으로 설정 요청 본문을 만듦 */
@@ -90,8 +107,9 @@ export function buildSettingsRequest(): SettingsRequest {
     bedTime: plan.bed,
     wakeupTime: plan.wake,
     // 요일별 시간: 기기에 없으면(요일별로 바꾼 적 없음) 대표 시간 7칸
-    bedTimes: plan.bedDays ?? Array(7).fill(plan.bed),
-    wakeupTimes: plan.wakeDays ?? Array(7).fill(plan.wake),
+    //   고르지 않은 요일은 null (= 그 요일 알람 없음, 취침 · 기상 같은 요일)
+    bedTimes: alarmDays(plan.bedDays ?? Array(7).fill(plan.bed), plan.selectedDays),
+    wakeupTimes: alarmDays(plan.wakeDays ?? Array(7).fill(plan.wake), plan.selectedDays),
     // 끄기면 코드가 없으므로 빼고 보냄 (PATCH 는 보낸 필드만 바뀌므로 서버의 이전 사운드가 그대로 남음)
     noiseType: toNoiseCode(getWhiteNoise()) ?? undefined,
     noiseVolume: Math.round(getSoundVolume()),
@@ -192,17 +210,21 @@ export function applySettingsToDevice(settings: SettingsResponse) {
   // 요일별 시간 (null 칸은 대표 시간으로 채움, 형식이 틀리면 undefined)
   const bedDays = toDeviceDays(settings.bedTimes, bed)
   const wakeDays = toDeviceDays(settings.wakeupTimes, wake)
+  // 고른 요일 (서버에서 null 이 아닌 요일 = 알람 요일)
+  const selectedDays = toSelectedDays(settings.bedTimes, settings.wakeupTimes)
   // 기기의 요일별 시간 (요일별로 바꾼 적 없으면 대표 시간 7칸)
   const deviceBedDays = plan.bedDays ?? Array(7).fill(plan.bed)
   const deviceWakeDays = plan.wakeDays ?? Array(7).fill(plan.wake)
-  // 시간이 하나라도 다를 때만 저장 (같으면 그대로 둬서 알람을 괜히 다시 예약하지 않음)
-  //   요일별 시간을 못 받았으면(undefined) 대표 시간만 비교하고, 기기의 요일별 시간은 그대로 둠
+  // 시간이나 고른 요일이 하나라도 다를 때만 저장 (같으면 그대로 둬서 알람을 괜히 다시 예약하지 않음)
+  //   요일별 시간을 못 받았으면(undefined) 대표 시간만 비교하고, 기기의 요일별 시간 · 고른 요일은 그대로 둠
   const changed =
     plan.bed !== bed ||
     plan.wake !== wake ||
     (bedDays !== undefined && !sameDays(bedDays, deviceBedDays)) ||
-    (wakeDays !== undefined && !sameDays(wakeDays, deviceWakeDays))
-  if (changed) setSleepPlan({ bed, wake, bedDays, wakeDays })
+    (wakeDays !== undefined && !sameDays(wakeDays, deviceWakeDays)) ||
+    (selectedDays !== undefined && !sameSelection(selectedDays, plan.selectedDays ?? ALL_DAYS))
+  // selectedDays 가 undefined 면 넘기지 않음 (넘기면 기기의 고른 요일이 지워짐)
+  if (changed) setSleepPlan({ bed, wake, bedDays, wakeDays, ...(selectedDays && { selectedDays }) })
   setBedAlert(settings.bedAlarmYn === 'Y')
   setWakeAlarmOn(settings.wakeupAlarmYn === 'Y')
   setSoundVolume(settings.noiseVolume)

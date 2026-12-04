@@ -87,6 +87,18 @@ export function useSleepPlan() {
   return useSyncExternalStore(subscribe, getSleepPlan)
 }
 
+/** 월~일 모든 요일 번호 (0=월 ~ 6=일). 고른 요일(selectedDays)을 저장한 적 없으면 모든 요일에 알람 */
+export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
+
+/**
+ * 알람·서버에 보낼 요일별 시간: 고른 요일(selectedDays)만 시간을 남기고 나머지는 null (null = 그 요일 알람 없음)
+ * - 예: 월~수만 고름 → ['23:40','23:40','23:40',null,null,null,null]
+ * - 기기에는 7칸 시간을 그대로 두고(루틴 하루 계산 등에 사용), 보낼 때만 이 함수로 바꿈
+ */
+export function alarmDays(times: string[], selectedDays: number[] = ALL_DAYS): (string | null)[] {
+  return times.map((time, index) => (selectedDays.includes(index) ? time : null))
+}
+
 /** '23:30' → '오후 11:30' */
 export function formatClockKo(clock: string) {
   const [h, m] = clock.split(':').map(Number)

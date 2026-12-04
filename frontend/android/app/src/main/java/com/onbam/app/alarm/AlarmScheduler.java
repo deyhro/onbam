@@ -76,6 +76,12 @@ public final class AlarmScheduler {
         }
         long now = Math.max(System.currentTimeMillis(), p.getLong("lastOccurrence", 0));
         long trigger = AlarmScheduleTime.next(bed ? times : null, wakeTimes, bed, now);
+        // 울릴 요일이 하나도 없으면(모든 요일 null) 예약하지 않고 취소
+        if (trigger == Long.MAX_VALUE) {
+            p.edit().remove("nextTrigger").commit();
+            alarmManager(context).cancel(operation(context, action, request, 0));
+            return;
+        }
         p.edit().putLong("nextTrigger", trigger).commit();
         setAlarm(context, trigger, action, request, bed);
     }
@@ -88,7 +94,8 @@ public final class AlarmScheduler {
         try {
             if (saved != null) {
                 JSONArray days = new JSONArray(saved);
-                for (int i = 0; i < 7; i++) times[i] = days.getString(i);
+                // null 칸은 null 그대로 (= 그 요일은 울리지 않음, AlarmScheduleTime 이 건너뜀)
+                for (int i = 0; i < 7; i++) times[i] = days.isNull(i) ? null : days.getString(i);
             }
         } catch (Exception error) {
             Arrays.fill(times, fallback);

@@ -32,13 +32,14 @@ async function isAllowed() {
  */
 let bedReminderCommands = Promise.resolve()
 
-export function scheduleBedReminder(bed: string, enabled: boolean, bedDays: string[] | undefined, wake: string, wakeDays?: string[]) {
+// bedDays · wakeDays : 월~일 7칸, null 인 요일은 알림 없음 (store/sleepPlan 의 alarmDays)
+export function scheduleBedReminder(bed: string, enabled: boolean, bedDays: (string | null)[] | undefined, wake: string, wakeDays?: (string | null)[]) {
   const next = bedReminderCommands.then(() => updateBedReminder(bed, enabled, bedDays, wake, wakeDays))
   bedReminderCommands = next.catch(() => {})
   return next
 }
 
-async function updateBedReminder(bed: string, enabled: boolean, bedDays: string[] | undefined, wake: string, wakeDays?: string[]) {
+async function updateBedReminder(bed: string, enabled: boolean, bedDays: (string | null)[] | undefined, wake: string, wakeDays?: (string | null)[]) {
   if (!isNativeApp()) return
   try {
     await LocalNotifications.cancel({ notifications: [BED_REMINDER_ID, ...Array.from({ length: 7 }, (_, day) => 1010 + day)].map(id => ({ id })) })
