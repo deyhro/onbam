@@ -23,7 +23,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -41,7 +41,7 @@
   border-radius: 18px;
   background: transparent;
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -60,7 +60,7 @@
 
 .timestamp {
   align-self: center;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--color-text-muted);
 }
 
@@ -93,7 +93,7 @@
   padding: 10px 14px;
   border-radius: 4px 18px 18px 18px;
   background: var(--color-bubble-bot);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -104,7 +104,7 @@
   border-radius: 18px 18px 4px 18px;
   background: var(--color-primary);
   color: var(--color-on-primary);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -123,7 +123,7 @@
 
 .emotionResult {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .inputBar {
@@ -156,7 +156,7 @@
   border-radius: 22px;
   background: var(--color-input-soft);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 14px;
   outline: none;
 }
 

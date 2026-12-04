@@ -20,7 +20,7 @@
 
 .title {
   margin: 0;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 700;
 }
 
@@ -32,7 +32,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .kv + .kv {
@@ -40,12 +40,12 @@
 }
 
 .kv > span:first-child {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-sub);
 }
 
 .score {
-  font-size: 14px;
+  font-size: 17px;
   color: var(--color-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -53,7 +53,7 @@
 
 .none {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--color-text-faint);
 }
 
@@ -81,7 +81,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 15px;
   text-align: left;
 }
 
@@ -131,7 +131,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .routineEmoji {
@@ -188,7 +188,7 @@
 }
 
 .conversationTitle b {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 500;
 }
 
@@ -224,7 +224,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-sub);
 }
 
@@ -240,7 +240,7 @@
 
 .summary {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.65;
   word-break: keep-all;
 }
@@ -263,13 +263,13 @@
 
 .emptyTitle {
   margin: 16px 0 0;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .emptyText {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--color-text-sub);
   word-break: keep-all;

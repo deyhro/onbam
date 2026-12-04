@@ -27,7 +27,7 @@
 }
 
 .headerTitle {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 500;
 }
 
@@ -40,14 +40,14 @@
 
 .title {
   margin: 16px 0 0;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .lead {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--color-text-sub);
 }
@@ -70,7 +70,7 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  font-size: 12px;
+  font-size: 15px;
   word-break: keep-all;
 }
 
@@ -85,13 +85,13 @@
 .notes li {
   align-items: flex-start;
   padding: 12px 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
 .footnote {
   margin: 12px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--color-text-muted);
 }
@@ -102,7 +102,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  font-size: 12px;
+  font-size: 15px;
   line-height: 22px;
   cursor: pointer;
   word-break: keep-all;
@@ -144,7 +144,7 @@
   border: none;
   background: transparent;
   color: var(--color-text-sub);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -161,7 +161,7 @@
 .status {
   color: var(--color-text-sub);
   text-align: center;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .status:not(:empty) {

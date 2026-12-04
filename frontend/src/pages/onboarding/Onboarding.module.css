@@ -45,12 +45,12 @@
 }
 
 .summary span {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--color-text-sub);
 }
 
 .summary strong {
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -74,18 +74,18 @@
   background: transparent;
   padding: 0;
   color: var(--color-text);
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
 }
 
 .input::placeholder {
   color: var(--color-text-faint);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 400;
 }
 
 .counter {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -93,7 +93,7 @@
 /* 조건에 안 맞을 때만 빨간 안내 한 줄 */
 .hintError {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-danger);
 }
 
@@ -122,7 +122,7 @@
 .greetName {
   display: block;
   margin: 0 0 6px 4px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text-sub);
 }
@@ -133,7 +133,7 @@
   padding: 14px 16px;
   border-radius: 18px;
   background: var(--color-surface);
-  font-size: 12px;
+  font-size: 16px;
   line-height: 1.55;
   word-break: keep-all;
 }
@@ -173,13 +173,13 @@
 
 .featureTitle {
   display: block;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .featureDesc {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--color-text-sub);
   word-break: keep-all;
@@ -194,7 +194,7 @@
 /* 하루 예시: 카드 없이 시간 줄 세 개 */
 .exampleTitle {
   margin: 20px 0 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text-sub);
 }
@@ -204,7 +204,7 @@
   align-items: center;
   gap: 12px;
   min-height: 36px;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .exampleDot {
@@ -223,7 +223,7 @@
 
 .guideNotice {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   text-align: center;
   color: var(--color-text-muted);
   word-break: keep-all;
