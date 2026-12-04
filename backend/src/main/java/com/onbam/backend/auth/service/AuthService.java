@@ -46,7 +46,7 @@ public class AuthService {
         String hashedLoginKey = loginKeyHasher.hash(loginKey); // → users.login_key 에는 이 해시값을 저장
 
         // 2) 이미 가입한 회원인지 조회 (가입 유형 + 고유번호 조합이 UNIQUE)
-        UserEntity existing = findMember(TYPE_GOOGLE, loginKey, hashedLoginKey).orElse(null);
+        UserEntity existing = findMember(TYPE_GOOGLE, hashedLoginKey).orElse(null);
         boolean isNewUser = existing == null;
 
         // 3) 처음이면 가입(저장, 고유번호는 해시값으로), 아니면 기존 회원 사용
@@ -68,7 +68,7 @@ public class AuthService {
         String hashedLoginKey = loginKeyHasher.hash(loginKey); // → users.login_key 에는 이 해시값을 저장
 
         // 2) 이미 가입한 회원인지 조회 (가입 유형 + 고유번호 조합이 UNIQUE)
-        UserEntity existing = findMember(TYPE_KAKAO, loginKey, hashedLoginKey).orElse(null);
+        UserEntity existing = findMember(TYPE_KAKAO, hashedLoginKey).orElse(null);
         boolean isNewUser = existing == null;
 
         // 3) 처음이면 가입(저장, 고유번호는 해시값으로), 아니면 기존 회원 사용 (이메일은 없으면 null 로 저장)
@@ -81,14 +81,12 @@ public class AuthService {
         return new AuthResponse(jwtProvider.createToken(user.getUserId()), isNewUser, user.getUserId(), user.getNick());
     }
 
-    // [12/1 추가] 가입한 회원 찾기 (A안 : 기존 회원은 건드리지 않음)
-    //   1) 해시값으로 먼저 찾음 → 해시 적용 후 가입한 회원
-    //   2) 없으면 고유번호 그대로 한 번 더 찾음 → 해시 적용 전에 가입한 회원 (DB 에 숫자 그대로 저장돼 있음)
-    //   ※ 기존 회원을 한꺼번에 해시로 바꾸는 작업(최종 전환)을 하면 2)는 지워도 됨
-    // Optional.or : 앞의 조회 결과가 비어 있을 때만 뒤의 조회를 실행
-    private Optional<UserEntity> findMember(String userType, String loginKey, String hashedLoginKey) {
-        return userRepository.findByUserTypeAndLoginKey(userType, hashedLoginKey)
-                .or(() -> userRepository.findByUserTypeAndLoginKey(userType, loginKey));
+    // [12/1 추가] 가입한 회원 찾기 : 가입 유형 + 고유번호 해시값으로 찾음
+    // [12/4 수정] 기존 회원의 고유번호도 모두 해시로 바꿔서(최종 전환 완료)
+    //   예전에 하던 "고유번호 그대로 한 번 더 찾기"는 지움 → 해시값으로만 찾음
+    // Optional : 회원이 없으면 빈 값 (호출한 곳에서 orElse(null) 로 신규 가입인지 판단)
+    private Optional<UserEntity> findMember(String userType, String hashedLoginKey) {
+        return userRepository.findByUserTypeAndLoginKey(userType, hashedLoginKey);
     }
 
     // 카카오 닉네임이 없으면 임시값 "온밤" (users.nick 은 NOT NULL, 최대 50자)
