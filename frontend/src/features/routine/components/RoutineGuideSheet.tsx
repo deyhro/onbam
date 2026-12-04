@@ -22,8 +22,8 @@ type Props = {
 
 /** 말풍선 최대 줄 수 · 기본 글자 크기(CSS .bubbleText 와 같은 값) · 가장 작게 줄일 크기 */
 const MAX_LINES = 4
-const BASE_SIZE = 12
-const MIN_SIZE = 12
+const BASE_SIZE = 14
+const MIN_SIZE = 11
 
 /** 직접 추가 루틴 인사에 쓰는 이름: '몽글이' → '몽글님', '하늘' → '하늘님' */
 function politeName(nickname: string | null) {

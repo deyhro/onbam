@@ -40,13 +40,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
 }
 
 /* '사운드 변경': 밑줄 글자 */
 .hint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--night-text-sub);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -77,12 +77,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--night-text-sub);
   font-variant-numeric: tabular-nums;
 }
 
 .timer span:last-child {
-  font-size: 12px;
+  font-size: 14px;
   color: #ffffff;
 }

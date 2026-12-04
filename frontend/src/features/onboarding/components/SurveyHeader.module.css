@@ -9,7 +9,7 @@
 }
 
 .step {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
@@ -40,7 +40,7 @@
 
 .title {
   margin: 0;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.4;
@@ -49,7 +49,7 @@
 
 .desc {
   margin: 0;
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--color-text-sub);
   white-space: pre-line;

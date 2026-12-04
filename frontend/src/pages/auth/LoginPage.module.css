@@ -58,7 +58,7 @@
 
 .tagline {
   margin: 0;
-  font-size: 12px;
+  font-size: 15px;
   letter-spacing: -0.01em;
   color: var(--color-text-sub);
 }
@@ -72,7 +72,7 @@
 .button {
   height: 52px;
   border-radius: 14px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -111,7 +111,7 @@
 /* 구글 로그인 실패 시 보여주는 에러 문구 */
 .error {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   text-align: center;
   color: #ff8a8a;
