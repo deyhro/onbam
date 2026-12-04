@@ -15,21 +15,22 @@ import { ROUTES } from '../../constants/routes'
 import { useIsLoggedIn } from '../auth/tokenStorage'
 import { isNativeApp } from '../../native'
 import { isWakeAlarmRinging, onWakeAlarmRinging, requestAlarmPermissions, scheduleWakeAlarm } from '../../native/wakeAlarm'
-import { useSleepPlan } from '../../store/sleepPlan'
+import { alarmDays, useSleepPlan } from '../../store/sleepPlan'
 import { useWakeAlarmOn } from '../../store/wakeAlarm'
 
 export default function WakeAlarmSync() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const pathRef = useRef(pathname)
-  const { wake, wakeDays } = useSleepPlan()
+  const { wake, wakeDays, selectedDays } = useSleepPlan()
   const enabled = useWakeAlarmOn()
   const loggedIn = useIsLoggedIn() // 로그아웃(토큰 없음)이면 알람을 예약하지 않고 취소
 
-  // 기상 시간·알람 설정·로그인 상태가 바뀔 때마다 다시 예약
+  // 기상 시간·고른 요일·알람 설정·로그인 상태가 바뀔 때마다 다시 예약
+  //   고르지 않은 요일은 null → 그 요일은 알람이 울리지 않음
   useEffect(() => {
-    void scheduleWakeAlarm(wake, enabled && loggedIn, wakeDays)
-  }, [wake, enabled, loggedIn, wakeDays])
+    void scheduleWakeAlarm(wake, enabled && loggedIn, alarmDays(wakeDays ?? Array(7).fill(wake), selectedDays))
+  }, [wake, enabled, loggedIn, wakeDays, selectedDays])
 
   useEffect(() => {
     pathRef.current = pathname

@@ -13,8 +13,9 @@ type Setup = { notifications: boolean; fullScreen: boolean; exactAlarm: boolean 
 
 interface WakeAlarmPlugin {
   // 예외 설정(공휴일 · 1회 건너뛰기)은 보내지 않음 → 안드로이드 쪽은 기본값(꺼짐)으로 동작
-  schedule(options: { hour: number; minute: number; weekdays?: string[] }): Promise<void>
-  scheduleBedReminder(options: { enabled: boolean; hour: number; minute: number; weekdays?: string[]; wake: string; wakeWeekdays?: string[] }): Promise<void>
+  // weekdays · wakeWeekdays : 월~일 7칸 'HH:MM', null 인 요일은 울리지 않음
+  schedule(options: { hour: number; minute: number; weekdays?: (string | null)[] }): Promise<void>
+  scheduleBedReminder(options: { enabled: boolean; hour: number; minute: number; weekdays?: (string | null)[]; wake: string; wakeWeekdays?: (string | null)[] }): Promise<void>
   consumeBedReminderTap(): Promise<{ tapped: boolean }>
   cancel(): Promise<void>
   stop(): Promise<void>
@@ -31,13 +32,13 @@ const WakeAlarm = registerPlugin<WakeAlarmPlugin>('WakeAlarm')
 /** 매일 기상 알람 예약 ('07:00'). enabled=false 면 끄기 */
 let wakeCommands = Promise.resolve()
 
-export function scheduleWakeAlarm(wake: string, enabled: boolean, weekdays?: string[]) {
+export function scheduleWakeAlarm(wake: string, enabled: boolean, weekdays?: (string | null)[]) {
   const next = wakeCommands.then(() => updateWakeAlarm(wake, enabled, weekdays))
   wakeCommands = next.catch(() => {})
   return next
 }
 
-async function updateWakeAlarm(wake: string, enabled: boolean, weekdays?: string[]) {
+async function updateWakeAlarm(wake: string, enabled: boolean, weekdays?: (string | null)[]) {
   if (!isNativeApp()) return
   try {
     if (!enabled) {
@@ -51,7 +52,7 @@ async function updateWakeAlarm(wake: string, enabled: boolean, weekdays?: string
   }
 }
 
-export async function scheduleNativeBedReminder(bed: string, enabled: boolean, weekdays: string[] | undefined, wake: string, wakeWeekdays?: string[]) {
+export async function scheduleNativeBedReminder(bed: string, enabled: boolean, weekdays: (string | null)[] | undefined, wake: string, wakeWeekdays?: (string | null)[]) {
   if (!isNativeApp()) return
   const [hour, minute] = bed.split(':').map(Number)
   await WakeAlarm.scheduleBedReminder({ enabled, hour, minute, weekdays, wake, wakeWeekdays })

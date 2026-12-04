@@ -58,10 +58,12 @@ public class WakeAlarmPlugin extends Plugin {
             call.reject("hour(0~23), minute(0~59) 가 필요해요");
             return;
         }
+        // 요일별 시간 7칸: 각 칸은 "HH:MM" 또는 null (null = 그 요일은 울리지 않음)
         com.getcapacitor.JSArray days = call.getArray("weekdays");
         if (days != null) {
             if (days.length() != 7) { call.reject("요일별 시간 7개가 필요해요"); return; }
             for (int i = 0; i < 7; i++) {
+                if (days.isNull(i)) continue;
                 if (!days.optString(i).matches("([01]\\d|2[0-3]):[0-5]\\d")) { call.reject("잘못된 기상 시간"); return; }
             }
         }
@@ -73,6 +75,7 @@ public class WakeAlarmPlugin extends Plugin {
             if (wakeDays != null) {
                 if (wakeDays.length() != 7) { call.reject("요일별 기상 시간 7개가 필요해요"); return; }
                 for (int i = 0; i < 7; i++) {
+                    if (wakeDays.isNull(i)) continue; // null = 그 요일은 울리지 않음
                     if (!wakeDays.optString(i).matches("([01]\\d|2[0-3]):[0-5]\\d")) { call.reject("잘못된 기상 시간"); return; }
                 }
             }
