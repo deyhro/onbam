@@ -40,12 +40,12 @@
 }
 
 .name {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .wish {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--color-text-sub);
 }
 

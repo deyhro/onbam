@@ -167,7 +167,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--r-dim);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -183,13 +183,13 @@
 }
 
 .greeting {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--r-dim);
 }
 
 .title {
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.45;
 }
@@ -204,7 +204,7 @@
   display: flex;
   align-items: baseline;
   gap: 4px;
-  font-size: 17px;
+  font-size: 14px;
   color: var(--r-dim);
 }
 
@@ -222,7 +222,7 @@
 
 .countSub {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--r-dim);
 }
 
@@ -244,7 +244,7 @@
   padding: 0 20px;
   display: flex;
   align-items: center;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--r-dim);
   flex-shrink: 0;
 }
@@ -257,7 +257,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--r-dim);
   flex-shrink: 0;
 }
@@ -269,7 +269,7 @@
   border: none;
   background: transparent;
   color: var(--r-accent);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -311,7 +311,7 @@
   border: none;
   background: transparent;
   color: var(--r-text);
-  font-size: 15px;
+  font-size: 12px;
   text-align: left;
   display: flex;
   align-items: center;
@@ -370,7 +370,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 16px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -434,7 +434,7 @@
   flex-shrink: 0;
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--r-dim);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -460,7 +460,7 @@
 
 .note {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   text-align: center;
   color: var(--r-dim);
 }
@@ -473,7 +473,7 @@
   border-radius: 12px;
   background: var(--r-primary);
   color: var(--r-on-primary);
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -518,7 +518,7 @@
 
 .sheetText {
   margin: -8px 0 0;
-  font-size: 15px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--r-dim);
 }
@@ -530,7 +530,7 @@
   border-radius: 12px;
   background: var(--r-primary);
   color: var(--r-on-primary);
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   display: flex;
@@ -552,7 +552,7 @@
 
 .guideTitle {
   margin: 6px 0 0;
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -593,7 +593,7 @@
 
 .bubbleText {
   margin: 0;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -657,7 +657,7 @@
   outline: none;
   background: transparent;
   color: var(--r-text);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -668,7 +668,7 @@
 
 .counter {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--r-faint);
   font-variant-numeric: tabular-nums;
 }

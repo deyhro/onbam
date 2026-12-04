@@ -9,7 +9,7 @@
   border-radius: 12px;
   background: var(--color-primary);
   color: var(--color-on-primary);
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -25,13 +25,13 @@
 .accent {
   background: var(--night-accent);
   color: var(--night-surface);
-  font-size: 15px;
+  font-size: 12px;
 }
 
 .ghost {
   height: 44px;
   background: transparent;
   color: var(--color-text-sub);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 400;
 }
