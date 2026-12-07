@@ -8,7 +8,7 @@
  * - '수면 사운드' → 사운드 및 자동 종료 타이머 선택 팝업(WhiteNoiseSheet)
  * - '취침 전 루틴' / '기상 루틴' → 각 루틴 화면
  * - '화면 테스트 (임시)' → 1분 뒤 실제 알람 / 1분 뒤 취침 알림 / 기상 알람 화면만 보기 (앱에서 흐름 확인용, SHOW_TEST_MENU)
- * - '기상 알람' 토글 → 켜면 매일 기상 시간에 잠금 화면 위로 알람 (휴대폰 앱에서만, store/wakeAlarm)
+ * - '기상 알람' 꺾쇠 → 아래 시트에서 알람 켜기 토글 + 알람음 고르기 (켜면 매일 기상 시간에 잠금 화면 위로 알람, 휴대폰 앱에서만, store/wakeAlarm)
  * - '취침 알림' 토글 → 켜면 매일 취침 30분 전 상태바 알림 (휴대폰 앱에서만, store/bedAlert)
  * - '튜토리얼' → 홈에서 튜토리얼을 다시 보여 줌. 끝나면(건너뛰기 · 시작하기) 이 설정 화면으로 돌아옴
  * - '로그아웃' → 로그인/회원가입 화면 (뒤로 가기로 돌아오지 않도록 replace)
@@ -27,6 +27,7 @@ import NicknameSheet from '../../features/settings/components/NicknameSheet'
 import { logout as logoutAccount } from '../../features/auth/api'
 import { loadSettingsFromServer, syncNickname, syncSettings } from '../../features/settings/api'
 import WhiteNoiseSheet from '../../features/settings/components/WhiteNoiseSheet'
+import WakeAlarmSheet from '../../features/settings/components/WakeAlarmSheet'
 import { getWhiteNoise, saveWhiteNoise } from '../../features/settings/whiteNoise'
 import { getSoundTimer, saveSoundTimer, SOUND_TIMERS } from '../../features/settings/sleepSoundTimer'
 import { setBamtori, useBamtori } from '../../store/bamtori'
@@ -34,7 +35,7 @@ import { getBedAlert, setBedAlert } from '../../store/bedAlert'
 import { setNickname as saveNickname, useNickname } from '../../store/nickname'
 import { formatClockKo, setSleepPlan, useSleepPlan } from '../../store/sleepPlan'
 import { testBedReminderIn } from '../../native/notifications'
-import { testWakeAlarmIn } from '../../native/wakeAlarm'
+import { getAlarmSound, getAlarmSounds, testWakeAlarmIn } from '../../native/wakeAlarm'
 import { getWakeAlarmOn, setWakeAlarmOn } from '../../store/wakeAlarm'
 import styles from './My.module.css'
 
@@ -42,8 +43,15 @@ import styles from './My.module.css'
 // TODO: 실제 기상 알람(native) 연결 후 삭제
 const SHOW_TEST_MENU = true
 
+const DEFAULT_ALARM_SOUND = '기본 알람음'
+/** 설정 행에 보여줄 알람음 이름: 20자까지, 넘으면 ... */
+function shortenName(name: string, max = 20) {
+  const chars = Array.from(name)
+  return chars.length > max ? `${chars.slice(0, max).join('')}...` : name
+}
+
 type ToggleKey = 'bedAlert' | 'wakeAlarm'
-type Popup = 'bamtori' | 'nickname' | 'noise' | 'time' | null
+type Popup = 'bamtori' | 'nickname' | 'noise' | 'time' | 'wake' | null
 
 type Row =
   | { kind: 'toggle'; label: string; sub?: string; toggle: ToggleKey }
@@ -65,6 +73,18 @@ export default function SettingsPage() {
   const [soundTimer, setSoundTimer] = useState(getSoundTimer)
   const timerLabel = SOUND_TIMERS.find((item) => item.minutes === soundTimer)?.label
   const [popup, setPopup] = useState<Popup>(null)
+  // 지금 고른 기상 알람음 이름 (휴대폰 목록에서 찾음). 알람음 시트를 닫을 때마다 다시 읽음
+  const [alarmSoundName, setAlarmSoundName] = useState(DEFAULT_ALARM_SOUND)
+  useEffect(() => {
+    let cancelled = false
+    void Promise.all([getAlarmSounds(), getAlarmSound()]).then(([list, uri]) => {
+      if (cancelled) return
+      setAlarmSoundName(list.find((sound) => sound.uri === uri)?.title ?? DEFAULT_ALARM_SOUND)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [popup])
   const [on, setOn] = useState<Record<ToggleKey, boolean>>({
     bedAlert: getBedAlert(), // store/bedAlert (켜면 매일 취침 30분 전 상태바 알림)
     wakeAlarm: getWakeAlarmOn(), // store/wakeAlarm (켜면 매일 기상 시간에 알람)
@@ -109,7 +129,7 @@ export default function SettingsPage() {
       rows: [
         { kind: 'link', label: '수면 시간 설정', sub: sleepTimeSummary, onClick: () => setPopup('time') },
         { kind: 'toggle', label: '취침 준비 알림', sub: '취침 30분 전에 알려드려요.', toggle: 'bedAlert' },
-        { kind: 'toggle', label: '기상 알람', toggle: 'wakeAlarm' },
+        { kind: 'link', label: '기상 알람', sub: `${on.wakeAlarm ? '켜짐' : '꺼짐'} · ${shortenName(alarmSoundName)}`, onClick: () => setPopup('wake') },
         { kind: 'link', label: '수면 사운드', sub: `${noise === '끄기' ? '사용 안 함' : noise} · ${timerLabel}`, onClick: () => setPopup('noise') },
       ],
     },
@@ -258,6 +278,13 @@ export default function SettingsPage() {
             syncSettings() // 서버에도 저장 (대표 취침·기상 시간 + 요일별 시간, 편집용 고른 요일은 기기에만)
             setPopup(null)
           }}
+        />
+      )}
+      {popup === 'wake' && (
+        <WakeAlarmSheet
+          on={on.wakeAlarm}
+          onToggle={(v) => change('wakeAlarm', v)}
+          onClose={() => setPopup(null)}
         />
       )}
       {popup === 'noise' && (

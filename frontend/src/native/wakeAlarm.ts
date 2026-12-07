@@ -21,6 +21,11 @@ interface WakeAlarmPlugin {
   stop(): Promise<void>
   snooze(options: { minutes: number }): Promise<void>
   isRinging(): Promise<{ ringing: boolean }>
+  getAlarmSounds(): Promise<{ sounds: { title: string; uri: string }[] }>
+  getAlarmSound(): Promise<{ uri: string }>
+  setAlarmSound(options: { uri: string }): Promise<void>
+  previewAlarmSound(options: { uri: string }): Promise<void>
+  stopAlarmPreview(): Promise<void>
   checkSetup(): Promise<Setup>
   openFullScreenSetting(): Promise<void>
   addListener(event: 'alarmRinging', listener: () => void): Promise<PluginListenerHandle>
@@ -76,6 +81,44 @@ export function onNativeBedReminderTap(listener: () => void) {
     active = false
     void handle.then(listener => listener.remove())
   }
+}
+
+/** 기기 알람음 목록 (개수 제한 없음). 맨 앞은 기본 알람음(uri 빈 값). 웹에서는 기본 알람음 하나 */
+export async function getAlarmSounds(): Promise<{ title: string; uri: string }[]> {
+  if (!isNativeApp()) return [{ title: '기본 알람음', uri: '' }]
+  try {
+    return (await WakeAlarm.getAlarmSounds()).sounds
+  } catch (e) {
+    console.warn('[wakeAlarm] 알람음 목록 읽기 실패', e)
+    return [{ title: '기본 알람음', uri: '' }]
+  }
+}
+
+/** 지금 저장된 알람음 주소 (빈 값 = 기본 알람음) */
+export async function getAlarmSound(): Promise<string> {
+  if (!isNativeApp()) return ''
+  try {
+    return (await WakeAlarm.getAlarmSound()).uri
+  } catch {
+    return ''
+  }
+}
+
+/** 알람음 고르기 (이 기기에만 저장). 빈 값 = 기본 알람음 */
+export async function setAlarmSound(uri: string) {
+  if (!isNativeApp()) return
+  await WakeAlarm.setAlarmSound({ uri })
+}
+
+/** 알람음 10초 미리 듣기 */
+export async function previewAlarmSound(uri: string) {
+  if (!isNativeApp()) return
+  await WakeAlarm.previewAlarmSound({ uri }).catch(() => {})
+}
+
+export async function stopAlarmPreview() {
+  if (!isNativeApp()) return
+  await WakeAlarm.stopAlarmPreview().catch(() => {})
 }
 
 /** '밀어서 알람 끄기' */

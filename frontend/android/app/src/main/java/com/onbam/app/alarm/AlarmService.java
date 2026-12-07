@@ -122,9 +122,15 @@ public class AlarmService extends Service {
     }
 
     private void playSound() {
+        // 사용자가 고른 알람음이 있으면 그것을 먼저 쓰고, 안 되면 휴대폰 기본 알람음
+        String saved = WakeAlarmPlugin.savedSoundUri(this);
+        if (!saved.isEmpty() && startPlayer(Uri.parse(saved))) return;
         Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-        if (uri == null) return;
+        if (uri != null) startPlayer(uri);
+    }
+
+    private boolean startPlayer(Uri uri) {
         try {
             player = new MediaPlayer();
             player.setAudioAttributes(new AudioAttributes.Builder()
@@ -135,9 +141,11 @@ public class AlarmService extends Service {
             player.setLooping(true);
             player.prepare();
             player.start();
+            return true;
         } catch (Exception e) {
             if (player != null) player.release();
             player = null;
+            return false;
         }
     }
 
