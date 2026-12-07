@@ -1,0 +1,101 @@
+/**
+ * [features/settings/components/WakeAlarmSheet.module.css] 기상 알람 팝업 스타일
+ * - 값은 설정 화면(My.module.css · SettingsSheets.module.css)과 같음
+ *   · 줄 글자 14px, 줄 높이 46px, 구분선 --color-divider, 제목 12px 500
+ * - 알람음 목록은 상자·테두리 없이 줄로 이어짐. 목록이 길면 손으로 내려 봄 (스크롤바 숨김)
+ */
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 20px 20px;
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+}
+
+.toggleLabel {
+  flex: 1;
+  font-size: 14px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sectionTitle {
+  padding-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* 목록 높이는 화면 높이에 맞춰 줄어들고, 넘치면 목록 안에서만 내려 봄 */
+.list {
+  max-height: min(230px, 36dvh);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.nameText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.playButton {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-sub);
+  display: grid;
+  place-items: center;
+}
