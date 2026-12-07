@@ -43,7 +43,8 @@ class ChatbotV2Tests(unittest.TestCase):
 
     def test_http_reply_stream_and_summary_contracts(self):
         self.bot.analyzer.analyze = lambda text: EmotionAnalyzer._build_neutral_result(text)
-        with patch("app.chat.get_chatbot", return_value=self.bot), TestClient(app) as client:
+        with patch("app.main.get_model") as load_model, patch("app.chat.get_chatbot", return_value=self.bot), TestClient(app) as client:
+            load_model.assert_called_once_with()
             reply = client.post("/chat/reply", json={"user_message": "안녕"})
             self.assertEqual(reply.status_code, 200)
             self.assertIn("emotion_analysis", reply.json())
@@ -56,6 +57,8 @@ class ChatbotV2Tests(unittest.TestCase):
             summary = client.post("/chat/summarize", json={"messages": [], "emotion_logs": []})
             self.assertEqual(summary.status_code, 200)
             self.assertIn("recovery_status", summary.json())
+
+        load_model.assert_called_once_with()
 
 
 if __name__ == "__main__":
