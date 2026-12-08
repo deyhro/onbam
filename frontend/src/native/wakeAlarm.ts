@@ -97,6 +97,7 @@ export async function getAlarmSounds(): Promise<{ title: string; uri: string }[]
 /** 지금 저장된 알람음 주소 (빈 값 = 기본 알람음) */
 export async function getAlarmSound(): Promise<string> {
   if (!isNativeApp()) return ''
+  await applyingSound // 서버에서 받은 알람음을 적용하는 중이면 끝난 뒤에 읽음
   try {
     return (await WakeAlarm.getAlarmSound()).uri
   } catch {
@@ -104,10 +105,58 @@ export async function getAlarmSound(): Promise<string> {
   }
 }
 
-/** 알람음 고르기 (이 기기에만 저장). 빈 값 = 기본 알람음 */
+/** 알람음 고르기 (주소는 이 기기에만 저장). 빈 값 = 기본 알람음 */
 export async function setAlarmSound(uri: string) {
   if (!isNativeApp()) return
   await WakeAlarm.setAlarmSound({ uri })
+}
+
+// ===== 계정에 저장하는 알람음 이름 (서버 wakeupSound) =====
+// 알람음 주소(uri)는 휴대폰마다 달라서 서버에는 이름을 저장함
+// 이 휴대폰에 없는 소리여도 이름은 지우지 않고 기억함 → 원래 휴대폰에서 로그인하면 그 소리가 다시 나옴
+const SOUND_NAME_KEY = 'onbam.wakeSound'
+let applyingSound: Promise<void> = Promise.resolve() // 지금 하고 있는 알람음 적용 작업
+
+/** 목록의 알람음 → 서버에 저장할 이름 (기본 알람음은 빈 값, 서버 제한에 맞춰 255자까지) */
+export function toAlarmSoundName(sound: { title: string; uri: string }) {
+  return sound.uri === '' ? '' : (sound.title ?? '').slice(0, 255)
+}
+
+/** 기억해 둔 알람음 이름 (빈 값 = 기본 알람음, undefined = 아직 기억한 적 없음) */
+export function getAlarmSoundName(): string | undefined {
+  try {
+    return localStorage.getItem(SOUND_NAME_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** 알람음 이름 기억하기 */
+export function saveAlarmSoundName(name: string) {
+  try {
+    localStorage.setItem(SOUND_NAME_KEY, name)
+  } catch {
+    // 저장이 막혀 있으면 이름은 서버에 올라가지 않음 (이 기기의 알람음은 그대로 동작)
+  }
+}
+
+/** 서버에서 받은 이름으로 이 휴대폰의 알람음을 맞춤. 같은 이름이 없으면 기본 알람음 */
+export function applyAlarmSoundName(name: string) {
+  saveAlarmSoundName(name)
+  if (!isNativeApp()) return
+  applyingSound = applyingSound.then(async () => {
+    try {
+      const sounds = await getAlarmSounds()
+      const { uri } = await WakeAlarm.getAlarmSound()
+      if (getAlarmSoundName() !== name) return // 그사이 다른 소리를 골랐으면 덮어쓰지 않음
+      const now = sounds.find((sound) => sound.uri === uri)
+      if (now && toAlarmSoundName(now) === name) return // 이미 맞는 소리
+      const match = sounds.find((sound) => toAlarmSoundName(sound) === name)
+      await WakeAlarm.setAlarmSound({ uri: match?.uri ?? '' })
+    } catch (e) {
+      console.warn('[wakeAlarm] 알람음 적용 실패', e)
+    }
+  })
 }
 
 /** 알람음 10초 미리 듣기 */
