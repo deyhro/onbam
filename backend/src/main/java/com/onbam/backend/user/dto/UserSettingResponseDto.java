@@ -20,6 +20,7 @@ public class UserSettingResponseDto {
     private final String noiseType;
     private final String bedAlarmYn;
     private final String wakeupAlarmYn;
+    private final String wakeupSound;        // 기상 알람음 이름 ("" = 기본 알람음)
 
     // Entity → DTO 변환
     // 주의: setting.getUser()는 이때 DB에서 회원을 조회함 (LAZY)
@@ -36,6 +37,7 @@ public class UserSettingResponseDto {
         this.noiseType = setting.getNoiseType();
         this.bedAlarmYn = setting.getBedAlarmYn();
         this.wakeupAlarmYn = setting.getWakeupAlarmYn();
+        this.wakeupSound = setting.getWakeupSound();
     }
 }
 
