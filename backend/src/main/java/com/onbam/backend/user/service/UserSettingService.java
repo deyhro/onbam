@@ -23,7 +23,7 @@ public class UserSettingService {
 
     // ===== 1. 설정 처음 만들기 =====
     // 설문 마지막 '시작하기'에서 호출 (밤토리, 취침·기상 시간, 알림 등을 함께 보냄)
-    // 보낸 값은 그대로 저장하고, 안 보낸 값만 기본값(23:00, 07:00, S004, N, N)
+    // 보낸 값은 그대로 저장하고, 안 보낸 값만 기본값(23:00, 07:00, S004, N, N, 기본 알람음)
 
     @Transactional
     public UserSettingResponseDto create(Long userId, UserSettingRequestDto request) {
@@ -59,6 +59,7 @@ public class UserSettingService {
                 request.getNoiseType(),
                 request.getBedAlarmYn(),
                 request.getWakeupAlarmYn(),
+                request.getWakeupSound(),
                 request.getBedTimes(),
                 request.getWakeupTimes()
         );
@@ -92,6 +93,7 @@ public class UserSettingService {
                 request.getNoiseType(),
                 request.getBedAlarmYn(),
                 request.getWakeupAlarmYn(),
+                request.getWakeupSound(),
                 request.getBedTimes(),
                 request.getWakeupTimes()
         );

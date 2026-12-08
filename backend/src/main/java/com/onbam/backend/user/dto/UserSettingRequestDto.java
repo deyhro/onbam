@@ -55,4 +55,9 @@ public class UserSettingRequestDto {
 
     @Pattern(regexp = "Y|N", message = "기상 알림은 Y 또는 N입니다.")
     private String wakeupAlarmYn;
+
+    // 기상 알람음 이름: 255자까지 (DB 컬럼 VARCHAR(255)와 같은 길이)
+    // 안 보내면(null) 그대로 두고, ""(빈 값)을 보내면 기본 알람음으로 바뀜
+    @Size(max = 255, message = "기상 알람음 이름은 255자까지입니다.")
+    private String wakeupSound;
 }

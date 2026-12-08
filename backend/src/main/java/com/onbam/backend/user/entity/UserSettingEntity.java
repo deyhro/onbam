@@ -122,6 +122,14 @@ public class UserSettingEntity {
     private String wakeupAlarmYn = "N";
 
 
+    // 기상 알람음 이름 (기본 "" : 빈 값 = 휴대폰 기본 알람음)
+    // VARCHAR(255), NOT NULL
+    // ★ 소리 주소는 휴대폰마다 달라서 "이름"을 저장함
+    //   → 앱이 로그인한 휴대폰에서 같은 이름의 소리를 찾아서 씀 (없으면 기본 알람음)
+    @Column(name = "wakeup_sound", nullable = false, length = 255)
+    private String wakeupSound = "";
+
+
     // ===== 처음 설정을 만들 때 쓰는 생성자 =====
     // 회원과 캐릭터만 받고, 나머지는 위의 기본값이 그대로 들어감
     public UserSettingEntity(UserEntity user, String characterType) {
@@ -135,7 +143,7 @@ public class UserSettingEntity {
     // setter를 전부 열지 않고, 이 메서드 하나로만 바뀌게 해서 안전하게 관리
     public void update(String characterType, LocalTime bedTime, LocalTime wakeupTime,
                        String noiseType,
-                       String bedAlarmYn, String wakeupAlarmYn,
+                       String bedAlarmYn, String wakeupAlarmYn, String wakeupSound,
                        List<String> bedTimes, List<String> wakeupTimes) {
 
         if (characterType != null) this.characterType = characterType;
@@ -144,6 +152,8 @@ public class UserSettingEntity {
         if (noiseType != null)     this.noiseType = noiseType;
         if (bedAlarmYn != null)    this.bedAlarmYn = bedAlarmYn;
         if (wakeupAlarmYn != null) this.wakeupAlarmYn = wakeupAlarmYn;
+        // 알람음 : null = 안 바꿈, ""(빈 값) = 기본 알람음으로 바꿈
+        if (wakeupSound != null)   this.wakeupSound = wakeupSound;
         // 요일별 시각 : 규칙 검사(7칸, 같은 요일 null 등)는 Service에서 끝내고 들어옴
         if (bedTimes != null)      this.bedTimes = bedTimes;
         if (wakeupTimes != null)   this.wakeupTimes = wakeupTimes;

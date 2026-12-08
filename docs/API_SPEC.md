@@ -286,6 +286,13 @@ Authorization: Bearer {accessToken}
 | noiseType | string | `S004` | 수면 사운드 `S001` ~ `S006` (7-1 휴식 시작의 코드표와 같음) |
 | bedAlarmYn | string | `N` | 취침 알림 `Y` / `N` |
 | wakeupAlarmYn | string | `N` | 기상 알림 `Y` / `N` |
+| wakeupSound | string | `""` | 기상 알람음 **이름** (255자까지). `""`(빈 값)은 휴대폰 기본 알람음 |
+
+**기상 알람음 규칙** (`wakeupSound`, 2026-12-08 추가)
+
+- 소리 주소는 휴대폰마다 달라서 **이름**을 저장한다. 앱은 로그인한 휴대폰에서 같은 이름의 알람음을 찾아 쓴다.
+- 같은 이름이 없는 휴대폰에서는 기본 알람음으로 울린다. 이때 서버에 저장된 이름은 지우지 않는다.
+- 기본 알람음으로 되돌리려면 `""`를 보낸다. 안 보내거나 `null`이면 바꾸지 않는다.
 
 **요일별 시각 규칙** (`bedTimes`, `wakeupTimes`)
 
@@ -323,7 +330,8 @@ Authorization: Bearer {accessToken}
   "wakeupTimes": ["07:00", "07:00", "07:00", "07:00", "07:00", "07:00", "07:00"],
   "noiseType": "S004",
   "bedAlarmYn": "N",
-  "wakeupAlarmYn": "N"
+  "wakeupAlarmYn": "N",
+  "wakeupSound": ""
 }
 ```
 
@@ -408,7 +416,7 @@ Authorization: Bearer {accessToken}
 
 | 상태 | 상황 |
 |---|---|
-| 400 | 값 형식이 틀림 (예: `characterType`이 4개 중 하나가 아님, `noiseType`이 S001~S006이 아님, `Y`/`N`이 아님, 시각이 `HH:MM`이 아님, 요일별 시각이 7칸이 아님) / 요일별 시각 규칙 위반 |
+| 400 | 값 형식이 틀림 (예: `characterType`이 4개 중 하나가 아님, `noiseType`이 S001~S006이 아님, `Y`/`N`이 아님, 시각이 `HH:MM`이 아님, 요일별 시각이 7칸이 아님, `wakeupSound`가 255자를 넘음) / 요일별 시각 규칙 위반 |
 | 401 | 토큰이 없음 / 위조됨 / 만료됨 |
 | 403 | 남의 `{userId}`로 요청 |
 | 404 | 설정이 없음 → 먼저 3-7 생성 |
