@@ -3,7 +3,8 @@
  * - 백엔드에 이미 있는 API: POST·GET·PATCH /api/users/{userId}/settings (UserSettingController)
  * - 명세(PDF)에만 있는 API: PATCH /api/users/{userId} (닉네임 변경) → 백엔드 구현 필요
  * - 서버에 보내는 값: 밤토리, 취침·기상 시간, 요일별 취침·기상 시간(월~일 7칸), 취침·기상 알림 켜짐 여부, 음량,
- *   수면 사운드 종류 (코드 S001~S006. 서버 설정에는 '끄기'를 저장할 수 없어 끄기일 때는 보내지 않음)
+ *   수면 사운드 종류 (코드 S001~S006. 서버 설정에는 '끄기'를 저장할 수 없어 끄기일 때는 보내지 않음),
+ *   기상 알람음 이름 (주소는 휴대폰마다 달라서 이름만. 빈 값 = 기본 알람음)
  *   · 수면 시간 팝업에서 고른 요일(selectedDays)은 따로 보내지 않고, 고르지 않은 요일을 요일별 시간의 null 로 보냄
  * - 서버에 보내지 않는 값 (받을 필드가 없어서 기기에만 저장):
  *   자동 종료 타이머, 알람 예외
@@ -14,6 +15,7 @@
  */
 import { ApiError, apiRequest, trySync } from '../../api/client'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../constants/bamtori'
+import { applyAlarmSoundName, getAlarmSoundName } from '../../native/wakeAlarm'
 import { getBamtori, setBamtori } from '../../store/bamtori'
 import { getBedAlert, setBedAlert } from '../../store/bedAlert'
 import { ALL_DAYS, alarmDays, getSleepPlan, setSleepPlan } from '../../store/sleepPlan'
@@ -33,6 +35,7 @@ export type SettingsRequest = {
   noiseVolume?: number // 0~100
   bedAlarmYn?: 'Y' | 'N'
   wakeupAlarmYn?: 'Y' | 'N'
+  wakeupSound?: string // 기상 알람음 이름 ('' = 기본 알람음, 안 보내면 그대로)
 }
 
 /** 설정 응답 (백엔드 UserSettingResponseDto) */
@@ -49,6 +52,7 @@ export type SettingsResponse = {
   noiseVolume: number
   bedAlarmYn: 'Y' | 'N'
   wakeupAlarmYn: 'Y' | 'N'
+  wakeupSound?: string // 기상 알람음 이름 ('' = 기본 알람음)
   darkModeYn: 'Y' | 'N'
 }
 
@@ -115,6 +119,7 @@ export function buildSettingsRequest(): SettingsRequest {
     noiseVolume: Math.round(getSoundVolume()),
     bedAlarmYn: getBedAlert() ? 'Y' : 'N',
     wakeupAlarmYn: getWakeAlarmOn() ? 'Y' : 'N',
+    wakeupSound: getAlarmSoundName(),
   }
 }
 
@@ -123,12 +128,17 @@ export function getSettings() {
   return apiRequest<SettingsResponse>(settingsPath())
 }
 
-/** 온보딩 끝에서 설정 처음 만들기: POST /api/users/{userId}/settings (이미 있으면 409 ApiError) */
-export function createSettings() {
-  return apiRequest<SettingsResponse>(settingsPath(), {
+/**
+ * 온보딩 끝에서 설정 처음 만들기: POST /api/users/{userId}/settings (이미 있으면 409 ApiError)
+ * - 설문에는 알람음 고르기가 없으므로 기본 알람음('')으로 시작 (이 휴대폰을 쓰던 앞 계정의 알람음이 따라오지 않도록)
+ */
+export async function createSettings() {
+  const settings = await apiRequest<SettingsResponse>(settingsPath(), {
     method: 'POST',
-    body: JSON.stringify(buildSettingsRequest()),
+    body: JSON.stringify({ ...buildSettingsRequest(), wakeupSound: '' }),
   })
+  applyAlarmSoundName('')
+  return settings
 }
 
 // ===== '아직 서버에 못 올린 설정' 메모 =====
@@ -227,6 +237,8 @@ export function applySettingsToDevice(settings: SettingsResponse) {
   if (changed) setSleepPlan({ bed, wake, bedDays, wakeDays, ...(selectedDays && { selectedDays }) })
   setBedAlert(settings.bedAlarmYn === 'Y')
   setWakeAlarmOn(settings.wakeupAlarmYn === 'Y')
+  // 기상 알람음: 같은 이름의 소리를 이 휴대폰에서 찾아 적용 (없으면 기본 알람음)
+  if (settings.wakeupSound != null) applyAlarmSoundName(settings.wakeupSound)
   setSoundVolume(settings.noiseVolume)
   // 수면 사운드: 서버 코드를 한글 이름으로 바꿔 반영. 이 기기에서 직접 '끄기'를 고른 경우는 그대로 둠
   // (서버는 끄기를 저장할 수 없어서, 반영하면 끈 소리가 다시 켜지기 때문)

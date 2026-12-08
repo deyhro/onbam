@@ -73,7 +73,8 @@ export default function SettingsPage() {
   const [soundTimer, setSoundTimer] = useState(getSoundTimer)
   const timerLabel = SOUND_TIMERS.find((item) => item.minutes === soundTimer)?.label
   const [popup, setPopup] = useState<Popup>(null)
-  // 지금 고른 기상 알람음 이름 (휴대폰 목록에서 찾음). 알람음 시트를 닫을 때마다 다시 읽음
+  // 지금 고른 기상 알람음 이름 (휴대폰 목록에서 찾음). 알람음 시트를 닫을 때, 서버 설정을 받았을 때 다시 읽음
+  const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [alarmSoundName, setAlarmSoundName] = useState(DEFAULT_ALARM_SOUND)
   useEffect(() => {
     let cancelled = false
@@ -84,7 +85,7 @@ export default function SettingsPage() {
     return () => {
       cancelled = true
     }
-  }, [popup])
+  }, [popup, settingsLoaded])
   const [on, setOn] = useState<Record<ToggleKey, boolean>>({
     bedAlert: getBedAlert(), // store/bedAlert (켜면 매일 취침 30분 전 상태바 알림)
     wakeAlarm: getWakeAlarmOn(), // store/wakeAlarm (켜면 매일 기상 시간에 알람)
@@ -104,6 +105,7 @@ export default function SettingsPage() {
       if (cancelled || !settings) return
       setOn({ bedAlert: getBedAlert(), wakeAlarm: getWakeAlarmOn() })
       setNoise(getWhiteNoise()) // 서버에서 받은 수면 사운드가 반영됐을 수 있으니 화면도 갱신
+      setSettingsLoaded(true) // 기상 알람음 이름도 다시 읽음
     })
     return () => {
       cancelled = true
@@ -284,6 +286,7 @@ export default function SettingsPage() {
         <WakeAlarmSheet
           on={on.wakeAlarm}
           onToggle={(v) => change('wakeAlarm', v)}
+          onSaved={syncSettings} // 알람음 이름을 서버에도 저장
           onClose={() => setPopup(null)}
         />
       )}
