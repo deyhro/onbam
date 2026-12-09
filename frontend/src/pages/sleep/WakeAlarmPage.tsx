@@ -117,7 +117,7 @@ export default function WakeAlarmPage() {
         <img src={bamtori.image} alt="" />
         <div className={styles.toryText}>
           <span className={styles.toryName}>{bamtori.name}</span>
-          <p>잘 잤어?<br />서두르지 말고 천천히 몸을 깨워보자.</p>
+          <p>잘 주무셨어요?<br />서두르지 말고 천천히 몸을 깨워볼까요?</p>
         </div>
       </section>
 

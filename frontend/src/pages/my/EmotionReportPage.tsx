@@ -17,7 +17,7 @@
  * - 서버 리포트(features/report/api.ts)를 받으면 그 값을 '실제 기록'으로 우선 표시
  *   보고 있는 달이 바뀌면 월별 리포트, 날짜를 누르면 날짜별 리포트를 요청. 실패하면 기존 방식 그대로
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes'
 import ChatFab from '../../features/chat/components/ChatFab'
@@ -85,6 +85,23 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
       const next = addReportMonth(previous ?? currentMonth, direction)
       return monthIndex(next) === currentIndex ? null : next
     })
+  }
+
+  // 월간 캘린더 스와이프: 손가락을 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  const SWIPE_MIN_PX = 50
+  function onMonthPointerDown(e: PointerEvent<HTMLElement>) {
+    swipeStart.current = { x: e.clientX, y: e.clientY }
+  }
+  function onMonthPointerUp(e: PointerEvent<HTMLElement>) {
+    const start = swipeStart.current
+    swipeStart.current = null
+    if (!start) return
+    const dx = e.clientX - start.x
+    const dy = e.clientY - start.y
+    // 가로로 충분히 밀었고, 세로 스크롤보다 가로 움직임이 클 때만 달을 넘김
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy)) return
+    moveMonth(dx < 0 ? 1 : -1)
   }
 
   useEffect(() => {
@@ -273,7 +290,15 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
       ) : (
         <div className={`${styles.scroll} ${showChatButton ? styles.scrollWithFab : ''}`}>
           {/* 월간 캘린더: 카드 없이 화면에 바로 */}
-          <section className={styles.calendarArea} aria-label={`${shown.year}년 ${shown.month}월`}>
+          <section
+            className={styles.calendarArea}
+            aria-label={`${shown.year}년 ${shown.month}월`}
+            // 세로 스크롤은 브라우저에 맡기고, 가로 스와이프만 여기서 받음
+            style={{ touchAction: 'pan-y' }}
+            onPointerDown={onMonthPointerDown}
+            onPointerUp={onMonthPointerUp}
+            onPointerCancel={() => { swipeStart.current = null }}
+          >
             <MonthSwitcher value={shown} onPrev={() => moveMonth(-1)} onNext={() => moveMonth(1)} />
             <div className={`${styles.calendar} ${styles.monthCalendar}`}>
               <WeekdayLabels />
