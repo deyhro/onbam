@@ -37,6 +37,7 @@ type Props = {
   nickname: string
   onClose: () => void
   onSwitchToVoice?: () => void
+  onSleepMode?: () => void
   onPickBamtori?: () => void
   messages: ChatMessage[]
   startedAt: Date
@@ -48,7 +49,7 @@ type Props = {
   onLoadOlder: () => Promise<void>
 }
 
-export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchToVoice, onPickBamtori, messages, startedAt, onSendMessage, onResetChat, hasMoreHistory, loadingHistory, historyError, onLoadOlder }: Props) {
+export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchToVoice, onSleepMode, onPickBamtori, messages, startedAt, onSendMessage, onResetChat, hasMoreHistory, loadingHistory, historyError, onLoadOlder }: Props) {
   const bamtori = BAMTORI_BY_ID[bamtoriId]
   const [input, setInput] = useState('')
   const messagesRef = useRef<HTMLDivElement>(null)
@@ -132,6 +133,9 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchTo
         ))}
       </div>
 
+      {onSleepMode && (
+        <button type="button" className={styles.restOffer} onClick={onSleepMode}>휴식 모드 켜기</button>
+      )}
       <form className={styles.inputBar} onSubmit={send}>
         <button type="button" aria-label="음성으로 대화하기" className={styles.roundButton} onClick={onSwitchToVoice}>
           <MicIcon size={20} />

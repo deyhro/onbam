@@ -11,7 +11,7 @@
  *     처음에는 마지막 대화가 골라져 있음
  * - 기록이 하나도 없는 날: 밤토리 + '이날은 남은 기록이 없어요' 안내
  */
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { BAMTORI_BY_ID } from '../../../constants/bamtori'
 import type { RoutineKind } from '../../../constants/routines'
 import { useBamtori } from '../../../store/bamtori'
@@ -20,6 +20,7 @@ import { conversationChange } from '../emotionRecovery'
 import type { ConversationDetails, ReportDay } from '../reportDay'
 import { readDayRoutines, type ReportRoutineItem } from '../reportRoutines'
 import EmotionRadarChart from './EmotionRadarChart'
+import EmotionTurnRadar from './EmotionTurnRadar'
 import EmotionReliefChart from './EmotionReliefChart'
 import styles from './DailyReportPanel.module.css'
 
@@ -120,6 +121,12 @@ function ConversationDetail({ conversation }: { conversation: ConversationDetail
           ? <EmotionRadarChart startScores={conversation.startScores} endScores={conversation.endScores} />
           : <p className={styles.none}>감정 분석 기록이 없어요.</p>}
       </div>
+      {conversation.emotionTurns && conversation.emotionTurns.length > 0 && (
+        <div className={styles.block}>
+          <span className={styles.label}>발화별 감정 분석</span>
+          <EmotionTurnRadar key={`${conversation.startedDate} ${conversation.startedAt}`} turns={conversation.emotionTurns} />
+        </div>
+      )}
     </div>
   )
 }
@@ -186,11 +193,10 @@ export default function DailyReportPanel({ day, isToday }: Props) {
             ) : <p className={styles.none}>고른 루틴이 없어요.</p>}
           </div>
 
-          {/* 대화 기록: 제목 줄은 한데 모으고, 고른 대화 내용은 목록 아래 */}
+          {/* 대화 기록: 펼친 내용은 해당 대화 제목 바로 아래에 표시 */}
           <div className={styles.block}>
             <span className={styles.label}>대화 기록{conversations.length > 0 ? ` ${conversations.length}번` : ''}</span>
             {conversations.length === 0 ? <p className={styles.none}>대화 기록이 없어요.</p> : (
-              <>
                 <div className={styles.conversationList}>
                   {conversations.map((conversation, index) => {
                     const open = conversation === current
@@ -200,24 +206,24 @@ export default function DailyReportPanel({ day, isToday }: Props) {
                     const sub = [bamtori ? `${bamtori.name}와 대화` : '', isLast ? '마지막 대화' : change ? CHANGE_SHORT[change] : '']
                       .filter(Boolean).join(' · ')
                     return (
-                      <button
-                        key={`${conversation.startedAt ?? ''}-${index}`}
-                        type="button"
-                        className={`${styles.conversationRow} ${open ? styles.conversationOpen : ''}`}
-                        aria-expanded={open}
-                        onClick={() => setSelected(index)}
-                      >
-                        <span className={styles.conversationTitle}>
-                          <b>{conversationTitle(conversation, date)}</b>
-                          {sub && <small>{sub}</small>}
-                        </span>
-                        <ChevronIcon up={open} />
-                      </button>
+                      <Fragment key={`${dateKey}-${conversation.startedAt ?? ''}-${index}`}>
+                        <button
+                          type="button"
+                          className={`${styles.conversationRow} ${open ? styles.conversationOpen : ''}`}
+                          aria-expanded={open}
+                          onClick={() => setSelected(index)}
+                        >
+                          <span className={styles.conversationTitle}>
+                            <b>{conversationTitle(conversation, date)}</b>
+                            {sub && <small>{sub}</small>}
+                          </span>
+                          <ChevronIcon up={open} />
+                        </button>
+                        {open && <ConversationDetail conversation={conversation} />}
+                      </Fragment>
                     )
                   })}
                 </div>
-                {current && <ConversationDetail conversation={current} />}
-              </>
             )}
           </div>
         </>

@@ -2,6 +2,7 @@ package com.onbam.backend.chat.service;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.core.JacksonException;
 import com.onbam.backend.chat.dto.ChatTurnRequestDto;
 import com.onbam.backend.chat.dto.ChatTurnResponseDto;
 import com.onbam.backend.chat.dto.ChatActivityRequestDto;
@@ -77,10 +78,22 @@ public class ChatService {
                 .map(message -> new ChatHistoryMessageDto(
                         message.getMessageId(), message.getChatId(), message.getSender(),
                         message.getContent(), message.getInputType(),
-                        characterByChat.get(message.getChatId()), message.getCreatedAt()))
+                        characterByChat.get(message.getChatId()), message.getCreatedAt(),
+                        readSleepStabilityScore(message)))
                 .toList();
         Long nextCursor = hasMore ? page.get(0).getMessageId() : null;
         return new ChatHistoryResponseDto(messages, nextCursor, hasMore);
+    }
+
+    private Integer readSleepStabilityScore(ChatMessageEntity message) {
+        String analysis = message.getAnalysisJson();
+        if (analysis == null || analysis.isBlank()) return null;
+        try {
+            JsonNode score = jsonMapper.readTree(analysis).path("sleep_stability_score");
+            return score.isIntegralNumber() ? score.asInt() : null;
+        } catch (JacksonException ignored) {
+            return null;
+        }
     }
 
     /** 발화 내용은 저장하지 않고, 열린 대화가 있다면 사용자 활동 시각만 갱신합니다. */

@@ -3,14 +3,20 @@ const chatUrl = (import.meta.env.VITE_CHAT_URL as string | undefined)
   ?? `${new URL(apiUrl).protocol}//${new URL(apiUrl).hostname}:8000`
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string }
+export type ChatRestState = { scores: number[]; offerShown: boolean }
 
 export type ChatReply = {
   reply: string
   speech_style: string
-  consecutive_low_turns: number
+  recent_stability_scores: number[]
+  rest_offer_shown: boolean
+  suggest_rest_mode: boolean
+  rest_reason: string
+  rest_confirmation_requested?: boolean
   emotion_analysis: {
     major_emotions: string[]
     arousal_score: number
+    sleep_stability_score?: number
     [key: string]: unknown
   }
 }
@@ -25,14 +31,17 @@ function replyRequestBody(
   personaId: string,
   history: ChatTurn[],
   speechStyle: string | null,
-  consecutiveLowTurns: number,
+  restState: ChatRestState,
+  voiceRestConfirmation = false,
 ) {
   return JSON.stringify({
     user_message: userMessage,
     persona_id: personaId,
     history,
     speech_style: speechStyle,
-    consecutive_low_turns: consecutiveLowTurns,
+    recent_stability_scores: restState.scores,
+    rest_offer_shown: restState.offerShown,
+    voice_rest_confirmation: voiceRestConfirmation,
   })
 }
 
@@ -41,12 +50,12 @@ export async function requestChatReply(
   personaId: string,
   history: ChatTurn[],
   speechStyle: string | null,
-  consecutiveLowTurns: number,
+  restState: ChatRestState,
 ): Promise<ChatReply> {
   const response = await fetch(`${chatUrl}/chat/reply`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: replyRequestBody(userMessage, personaId, history, speechStyle, consecutiveLowTurns),
+    body: replyRequestBody(userMessage, personaId, history, speechStyle, restState),
   })
   if (!response.ok) throw new Error(`챗봇 요청 실패 (${response.status})`)
   return response.json() as Promise<ChatReply>
@@ -57,13 +66,14 @@ export async function requestChatReplyStream(
   personaId: string,
   history: ChatTurn[],
   speechStyle: string | null,
-  consecutiveLowTurns: number,
+  restState: ChatRestState,
   onDelta: (text: string) => void,
+  voiceRestConfirmation = false,
 ): Promise<ChatReply> {
   const response = await fetch(`${chatUrl}/chat/reply/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: replyRequestBody(userMessage, personaId, history, speechStyle, consecutiveLowTurns),
+    body: replyRequestBody(userMessage, personaId, history, speechStyle, restState, voiceRestConfirmation),
   })
   if (!response.ok) throw new Error(`챗봇 요청 실패 (${response.status})`)
   if (!response.body) throw new Error('챗봇 응답 스트림을 읽을 수 없습니다.')

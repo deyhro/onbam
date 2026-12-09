@@ -10,5 +10,6 @@ public record ChatHistoryMessageDto(
         String content,
         String inputType,
         String characterType,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Integer sleepStabilityScore
 ) {}

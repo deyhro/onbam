@@ -161,7 +161,7 @@
 }
 
 /* ---------- 대화 기록 ---------- */
-/* 제목 줄은 항상 한데 모아 둠. 고른 줄은 진한 글자, 나머지는 흐린 글자 */
+/* 고른 줄은 진한 글자, 나머지는 흐린 글자 */
 .conversationList {
   border-bottom: 1px solid var(--color-border);
 }
@@ -205,9 +205,9 @@
   font-weight: 700;
 }
 
-/* 고른 대화의 내용 (목록 바로 아래) */
+/* 고른 대화의 내용 (제목 바로 아래) */
 .conversationDetail {
-  padding-top: 14px;
+  padding: 14px 0;
   display: flex;
   flex-direction: column;
   gap: 26px;

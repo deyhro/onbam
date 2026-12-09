@@ -50,6 +50,7 @@ export type DailyConversationResponse = {
   end: EmotionId | null // 대화를 마칠 때의 감정
   startScores: EmotionScores | null // 첫 감정 분석 점수 6개 (0~100)
   endScores: EmotionScores | null // 마지막 감정 분석 점수 6개 (0~100)
+  emotionTurns?: ConversationDetails['emotionTurns']
   recoveryAmount?: number | null // chat_sessions.recovery_score (지금 화면에서는 안 씀)
   summary: string | null // 대화 요약
   keywords: string[] // 대화 키워드
@@ -144,6 +145,7 @@ function toConversation(conversation: DailyConversationResponse): ConversationDe
     endRelief: toLevel(conversation.endStabilityScore),
     startScores: conversation.startScores ?? undefined,
     endScores: conversation.endScores ?? undefined,
+    emotionTurns: conversation.emotionTurns,
     keywords: conversation.keywords ?? [],
     summary: conversation.summary ?? undefined,
   }

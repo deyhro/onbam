@@ -34,6 +34,53 @@
   border-top: 2px dashed var(--color-line);
 }
 
+.dotEnd {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dotEnd {
+  background: var(--color-primary);
+}
+
+.endPointSecondary {
+  fill: var(--color-primary);
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .revealSummary {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: reveal-radar 600ms ease-out both;
+  }
+
+  .movingPoint {
+    animation: move-radar-point 480ms ease-out both;
+  }
+}
+
+@keyframes reveal-radar {
+  from {
+    transform: scale(0);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes move-radar-point {
+  from {
+    transform: translate(var(--point-offset-x), var(--point-offset-y));
+  }
+
+  to {
+    transform: translate(0, 0);
+  }
+}
+
 /* 가로폭에 맞춰 늘어나되 너무 커지지 않게 */
 .chart {
   width: 100%;
@@ -71,4 +118,52 @@
   fill: var(--color-text-sub);
   font-size: 12px;
   font-weight: 500;
+}
+
+.turnView {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.turnNavigation {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+}
+
+.turnNavigation button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.turnNavigation button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.turnInfo {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+
+.turnInfo p {
+  margin: 4px 0 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.turnScores {
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-sub);
 }

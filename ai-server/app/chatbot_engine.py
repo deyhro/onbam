@@ -17,7 +17,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-from app.emotion import DEFAULT_MODEL_PATH, _inference_lock, get_model
+from app.emotion import DEFAULT_MODEL_PATH, EMOTIONS, V6_EMOTIONS, _inference_lock, get_model
 
 MODEL_PATH = str(DEFAULT_MODEL_PATH)
 
@@ -25,12 +25,25 @@ class EmotionAnalyzer:
     """
     KoELECTRA v5 기반 복합 감정·각성도·수면 준비 안정도 통합 추론기 (v5.3.1)
     - 수면 준비 안정도(sleep_stability_score): S = 100 - (0.85 * Arousal + 0.15 * V_neg)
-    - [v5.3.1] 일상·무난 발화 중립 가드 + 수면 거부 감지 + 중각성 부정 라벨 세분화
+    - 수면 거부 감지 및 중각성 부정 라벨 세분화
     """
 
     NO_SIGNAL_THRESHOLD = 0.58
 
     NO_SIGNAL_EMBARRASSMENT_THRESHOLD = 0.68
+    PAIN_JOY_THRESHOLD = 0.5
+    PHYSICAL_PAIN_PATTERN = re.compile(
+        r"아프(?:다|네|지만|고|더라|기|니까)|아파(?:요|서|도)?|아픈|아픔|"
+        r"다치(?:다|고|거나|면)|다쳤|까졌|삐었|골절|타박상|통증"
+    )
+    RESOLVED_PAIN_PATTERN = re.compile(
+        r"(?:안|별로\s*안)\s*아(?:파(?:요|서|도)?|프(?:다|네|고|지만))|"
+        r"아프지\s*않\w*|안\s*다쳤\w*|다치지\s*않\w*|"
+        r"통증(?:이|은|도)?\s*(?:없|사라졌|가라앉았)\w*"
+    )
+    EXPLICIT_JOY_PATTERN = re.compile(
+        r"(?<!안 )기뻐|기분이?\s*(?:좋아|좋았)|(?<!안 )행복해|(?<!안 )신나(?:서|요|네|게|!|$)"
+    )
 
     EMOTION_NEGATION_PATTERN = re.compile(
         r"(?:화난|화나|화내|짜증난|짜증나|불안한|불안해|우울한|우울해|슬픈|슬퍼|당황한|당황스러|기분\s*나쁜|열받|서운한|속상한)\S*"
@@ -44,7 +57,7 @@ class EmotionAnalyzer:
         r"정신이?\s*(?:말똥|또렷|번쩍)",
     ]
 
-    EMOTIONS = ["기쁨", "당황", "분노", "불안", "상처", "슬픔"]
+    EMOTIONS = EMOTIONS
     NEGATIVE_EMOTIONS = ["당황", "분노", "불안", "상처", "슬픔"]
     SPLIT_PATTERN = r"면서도|지만|는데|건만|다가|고 |그리고|하지만|한편으로는|,"
 
@@ -59,13 +72,6 @@ class EmotionAnalyzer:
         r"내가\s*아까\s*.*\s*(?:기억|말했|얘기했)",
         r"(?:아까|전에|어제|방금)\s*.*(?:뭐더라|뭐였더라|였더라|었더라|엇더라|았더라|앗더라|랬더라|했더라|햇더라)\??$",
         r"하지\s*않은\s*(?:이야기|얘기|말)",
-    ]
-
-    # [v5.3.1] 특별한 감정 사건 없는 일상·무난·심심함 발화 (KoELECTRA 당황/기쁨 오탐 차단)
-    CASUAL_NEUTRAL_PATTERNS = [
-        r"(?:딱히\s*)?(?:별\s*일|큰\s*일|특별한\s*일|아무\s*일)\S*\s*없[었엇어]",
-        r"(?:그냥\s*그래|그저\s*그래|별거\s*없|평범[했햇해]|무난[했햇해])",
-        r"(?:심심[해하한]|재[밌밋]는\s*(?:얘기|이야기)|웃긴\s*(?:얘기|이야기)|할\s*(?:말|거)\s*없)",
     ]
 
     # [v5.3.1] 명시적 수면 거부·투정 표현 (수면 안정 카운트 오적립 방지)
@@ -127,6 +133,7 @@ class EmotionAnalyzer:
         "상처": 58, "기쁨": 50, "슬픔": 48,
         "피로/졸음": 25, "평온/안정": 15, "중립/일상": 35,
     }
+    CALM_JOY_BASE_AROUSAL = 25
 
     def __init__(self, model_path: str = MODEL_PATH):
         # ?? FastAPI ?? API? ????????? ?????.
@@ -289,7 +296,6 @@ class EmotionAnalyzer:
         is_fatigue = any(w in eval_text for w in self.FATIGUE_SLEEP_SIGNALS)
         is_sleep_refusal = any(re.search(p, cleaned_text) for p in self.SLEEP_REFUSAL_PATTERNS)
         is_wake_up = any(re.search(p, eval_text) for p in self.WAKE_UP_PATTERNS)
-        is_casual_neutral = any(re.search(p, cleaned_text) for p in self.CASUAL_NEUTRAL_PATTERNS)
 
         # [v5.3.3] 순수 잠 깸 발화("아니 잠이 다 깻어") -> 각성/잠 깸(53점, SLEEP_DISRUPTIVE)
         if is_wake_up and arousal_word_count == 0 and distress_word_count == 0:
@@ -297,20 +303,15 @@ class EmotionAnalyzer:
         if is_wake_up:
             arousal_word_count += 1
 
-        if has_emotion_negation and arousal_word_count == 0 and distress_word_count == 0 and not is_fatigue:
-            return self._build_neutral_result(cleaned_text, is_sleep_refusal=is_sleep_refusal)
-
         if is_sleep_refusal and arousal_word_count == 0 and distress_word_count == 0:
             return self._build_neutral_result(cleaned_text, is_sleep_refusal=True)
 
-        if is_casual_neutral and arousal_word_count == 0 and distress_word_count == 0 and not is_fatigue:
-            return self._build_neutral_result(cleaned_text)
-
+        use_v6 = self.model.config.num_labels == len(V6_EMOTIONS)
         target_for_model = eval_text if len(eval_text) >= 2 else cleaned_text
-        valid_clauses = self._split_clauses(target_for_model)
-        max_probs = {emo: 0.0 for emo in self.EMOTIONS}
+        valid_clauses = [cleaned_text] if use_v6 else self._split_clauses(target_for_model)
+        max_probs = dict.fromkeys(V6_EMOTIONS if use_v6 else self.EMOTIONS, 0.0)
 
-        with torch.no_grad():
+        with _inference_lock, torch.inference_mode():
             for clause in valid_clauses:
                 encoding = self.tokenizer(
                     clause, return_tensors="pt", padding=True, truncation=True, max_length=128
@@ -319,8 +320,8 @@ class EmotionAnalyzer:
                     encoding["input_ids"].to(self.device),
                     attention_mask=encoding["attention_mask"].to(self.device),
                 )
-                probs = torch.sigmoid(outputs.logits).cpu().numpy().tolist()[0]
-                for emo, prob in zip(self.EMOTIONS, probs):
+                scores = outputs.logits.softmax(dim=-1) if use_v6 else outputs.logits.sigmoid()
+                for emo, prob in zip(max_probs, scores[0].tolist()):
                     if float(prob) > max_probs[emo]:
                         max_probs[emo] = float(prob)
 
@@ -348,13 +349,15 @@ class EmotionAnalyzer:
             major_emotions = ["피로/졸음"]
         elif is_clear_relief:
             major_emotions = ["기쁨"] if joy_prob >= 0.48 else ["평온/안정"]
+        elif use_v6:
+            major_emotions = [max(max_probs, key=max_probs.get)]
         elif no_lexical_signal:
             major_emotions = [
                 emo for emo, prob in max_probs.items()
                 if prob >= (self.NO_SIGNAL_EMBARRASSMENT_THRESHOLD if emo == "당황" else self.NO_SIGNAL_THRESHOLD)
             ]
             if not major_emotions:
-                major_emotions = ["중립/일상"]
+                major_emotions = [max(max_probs, key=max_probs.get)]
         else:
             major_emotions = [emo for emo, prob in max_probs.items() if prob >= threshold]
             if not major_emotions:
@@ -364,12 +367,24 @@ class EmotionAnalyzer:
                 elif arousal_word_count > 0 or distress_word_count > 0:
                     major_emotions = ["불안"] if arousal_word_count > 0 else ["슬픔"]
                 else:
-                    major_emotions = ["중립/일상"]
+                    major_emotions = [top_emo]
+
+        suppress_pain_joy = (
+            use_v6
+            and major_emotions == ["기쁨"]
+            and joy_prob < self.PAIN_JOY_THRESHOLD
+            and bool(self.PHYSICAL_PAIN_PATTERN.search(self.RESOLVED_PAIN_PATTERN.sub("", cleaned_text)))
+            and not self.EXPLICIT_JOY_PATTERN.search(cleaned_text)
+        )
+        if suppress_pain_joy:
+            major_emotions = ["중립/일상"]
 
         emotion_details, arousal_scores = [], []
         for emo in major_emotions:
             prob = max_probs.get(emo, 0.35 if emo in ("평온/안정", "피로/졸음") else 0.45)
             base_b = self.BASE_AROUSAL_MAP.get(emo, 35)
+            if emo == "기쁨" and no_active_distress:
+                base_b = self.CALM_JOY_BASE_AROUSAL
 
             raw_intensity = (prob * 100) + (arousal_word_count * 10) + (distress_word_count * 8)
             if has_booster:
@@ -429,7 +444,12 @@ class EmotionAnalyzer:
 
         sleep_stability_score = self.compute_sleep_stability_score(final_arousal_score, negative_valence)
 
-        if is_calm_closing or is_clear_fatigue_sleep:
+        if suppress_pain_joy:
+            arousal_level = "LOW"
+            arousal_state = f"신체 통증 표현 (각성 {final_arousal_score})"
+            sleep_fit = "NEUTRAL_CHAT"
+            llm_guide = "몸이 아프다는 말에 짧고 따뜻하게 공감하고, 사용자의 감정이나 부상 정도를 단정하지 말 것."
+        elif is_calm_closing or is_clear_fatigue_sleep:
             arousal_level = "LOW"
             arousal_state = f"저각성 피로/수면 요구 구간 (각성 {final_arousal_score})"
             sleep_fit = "SLEEP_HELPFUL"
@@ -494,6 +514,7 @@ class EmotionAnalyzer:
             "arousal_state": arousal_state,
             "sleep_fit": sleep_fit,
             "llm_guide": llm_guide,
+            "pain_joy_suppressed": suppress_pain_joy,
             "is_fatigue": is_fatigue,
             "is_relief": is_clear_relief or is_calm_closing,
             "is_non_verbal": False,
@@ -523,7 +544,15 @@ class OnbamChatbot:
     """
 
     DEFAULT_MODEL = "gemini-3.5-flash-lite"
-    REQUIRED_LOW_STREAK = 4
+    REST_STABILITY_THRESHOLD = 75
+    REST_STABILITY_WINDOW = 3
+    REST_REQUIRED_STABLE_TURNS = 2
+    REST_CONVERSATION_CONTINUATION_PATTERN = re.compile(
+        r"[?？]|(?:더|계속)\s*(?:얘기|이야기|대화)\s*(?:를\s*)?(?:하고\s*싶|하자|해\s*줘)|"
+        r"(?:알려|설명해|말해|들어)\s*(?:줘|주세요)|"
+        r"(?:어떡하지|어쩌지|어때(?:요)?|할까(?:요)?|있을까(?:요)?|"
+        r"걱정돼(?:요)?|불안해(?:요)?|고민이\s*(?:있어|있어요|있는데))\s*[.!~…]*$"
+    )
     MAX_LONG_TERM_DAYS = 30
 
     PERSONA_ALIAS = {
@@ -563,11 +592,13 @@ class OnbamChatbot:
         r"단밤아?|탄밤아?|꿀밤아?|별밤아?|밤토리야?|야|어이|오늘\s*하루\s*어땠어\??)[!?.~\s]*$"
     )
 
-    SLEEP_INTENT_KEYWORDS = [
-        "졸려", "졸립", "졸리", "자야겠", "잘래", "자러 갈", "자러갈",
-        "잠이 오", "잠 올", "잠들", "눈이 감기", "그만 자", "이제 자",
-        "쉬고 싶", "쉬어야겠", "휴식 모드", "백색소음", "눕고 싶", "누워야겠"
-    ]
+    REST_INTENT_PATTERN = re.compile(
+        r"쉬고\s*싶|쉬어야겠|쉴래|자고\s*싶|자야겠|잘래|자러\s*갈|눕고\s*싶|누워야겠|"
+        r"휴식\s*모드(?:로|를)?\s*(?:켜|키|들어|진입|시작|전환|가고|가자|할래)"
+    )
+    REST_MODE_REFUSAL_PATTERN = re.compile(
+        r"(?:쉬고|자고|눕고)\s*싶지\s*않|휴식\s*모드.{0,16}(?:싫|말아|지\s*마|지\s*않|끄|꺼|안\s*켜|필요\s*없)"
+    )
 
     METAPHORICAL_SAFE_PATTERNS = [
         r"(피곤|졸려|졸립|배고파|웃겨|심심|힘들|더워|추워|귀찮|바빠|좋아|미쳐|답답|억울|화나|짜증나|아파|부끄러워|쪽팔려|무서워|긴장돼|설레)\S*\s*죽[겠겟]\S*",
@@ -621,8 +652,8 @@ class OnbamChatbot:
                 ("상사 때문에 너무 화나서 잠이 안 와요.",
                  "퇴근하고도 생각날 정도면 정말 많이 억울하고 화나셨겠어요. 오늘 감당하시느라 많이 지치셨네요."),
             ],
-            "fallback_informal": "오늘 하루 마음이 많이 쓰였구나. 지금은 잠시 짐 내려놓고 편하게 쉬어도 괜찮아.",
-            "fallback_formal": "오늘 하루 마음이 많이 쓰이셨군요. 지금은 잠시 짐 내려놓고 편하게 쉬셔도 괜찮아요.",
+            "fallback_informal": "응, 듣고 있어. 편하게 이어서 얘기해도 돼.",
+            "fallback_formal": "네, 듣고 있어요. 편하게 이어서 얘기하셔도 돼요.",
         },
         "TANBAM": {
             "name": "탄밤",
@@ -854,29 +885,35 @@ class OnbamChatbot:
         self,
         cleaned_msg: str,
         emo_res: Dict[str, Any],
-        consecutive_low_turns: int,
-    ) -> Tuple[bool, int, str]:
-        if emo_res.get("is_sleep_refusal"):
-            return False, 0, "SLEEP_REFUSAL_RESET"
+        recent_stability_scores: Optional[List[int]],
+        rest_offer_shown: bool,
+    ) -> Tuple[bool, List[int], str]:
+        if emo_res.get("is_sleep_refusal") or self.REST_MODE_REFUSAL_PATTERN.search(cleaned_msg):
+            return False, [], "SLEEP_REFUSAL_RESET"
 
         if emo_res.get("is_wake_up"):
-            return False, 0, "WAKE_UP_RESET"
+            return False, [], "WAKE_UP_RESET"
 
-        if any(k in cleaned_msg for k in self.SLEEP_INTENT_KEYWORDS):
-            return True, self.REQUIRED_LOW_STREAK, "USER_EXPLICIT_INTENT"
+        previous = (recent_stability_scores or [])[-self.REST_STABILITY_WINDOW:]
+        if emo_res.get("is_meta") or emo_res.get("is_non_verbal"):
+            return False, previous, "SPECIAL_TURN_HOLD"
 
-        sleep_fit = emo_res["sleep_fit"]
-        if sleep_fit == "SLEEP_DISRUPTIVE":
-            return False, 0, "DISRUPTIVE_RESET"
+        scores = [*previous, emo_res["sleep_stability_score"]][-self.REST_STABILITY_WINDOW:]
 
-        if sleep_fit == "SLEEP_HELPFUL":
-            new_low_streak = min(self.REQUIRED_LOW_STREAK, consecutive_low_turns + 1)
-            is_ready = new_low_streak >= self.REQUIRED_LOW_STREAK
-            return is_ready, new_low_streak, ("LOW_STREAK_MET" if is_ready else "LOW_STREAK_BUILDING")
+        if self.REST_INTENT_PATTERN.search(cleaned_msg):
+            return True, scores, "USER_EXPLICIT_INTENT"
 
-        clamped_streak = min(self.REQUIRED_LOW_STREAK, consecutive_low_turns)
-        is_ready = clamped_streak >= self.REQUIRED_LOW_STREAK
-        return is_ready, clamped_streak, "NEUTRAL_CHAT_HOLD"
+        if emo_res["sleep_fit"] == "SLEEP_DISRUPTIVE":
+            return False, scores, "SLEEP_DISRUPTIVE"
+
+        stable_turns = sum(score >= self.REST_STABILITY_THRESHOLD for score in scores)
+        if scores[-1] < self.REST_STABILITY_THRESHOLD or stable_turns < self.REST_REQUIRED_STABLE_TURNS:
+            return False, scores, "REST_STABILITY_BUILDING"
+        if rest_offer_shown:
+            return False, scores, "REST_ALREADY_OFFERED"
+        if self.REST_CONVERSATION_CONTINUATION_PATTERN.search(cleaned_msg) or self.FUN_STORY_REQUEST_PATTERN.search(cleaned_msg):
+            return False, scores, "CONTINUING_CONVERSATION"
+        return True, scores, "STABLE_REST_OFFER"
 
     def _format_long_term_memory(self, user_memory: Optional[Dict[str, Any]]) -> str:
         if not user_memory:
@@ -985,6 +1022,8 @@ class OnbamChatbot:
                 "'지금 안 잔다고 해결 안 된다', '내일 할 일 정해두자' 같은 딱딱한 조언이나 훈수는 절대 금지야. "
                 "억지로 재우려 들지 말고 편한 친구처럼 가볍고 유쾌하게 받아쳐 줘."
             )
+        elif emo_result.get("pain_joy_suppressed"):
+            phase_guide = emo_result["llm_guide"]
         elif emo_result.get("sleep_fit") == "NEUTRAL_CHAT":
             # [v2.5.3] 재밌는 얘기 직접 요청 시에만 잡학/농담 허용, 그 외엔 맞장구만
             if is_fun_story_request:
@@ -1012,6 +1051,46 @@ class OnbamChatbot:
                 "방금 한 말과 직전 맥락에 정확히 맞춰 캐릭터 전략대로 티키타카해 줘. "
                 "휴식 모드가 OFF이니 먼저 자자고 하거나 누우라고 하거나 휴식 모드를 꺼내지 마."
             )
+
+        if persona_key == "DANBAM":
+            special_turn = (
+                pure_style_switch
+                or non_verbal_streak >= 2
+                or crying_non_verbal_streak >= 2
+                or any(emo_result.get(flag) for flag in (
+                    "is_non_verbal", "is_crying_non_verbal", "is_meta", "is_wake_up", "is_sleep_refusal",
+                ))
+            )
+            turn_guide = f"\n[이번 턴 지침]\n{phase_guide}" if special_turn else ""
+            emotion_labels = ", ".join(emo_result.get("major_emotions", [])) or "정보 없음"
+            return f"""너는 밤에 편하게 대화를 나누는 공감·경청형 친구 ‘단밤’이야. 사용자가 방금 말한 상황을 이해하고, 그 상황에 맞는 짧고 자연스러운 답변을 해.
+
+<감정_분석>{emotion_labels}</감정_분석>
+이 태그는 서버가 제공한 참고 정보야.
+
+[감정 라벨 활용]
+1. 최신 사용자 발화를 먼저 읽고, 최근 대화를 참고해 상황을 파악해. 사용자가 새로 알려주거나 정정한 내용이 있으면 최신 발화를 기준으로 삼아.
+2. 감정 라벨을 최신 발화와 대화 맥락이 뒷받침하면, 사용자가 말한 구체적인 상황을 짚어 그 감정에 공감해.
+3. 라벨이 맥락과 어긋나거나 근거가 부족하면, 발화에서 확인되는 경험이나 불편함에 공감해. 다른 감정을 억지로 붙이지 마.
+4. 여러 감정이 함께 드러나면 사용자가 직접 표현한 감정을 함께 받아줘. 한 가지 라벨에 맞춰 나머지 감정을 무시하지 마.
+5. 감정 분류값, 점수, 판단 과정은 답변에 드러내지 마.
+
+[답변 방식]
+- {tone_rule}
+- 사용자가 겪은 구체적인 일을 짚어줘. 원인이나 감정, 부상 정도, 사용자가 언급하지 않은 일을 지어내지 마.
+- 사용자가 해결책을 요청하면 공감한 뒤 필요한 답을 줘.
+- 사용자가 쉬거나 자는 방법을 직접 묻거나 휴식 모드를 요청했을 때만 관련해서 답해. 피곤하다거나 속상하다고 말한 것만으로 ‘푹 쉬어’, ‘이제 자자’, ‘오늘은 생각을 내려놓자’처럼 대화를 마무리하지 마.
+- “그랬겠다”, “힘들었겠다” 같은 공감 한마디로 매번 끝내지 마. 앞에서 들은 이야기와 방금 새로 나온 내용을 자연스럽게 연결해 대화가 한 걸음 이어지게 해.
+- 사용자가 이야기를 계속 풀고 있으면, 방금 나온 구체적인 대목에 반응하고 이어 말하기 편한 질문을 한 번 물어봐도 돼. 이미 답한 내용을 다시 묻거나 매번 질문을 붙이지 마.
+- 가벼운 이야기는 가볍게 받아주고, 힘든 이야기는 해결이나 마무리를 서두르지 마. 인사나 짧은 맞장구에는 짧게 답해도 돼.
+- 의학적 진단, 약물 권유, 욕설이나 공격성 권유는 하지 마.
+- 보통 1~3문장으로 답해. 맥락을 잇는 데 필요한 만큼 쓰고, 답변 본문만 출력해.
+
+[예시]
+- 라벨이 일치하는 경우: ‘불안’으로 분류된 사용자가 내일 발표 때문에 잠이 안 온다고 하면, 발표가 계속 마음에 걸리는 상황에 공감해.
+- 라벨이 어긋나는 경우: ‘기쁨’으로 분류됐어도, 사용자가 처음에는 다친 데가 없다고 했다가 무릎이 까졌다고 하면 최신 발화를 기준으로 쓰라렸겠다고 공감해.
+- 대화를 잇는 예: 앞에서 길에서 넘어졌다고 했고 방금 무릎이 까졌다고 하면 “아까는 놀란 게 더 컸는데 이제 무릎이 쓰라린 거구나. 걸을 때도 좀 신경 쓰여?”처럼 새로 나온 얘기를 받아줘.
+{turn_guide}{long_term_block}""".strip()
 
         return f"""[캐릭터] {p['name']} ({p['style']})
 - 전략: {p['strategy']}
@@ -1052,9 +1131,11 @@ class OnbamChatbot:
         speech_style: Optional[str] = None,
         history: Optional[List[Dict[str, str]]] = None,
         emotion_result: Optional[Dict[str, Any]] = None,
-        consecutive_low_turns: int = 0,
         user_memory: Optional[Dict[str, Any]] = None,
         on_chunk: Optional[Callable[[str], None]] = None,
+        voice_rest_confirmation: bool = False,
+        recent_stability_scores: Optional[List[int]] = None,
+        rest_offer_shown: bool = False,
     ) -> Dict[str, Any]:
         persona_key = self.normalize_persona_id(persona_id)
         cleaned_msg = user_message.strip()
@@ -1098,6 +1179,8 @@ class OnbamChatbot:
                 "suggest_rest_mode": False,
                 "rest_reason": "CRISIS_OVERRIDE",
                 "consecutive_low_turns": 0,
+                "recent_stability_scores": [],
+                "rest_offer_shown": True,
                 "non_verbal_streak": 0,
                 "crying_non_verbal_streak": 0,
                 "is_crisis": True,
@@ -1105,12 +1188,12 @@ class OnbamChatbot:
             }
 
         if pure_style_switch:
-            new_low_streak = min(self.REQUIRED_LOW_STREAK, consecutive_low_turns)
-            suggest_rest_mode = new_low_streak >= self.REQUIRED_LOW_STREAK
+            stability_scores = (recent_stability_scores or [])[-self.REST_STABILITY_WINDOW:]
+            suggest_rest_mode = False
             rest_reason = "STYLE_SWITCH_HOLD"
         else:
-            suggest_rest_mode, new_low_streak, rest_reason = self._update_rest_state(
-                cleaned_msg, emo_res, consecutive_low_turns
+            suggest_rest_mode, stability_scores, rest_reason = self._update_rest_state(
+                cleaned_msg, emo_res, recent_stability_scores, rest_offer_shown
             )
 
         recent_history = (history or [])[-self.max_history_messages :]
@@ -1122,28 +1205,43 @@ class OnbamChatbot:
                 contents.append(types.Content(role=role, parts=[types.Part.from_text(text=text_part)]))
         contents.append(types.Content(role="user", parts=[types.Part.from_text(text=cleaned_msg)]))
 
+        contextual_rest_offer = rest_reason == "STABLE_REST_OFFER"
         system_prompt = self._build_system_prompt(
             persona_key=persona_key,
             speech_style=active_style,
             emo_result=emo_res,
-            suggest_rest=suggest_rest_mode,
+            suggest_rest=suggest_rest_mode and not contextual_rest_offer,
             user_memory=user_memory,
             pure_style_switch=pure_style_switch,
             non_verbal_streak=non_verbal_streak,
             crying_non_verbal_streak=crying_non_verbal_streak,
             is_fun_story_request=is_fun_story_request,
         )
+        if contextual_rest_offer:
+            system_prompt += (
+                "\n이번 턴에는 방금 나눈 이야기의 구체적인 대목을 짚고, 그 이야기에서 잠깐 쉬는 흐름으로 "
+                "자연스럽게 이어지는 한 문장을 써줘. 예를 들어 사용자가 재밌게 본 드라마를 이야기했다면 "
+                "'재밌게 본 드라마의 여운을 조금 남겨두고 쉬어도 좋겠다.'처럼 말해. "
+                "사용자가 피곤하다거나 할 일을 끝냈다고 지어내지 말고, 대화를 끝내라고 단정하지도 마. "
+                "앱이 뒤에 '지금 휴식 모드를 켜줄까?'를 붙이니 별도의 질문이나 모드 안내는 쓰지 마."
+            )
         config = types.GenerateContentConfig(
             system_instruction=system_prompt,
             temperature=0.55,
-            max_output_tokens=140,
+            max_output_tokens=220 if persona_key == "DANBAM" else 140,
             safety_settings=self.SAFETY_SETTINGS,
         )
 
         fallback_key = "fallback_formal" if active_style == "FORMAL" else "fallback_informal"
         fallback_reply = self.PERSONAS[persona_key][fallback_key]
+        rest_question = "지금 휴식 모드를 켜드릴까요?" if active_style == "FORMAL" else "지금 휴식 모드를 켜줄까?"
+        explicit_voice_offer = voice_rest_confirmation and rest_reason == "USER_EXPLICIT_INTENT"
         try:
-            if on_chunk is None:
+            if explicit_voice_offer:
+                reply_text = rest_question
+                if on_chunk is not None:
+                    on_chunk(reply_text)
+            elif on_chunk is None:
                 response = self._call_gemini_with_retry(contents=contents, config=config)
                 reply_text = (response.text or "").replace("\n", " ").strip()
             else:
@@ -1154,15 +1252,31 @@ class OnbamChatbot:
                     piece = (chunk.text or "").replace("\n", " ")
                     if piece:
                         pieces.append(piece)
-                        on_chunk(piece)
+                        if not contextual_rest_offer:
+                            on_chunk(piece)
                 reply_text = "".join(pieces).strip()
             if not reply_text:
                 reply_text = fallback_reply
-                if on_chunk is not None:
+                if on_chunk is not None and not contextual_rest_offer:
                     on_chunk(reply_text)
         except Exception as e:
             print(f"⚠️ Gemini 응답 생성 실패 -> Fallback 반환 ({e})")
             reply_text = fallback_reply
+            if on_chunk is not None and not contextual_rest_offer:
+                on_chunk(reply_text)
+
+        if contextual_rest_offer:
+            first_sentence = re.split(r"(?<=[.!?。！？])\s*", reply_text, maxsplit=1)[0].strip()
+            if not first_sentence or self.REST_CONVERSATION_CONTINUATION_PATTERN.search(first_sentence):
+                first_sentence = "그랬군요." if active_style == "FORMAL" else "그랬구나."
+            elif not first_sentence.endswith((".", "!", "。", "！")):
+                first_sentence += "."
+            if not re.search(r"쉬어|쉬기|쉬는|쉬고|휴식", first_sentence):
+                rest_question = (
+                    "그럼 여기서 잠깐 쉬어갈 겸, 휴식 모드를 켜드릴까요?" if active_style == "FORMAL"
+                    else "그럼 여기서 잠깐 쉬어갈 겸, 휴식 모드를 켜줄까?"
+                )
+            reply_text = f"{first_sentence} {rest_question}"
             if on_chunk is not None:
                 on_chunk(reply_text)
 
@@ -1173,8 +1287,11 @@ class OnbamChatbot:
             "style_changed": style_just_changed,
             "reply": reply_text,
             "suggest_rest_mode": suggest_rest_mode,
+            "rest_confirmation_requested": voice_rest_confirmation and (contextual_rest_offer or explicit_voice_offer),
             "rest_reason": rest_reason,
-            "consecutive_low_turns": new_low_streak,
+            "consecutive_low_turns": sum(score >= self.REST_STABILITY_THRESHOLD for score in stability_scores),
+            "recent_stability_scores": stability_scores,
+            "rest_offer_shown": rest_offer_shown or suggest_rest_mode or rest_reason == "SLEEP_REFUSAL_RESET",
             "non_verbal_streak": non_verbal_streak,
             "crying_non_verbal_streak": crying_non_verbal_streak,
             "is_crisis": False,
