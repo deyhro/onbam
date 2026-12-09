@@ -13,6 +13,7 @@ export type StoredChatMessage = {
   inputType: 'TEXT' | 'VOICE'
   characterType: string | null
   createdAt: string
+  sleepStabilityScore?: number | null
 }
 export type ChatHistoryPage = {
   messages: StoredChatMessage[]

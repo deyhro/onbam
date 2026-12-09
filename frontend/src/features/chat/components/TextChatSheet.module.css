@@ -126,6 +126,18 @@
   font-size: 11px;
 }
 
+.restOffer {
+  align-self: center;
+  margin: 0 0 8px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-icon-button);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .inputBar {
   display: flex;
   align-items: center;

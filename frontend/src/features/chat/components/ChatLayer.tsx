@@ -13,7 +13,7 @@ import { setBamtori, useBamtori } from '../../../store/bamtori'
 import { useNickname } from '../../../store/nickname'
 import BamtoriSheet from '../../onboarding/components/BamtoriSheet'
 import { syncSettings } from '../../settings/api'
-import { requestChatReplyStream, type ChatReply, type ChatTurn } from '../chatApi'
+import { requestChatReplyStream, type ChatReply, type ChatRestState, type ChatTurn } from '../chatApi'
 import type { ChatMessage } from '../chatMessages'
 import { endChat, loadChatHistory, recordChatActivity, saveChatTurn, type ChatActivity, type StoredChatMessage } from '../chatPersistenceApi'
 import TextChatSheet from './TextChatSheet'
@@ -32,11 +32,12 @@ export default function ChatLayer({ mode, onChange }: Props) {
   const [picking, setPicking] = useState(false)
   const nickname = useNickname()
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [offerRestMode, setOfferRestMode] = useState(false)
   const [startedAt, setStartedAt] = useState(() => new Date())
   const nextMessageId = useRef(1)
   const history = useRef<ChatTurn[]>([])
   const speechStyle = useRef<string | null>(null)
-  const consecutiveLowTurns = useRef(0)
+  const restState = useRef<ChatRestState>({ scores: [], offerShown: false })
   const sessionVersion = useRef(0)
   const pendingReply = useRef<Promise<void>>(Promise.resolve())
   const historyCursor = useRef<number | null>(null)
@@ -59,6 +60,8 @@ export default function ChatLayer({ mode, onChange }: Props) {
           from: item.sender === 'USER' ? 'me' : 'bot',
           text: item.content,
           createdAt: item.createdAt,
+          emotion: typeof item.sleepStabilityScore === 'number'
+            ? `수면 준비 안정도 ${item.sleepStabilityScore}/100` : undefined,
           personaId: item.characterType && item.characterType in BAMTORI_BY_ID
             ? item.characterType as BamtoriId : undefined,
         }))
@@ -89,6 +92,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
     const version = sessionVersion.current
     const userId = nextMessageId.current++
     const botId = nextMessageId.current++
+    setOfferRestMode(false)
     setMessages((previous) => [
       ...previous,
       { id: userId, from: 'me', text, emotion: '감정 분석 중…', createdAt: new Date().toISOString() },
@@ -107,23 +111,29 @@ export default function ChatLayer({ mode, onChange }: Props) {
         console.error('[온밤] 사용자 발화 시각 저장 실패', error)
       }
       try {
-        const result = await requestChatReplyStream(text, personaId, history.current, speechStyle.current, consecutiveLowTurns.current, (piece) => {
+        const result = await requestChatReplyStream(text, personaId, history.current, speechStyle.current, restState.current, (piece) => {
           if (version !== sessionVersion.current) return
           streamedReply += piece
           setMessages((previous) => previous.map((message) => message.id === botId ? { ...message, text: streamedReply } : message))
           onDelta?.(piece)
-        })
+        }, inputType === 'VOICE')
         if (version === sessionVersion.current) {
           const emotion = result.emotion_analysis
+          const stability = typeof emotion.sleep_stability_score === 'number'
+            ? ` · 수면 준비 안정도 ${emotion.sleep_stability_score}/100` : ''
           setMessages((previous) => previous.map((message) => {
-            if (message.id === userId) return { ...message, emotion: `감정: ${emotion.major_emotions.join(', ')} · 각성도 ${emotion.arousal_score}/100` }
+            if (message.id === userId) return { ...message, emotion: `감정: ${emotion.major_emotions.join(', ')} · 각성도 ${emotion.arousal_score}/100${stability}` }
             if (message.id === botId) return { ...message, text: result.reply }
             return message
           }))
           const nextHistory: ChatTurn[] = [...history.current, { role: 'user', content: text }, { role: 'assistant', content: result.reply }]
           history.current = nextHistory.slice(-40)
           speechStyle.current = result.speech_style
-          consecutiveLowTurns.current = result.consecutive_low_turns
+          restState.current = {
+            scores: result.recent_stability_scores,
+            offerShown: result.rest_offer_shown,
+          }
+          if (nextMessageId.current === botId + 1) setOfferRestMode(result.suggest_rest_mode)
         }
         try {
           if (activityError) throw activityError
@@ -189,16 +199,23 @@ export default function ChatLayer({ mode, onChange }: Props) {
 
   /** [12/2 추가] 대화창 닫기 (끌어내리기 · 바깥 누르기, 텍스트·음성 공통) = 사용자 종료 */
   const closeChat = useCallback(() => {
+    setOfferRestMode(false)
     endChatOnServer()
     onChange(null)
   }, [endChatOnServer, onChange])
+
+  const openRestMode = useCallback(() => {
+    closeChat()
+    navigate(ROUTES.SLEEP_MODE)
+  }, [closeChat, navigate])
 
   const resetChat = useCallback(() => {
     endChatOnServer() // [12/2 추가] "새 채팅" = 사용자 종료 (지금 대화를 서버에서도 끝냄)
     sessionVersion.current++
     history.current = []
     speechStyle.current = null
-    consecutiveLowTurns.current = 0
+    restState.current = { scores: [], offerShown: false }
+    setOfferRestMode(false)
     setMessages([])
     setStartedAt(new Date())
   }, [endChatOnServer])
@@ -214,7 +231,8 @@ export default function ChatLayer({ mode, onChange }: Props) {
           nickname={nickname}
           onClose={closeChat}
           onSwitchToText={() => onChange('text')}
-          onSleepMode={() => navigate(ROUTES.SLEEP_MODE)}
+          onSleepMode={openRestMode}
+          offerRestMode={offerRestMode}
           onPickBamtori={() => setPicking(true)}
           onSendMessage={sendMessage}
         />
@@ -225,6 +243,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
           nickname={nickname}
           onClose={closeChat}
           onSwitchToVoice={() => onChange('voice')}
+          onSleepMode={offerRestMode ? openRestMode : undefined}
           onPickBamtori={() => setPicking(true)}
           messages={messages}
           startedAt={startedAt}

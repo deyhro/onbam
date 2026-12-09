@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from queue import Queue
 from threading import Thread
-from typing import Any
+from typing import Annotated, Any
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, HTTPException
@@ -26,8 +26,10 @@ class ReplyRequest(BaseModel):
     persona_id: str = "DANBAM"
     speech_style: str | None = None
     history: list[dict[str, str]] = Field(default_factory=list)
-    consecutive_low_turns: int = Field(default=0, ge=0)
+    recent_stability_scores: list[Annotated[int, Field(ge=0, le=100)]] = Field(default_factory=list, max_length=3)
+    rest_offer_shown: bool = False
     user_memory: dict[str, Any] | None = None
+    voice_rest_confirmation: bool = False
 
 
 class SummaryRequest(BaseModel):
@@ -58,8 +60,10 @@ async def reply(request: ReplyRequest) -> dict[str, Any]:
         persona_id=request.persona_id,
         speech_style=request.speech_style,
         history=request.history,
-        consecutive_low_turns=request.consecutive_low_turns,
+        recent_stability_scores=request.recent_stability_scores,
+        rest_offer_shown=request.rest_offer_shown,
         user_memory=request.user_memory,
+        voice_rest_confirmation=request.voice_rest_confirmation,
     )
 
 
@@ -82,8 +86,10 @@ async def reply_stream(request: ReplyRequest) -> StreamingResponse:
                     persona_id=request.persona_id,
                     speech_style=request.speech_style,
                     history=request.history,
-                    consecutive_low_turns=request.consecutive_low_turns,
+                    recent_stability_scores=request.recent_stability_scores,
+                    rest_offer_shown=request.rest_offer_shown,
                     user_memory=request.user_memory,
+                    voice_rest_confirmation=request.voice_rest_confirmation,
                     on_chunk=lambda piece: queue.put({"type": "delta", "text": piece}),
                 )
                 queue.put({"type": "final", "result": result})

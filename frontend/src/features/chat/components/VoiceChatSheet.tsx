@@ -27,17 +27,20 @@ const statusText: Record<VoiceStatus, string> = {
   error: '마이크 또는 음성 인식에 문제가 생겼어요.',
 }
 
+const confirmRestPattern = /^(?:(?:네|넵|예|응|그래|좋아|좋아요|알겠어|알겠습니다)\s*)?(?:휴식\s*모드(?:를)?\s*)?(?:켜\s*(?:줘|주세요|자)|(?:시작해|그렇게\s*해)\s*(?:줘|주세요)|시작하자|들어가\s*(?:자|줘|주세요))$|^(?:네|넵|예|응|그래|좋아|좋아요|알겠어|알겠습니다)$/u
+
 type Props = {
   bamtoriId: BamtoriId
   nickname: string
   onClose?: () => void
   onSwitchToText?: () => void
   onSleepMode?: () => void
+  offerRestMode?: boolean
   onPickBamtori?: () => void
   onSendMessage: SendChatMessage
 }
 
-export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchToText, onSleepMode, onPickBamtori, onSendMessage }: Props) {
+export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchToText, onSleepMode, offerRestMode, onPickBamtori, onSendMessage }: Props) {
   const bamtori = BAMTORI_BY_ID[bamtoriId]
   const [muted, setMuted] = useState(false)
   const [currentLine, setCurrentLine] = useState<{ speaker: 'bot' | 'user'; text: string } | null>(null)
@@ -47,6 +50,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
   const replyFrame = useRef<number | null>(null)
   const speechAbort = useRef<AbortController | null>(null)
   const speechAudio = useRef<HTMLAudioElement | null>(null)
+  const awaitingRestConfirmation = useRef(false)
   useEffect(() => () => {
     if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
     speechAbort.current?.abort()
@@ -54,6 +58,14 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
   }, [])
   const displayLine = currentLine ?? { speaker: 'bot', text: `${nickname}, 오늘 하루는 어땠어?\n천천히 이야기해 줘.` }
   const onTranscript = useCallback(async (text: string) => {
+    const wasAwaitingConfirmation = awaitingRestConfirmation.current
+    awaitingRestConfirmation.current = false
+    const confirmation = text.replace(/[,.!?…，。！？]+/gu, ' ').replace(/\s+/gu, ' ').trim()
+    if (wasAwaitingConfirmation && onSleepMode && confirmRestPattern.test(confirmation)) {
+      setSuspended(true)
+      onSleepMode()
+      return
+    }
     setSuspended(true)
     if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
     replyFrame.current = null
@@ -79,6 +91,9 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
         if (replyFrame.current === null) replyFrame.current = requestAnimationFrame(revealReply)
       }, 'VOICE')
       finalReply = result.reply
+      awaitingRestConfirmation.current = Boolean(
+        onSleepMode && result.rest_confirmation_requested,
+      )
       if (!streamedReply) {
         streamedReply = result.reply
         replyFrame.current = requestAnimationFrame(revealReply)
@@ -88,7 +103,9 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
       const emotion = result.emotion_analysis
       console.log('[온밤] 음성 감정분석 결과', { text, ...emotion })
       console.log('[온밤] 챗봇 응답', result)
-      setEmotionResult(`감정: ${emotion.major_emotions.join(', ')} · 각성도 ${emotion.arousal_score}/100`)
+      const stability = typeof emotion.sleep_stability_score === 'number'
+        ? ` · 수면 준비 안정도 ${emotion.sleep_stability_score}/100` : ''
+      setEmotionResult(`감정: ${emotion.major_emotions.join(', ')} · 각성도 ${emotion.arousal_score}/100${stability}`)
       const controller = new AbortController()
       speechAbort.current = controller
       try {
@@ -125,7 +142,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
     } finally {
       setSuspended(false)
     }
-  }, [bamtoriId, onSendMessage])
+  }, [bamtoriId, onSendMessage, onSleepMode])
   const { status, error, retry } = useVoiceRecognition(muted, onTranscript, suspended)
 
   return (
@@ -151,6 +168,9 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
         </button>
       )}
 
+      {offerRestMode && onSleepMode && (
+        <button type="button" className={styles.retry} onClick={onSleepMode}>휴식 모드 켜기</button>
+      )}
       <div className={styles.controls}>
         <button type="button" aria-label="수면모드로 전환" className={`${styles.side} ${styles.sleep}`} onClick={onSleepMode}>
           <MoonIcon size={22} />

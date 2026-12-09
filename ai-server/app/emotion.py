@@ -1,4 +1,4 @@
-"""Inference for the six-label KoELECTRA model exported from 감정분류.ipynb."""
+"""Inference for the local KoELECTRA emotion models."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -14,7 +14,13 @@ router = APIRouter(prefix="/emotion", tags=["emotion"])
 
 # The checkpoint stores LABEL_0..LABEL_5, so preserve the notebook's training order.
 EMOTIONS = ("기쁨", "당황", "분노", "불안", "상처", "슬픔")
-DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[1] / ".models" / "saved_model_v5_final"
+V6_EMOTIONS = (*EMOTIONS, "중립/일상")
+MODEL_DIRECTORY = Path(__file__).resolve().parents[1] / ".models"
+V6_MODEL_PATH = MODEL_DIRECTORY / "saved_balanced_model_v6"
+DEFAULT_MODEL_PATH = (
+    V6_MODEL_PATH if (V6_MODEL_PATH / "model.safetensors").is_file()
+    else MODEL_DIRECTORY / "saved_model_v5_final"
+)
 _inference_lock = Lock()
 _SPLIT_PATTERN = re.compile(r"면서도|지만|는데|건만|다가|고 |그리고|하지만|한편으로는|,")
 
@@ -40,8 +46,13 @@ def get_model():
         raise FileNotFoundError(f"Emotion model is missing: {model_path}")
     tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
     model = AutoModelForSequenceClassification.from_pretrained(model_path, local_files_only=True)
-    if model.config.num_labels != len(EMOTIONS):
-        raise ValueError("Emotion model must have six output labels")
+    labels = tuple(model.config.id2label.values())
+    ordered_labels = tuple(model.config.id2label[i] for i in range(len(labels)))
+    if len(labels) != len(EMOTIONS) and (
+        ordered_labels != (*EMOTIONS, "중립")
+        or model.config.problem_type != "single_label_classification"
+    ):
+        raise ValueError("Unexpected emotion model labels or classification type")
     model.eval()
     model.to("cpu")
     return tokenizer, model, torch
@@ -49,15 +60,21 @@ def get_model():
 
 def classify(text: str) -> dict:
     tokenizer, model, torch = get_model()
-    clauses = list(dict.fromkeys([text] + [part.strip() for part in _SPLIT_PATTERN.split(text, maxsplit=12) if len(part.strip()) > 1]))
+    use_v6 = model.config.num_labels == len(V6_EMOTIONS)
+    clauses = [text] if use_v6 else list(dict.fromkeys(
+        [text] + [part.strip() for part in _SPLIT_PATTERN.split(text, maxsplit=12) if len(part.strip()) > 1]
+    ))
 
     with _inference_lock, torch.inference_mode():
         encoded = tokenizer(clauses, return_tensors="pt", padding=True, truncation=True, max_length=128)
         outputs = model(**encoded)
-        max_probs = torch.sigmoid(outputs.logits).max(dim=0).values.tolist()
+        scores = outputs.logits.softmax(dim=-1) if use_v6 else outputs.logits.sigmoid()
+        max_probs = scores.max(dim=0).values.tolist()
 
-    probabilities = dict(zip(EMOTIONS, max_probs))
-    major = [emotion for emotion, prob in probabilities.items() if prob >= 0.5]
+    probabilities = dict(zip(V6_EMOTIONS if use_v6 else EMOTIONS, max_probs))
+    major = [max(probabilities, key=probabilities.get)] if use_v6 else [
+        emotion for emotion, prob in probabilities.items() if prob >= 0.5
+    ]
     if not major:
         top = max(probabilities, key=probabilities.get)
         major = [top] if probabilities[top] >= 0.35 else ["중립/일상"]
@@ -104,6 +121,9 @@ def classify(text: str) -> dict:
     elif has_joy:
         state = "저각성 긍정"
         guide = "평온함을 유지하며 짧고 따뜻하게 인사할 것."
+    elif use_v6 and "중립/일상" in major:
+        state = "중립 일상 대화 구간"
+        guide = "문맥에 맞춰 자연스럽게 대화를 이어갈 것."
     elif score >= 60:
         state = "고각성 부정"
         guide = "질문이나 해결책보다 차분한 공감과 안도감을 제공할 것."

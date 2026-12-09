@@ -141,23 +141,33 @@ public class ReportService {
     
         
         // ③ 대화별 감정 분석 결과를 "보낸 순서대로" 모으기
-        Map<Long, List<EmotionEntity>> emotionsByChat = findEmotionsByChat(sessions);
+        Map<Long, List<AnalyzedMessage>> emotionsByChat = findEmotionsByChat(sessions);
 
         // ④ 대화 하나 = DTO 하나
         List<DailyConversationDto> conversations = new ArrayList<>();
         for (ChatSessionEntity session : sessions) {
             // getOrDefault : 감정 분석이 하나도 없는 대화면 빈 목록
-            List<EmotionEntity> emotions = emotionsByChat.getOrDefault(session.getChatId(), List.of());
-            EmotionEntity first = emotions.isEmpty() ? null : emotions.get(0);                  // 대화 전 감정
-            EmotionEntity last = emotions.isEmpty() ? null : emotions.get(emotions.size() - 1);  // 대화 후 감정
+            List<AnalyzedMessage> emotions = emotionsByChat.getOrDefault(session.getChatId(), List.of());
+            EmotionEntity first = emotions.isEmpty() ? null : emotions.getFirst().emotion();
+            EmotionEntity last = emotions.isEmpty() ? null : emotions.getLast().emotion();
+            List<DailyConversationDto.EmotionTurn> turns = new ArrayList<>();
+            for (AnalyzedMessage entry : emotions) {
+                Map<String, Integer> scores = toScores(entry.emotion(), true);
+                if (scores == null) continue;
+                String content = entry.message().getContent().strip();
+                int limit = content.offsetByCodePoints(0, Math.min(90, content.codePointCount(0, content.length())));
+                String preview = limit < content.length() ? content.substring(0, limit) + "…" : content;
+                turns.add(new DailyConversationDto.EmotionTurn(preview, scores));
+            }
 
             conversations.add(new DailyConversationDto(
                     session.getCharacterType(),            // bamtori
                     session.getStartedAt(),                // startedAt [11/30 추가] 대화 시작 시각 (날짜 + 24시 기준)
                     toEmotionName(first),                  // start
                     toEmotionName(last),                   // end
-                    toScores(first),                       // startScores
-                    toScores(last),                        // endScores
+                    toScores(first, false),                // startScores
+                    toScores(last, false),                 // endScores
+                    turns,
                     toInteger(session.getRecoveryScore()), // recoveryAmount
                     session.getSummary(),                  // summary
                     toInteger(session.getStartStabilityScore()), // [12/3 추가] startStabilityScore (감정 완화 차트)
@@ -213,7 +223,9 @@ public class ReportService {
 
     // ===== 공통 : 대화별 감정 분석 결과 (메시지 보낸 순서대로) =====
     // 결과 예) { 1번 대화 : [불안, 슬픔],  2번 대화 : [슬픔, 기쁨] }
-    private Map<Long, List<EmotionEntity>> findEmotionsByChat(List<ChatSessionEntity> sessions) {
+    private record AnalyzedMessage(ChatMessageEntity message, EmotionEntity emotion) {}
+
+    private Map<Long, List<AnalyzedMessage>> findEmotionsByChat(List<ChatSessionEntity> sessions) {
 
         // 대화 번호 목록 → 그 대화들의 메시지 (보낸 시각 순서)
         List<Long> chatIds = sessions.stream().map(ChatSessionEntity::getChatId).toList();
@@ -230,12 +242,12 @@ public class ReportService {
         }
 
         // 메시지 순서대로 돌면서, 감정이 있는 메시지만 그 대화 목록에 붙임 (AI 메시지는 감정이 없어서 건너뜀)
-        Map<Long, List<EmotionEntity>> result = new HashMap<>();
+        Map<Long, List<AnalyzedMessage>> result = new HashMap<>();
         for (ChatMessageEntity message : messages) {
             EmotionEntity emotion = emotionByMessage.get(message.getMessageId());
             if (emotion != null) {
                 // computeIfAbsent : 그 대화 목록이 아직 없으면 새로 만들고, 있으면 그 목록에 추가
-                result.computeIfAbsent(message.getChatId(), id -> new ArrayList<>()).add(emotion);
+                result.computeIfAbsent(message.getChatId(), id -> new ArrayList<>()).add(new AnalyzedMessage(message, emotion));
             }
         }
         return result;
@@ -253,8 +265,8 @@ public class ReportService {
     // ===== 공통 : 감정 점수 6개 (all_scores JSON) → 영어 이름 + 0~100 정수 =====
     // DB  : {"기쁨": 0.03, "불안": 0.82, ...}   (한글 이름, 0~1 소수)
     // 결과 : {"happy": 3, "fear": 82, ...}       (영어 이름, 0~100 정수 → 육각형 그래프 점수)
-    private Map<String, Integer> toScores(EmotionEntity emotion) {
-        if (emotion == null) {
+    private Map<String, Integer> toScores(EmotionEntity emotion, boolean includeNeutral) {
+        if (emotion == null || emotion.getAllScores() == null || emotion.getAllScores().isBlank()) {
             return null;
         }
 
@@ -266,13 +278,19 @@ public class ReportService {
         } catch (JacksonException e) {
             return null; // JSON 모양이 깨져 있으면 그래프 점수는 비워서 보냄 (리포트 전체가 실패하지 않게)
         }
+        if (raw == null || raw.isEmpty()) return null;
 
         // 6가지 감정을 정해진 순서로, 없는 감정은 0점
         Map<String, Integer> scores = new LinkedHashMap<>();
         for (Map.Entry<String, String> pair : EMOTION_KO_TO_EN.entrySet()) {
-            Double value = raw.getOrDefault(pair.getKey(), 0.0);
+            Double value = raw.get(pair.getKey());
             // ×100 후 반올림 (예: 0.8200 → 82)
-            scores.put(pair.getValue(), (int) Math.round(value * 100));
+            scores.put(pair.getValue(), value == null ? 0 : (int) Math.round(value * 100));
+        }
+        if (includeNeutral) {
+            Double neutral = raw.get("중립/일상");
+            if (neutral == null) neutral = raw.get("중립");
+            if (neutral != null) scores.put("neutral", (int) Math.round(neutral * 100));
         }
         return scores;
     }
