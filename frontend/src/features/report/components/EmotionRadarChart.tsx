@@ -4,7 +4,7 @@
  * - 첫 감정: 연한 점선 / 마지막 감정: 진한 실선 (두 모양을 한 차트에 겹쳐서 변화를 보여줌)
  * - 외부 차트 라이브러리 없이 SVG 로 직접 그림
  */
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { EmotionScores } from '../reportDay'
 import type { ReportEmotionId } from '../reportEmotions'
 import { EMOTION_BY_ID } from '../reportEmotions'
@@ -16,6 +16,7 @@ type Props = {
   startLabel?: string
   endLabel?: string
   topTwoPointsOnly?: boolean
+  revealFromCenter?: boolean
 }
 
 type RadarScores = EmotionScores & { neutral?: number }
@@ -32,6 +33,8 @@ const CENTER_Y = HEIGHT / 2
 const RADIUS = 88
 const LABEL_GAP = 20 // 축 끝에서 감정 이름까지 거리
 const SELECTED_POINT_RADIUS = 4
+const POINT_TOOLTIP_WIDTH = 132
+const POINT_TOOLTIP_HEIGHT = 24
 
 /** i번째 축에서 중심으로부터 r 만큼 떨어진 점의 좌표 */
 function point(index: number, r: number, axisCount: number) {
@@ -56,8 +59,31 @@ function describe(scores: RadarScores, axes: readonly Axis[]) {
 }
 
 export default function EmotionRadarChart({
-  startScores, endScores, startLabel = '첫 감정', endLabel = '마지막 감정', topTwoPointsOnly = false,
+  startScores, endScores, startLabel = '첫 감정', endLabel = '마지막 감정', topTwoPointsOnly = false, revealFromCenter = false,
 }: Props) {
+  const [activePoint, setActivePoint] = useState<Axis | null>(null)
+  const chartRef = useRef<SVGSVGElement>(null)
+  const tooltipRef = useRef<SVGGElement>(null)
+
+  useEffect(() => {
+    if (activePoint === null) return
+
+    const timeout = window.setTimeout(() => setActivePoint(null), 5000)
+    const dismissOutside = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (tooltipRef.current?.contains(target)) return
+      if (chartRef.current?.contains(target) && target instanceof Element && target.closest('[data-radar-point]')) return
+      setActivePoint(null)
+    }
+    document.addEventListener('pointerdown', dismissOutside)
+
+    return () => {
+      window.clearTimeout(timeout)
+      document.removeEventListener('pointerdown', dismissOutside)
+    }
+  }, [activePoint])
+
   const showNeutral = topTwoPointsOnly
     ? startScores?.neutral !== undefined || endScores?.neutral !== undefined
     : endScores?.neutral !== undefined && (!startScores || startScores.neutral !== undefined)
@@ -78,14 +104,26 @@ export default function EmotionRadarChart({
   const previousPoints = topTwoPointsOnly && startScores ? topPoints(startScores) : []
   const selectedPoints = topTwoPointsOnly && endScores ? topPoints(endScores) : []
   const position = ({ index, score }: { index: number; score: number }) => point(index, radiusOf(score), axes.length)
+  const activeRank = selectedPoints.findIndex(({ id }) => id === activePoint)
+  const activeEntry = activeRank >= 0 ? selectedPoints[activeRank] : undefined
+  const activePosition = activeEntry ? position(activeEntry) : undefined
+  const tooltipText = activeEntry ? `${activeRank + 1}순위 · ${labelOf(activeEntry.id)} · ${activeEntry.score}%` : ''
+  const tooltipX = activePosition
+    ? Math.max(4, Math.min(WIDTH - POINT_TOOLTIP_WIDTH - 4, activePosition.x - POINT_TOOLTIP_WIDTH / 2))
+    : 0
+  const tooltipY = activePosition
+    ? Math.min(HEIGHT - POINT_TOOLTIP_HEIGHT - 4, activePosition.y + SELECTED_POINT_RADIUS + 7)
+    : 0
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.legend} aria-hidden="true">
-        {startScores && !topTwoPointsOnly && <span className={styles.legendItem}><i className={styles.lineStart} />{startLabel}</span>}
-        {endScores && <span className={styles.legendItem}><i className={topTwoPointsOnly ? styles.dotEnd : styles.lineEnd} />{endLabel}</span>}
-      </div>
-      <svg className={styles.chart} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
+      {!topTwoPointsOnly && (
+        <div className={styles.legend} aria-hidden="true">
+          {startScores && <span className={styles.legendItem}><i className={styles.lineStart} />{startLabel}</span>}
+          {endScores && <span className={styles.legendItem}><i className={styles.lineEnd} />{endLabel}</span>}
+        </div>
+      )}
+      <svg ref={chartRef} className={styles.chart} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role={topTwoPointsOnly ? undefined : 'img'} aria-label={topTwoPointsOnly ? undefined : label}>
         {/* 배경 육각형 4겹 (25, 50, 75, 100점 위치) */}
         {[0.25, 0.5, 0.75, 1].map((step) => (
           <polygon
@@ -124,16 +162,43 @@ export default function EmotionRadarChart({
           const offset = origin && (origin.x !== x || origin.y !== y)
             ? { '--point-offset-x': `${origin.x - x}px`, '--point-offset-y': `${origin.y - y}px` } as CSSProperties
             : undefined
+          const centerOffset = revealFromCenter
+            ? { '--point-offset-x': `${CENTER_X - x}px`, '--point-offset-y': `${CENTER_Y - y}px` } as CSSProperties
+            : undefined
           const colorClass = rank === 0 ? styles.endDot : styles.endPointSecondary
+          const pointLabel = `${rank + 1}순위, ${labelOf(entry.id)}, ${entry.score}%`
+          const togglePoint = () => setActivePoint((current) => current === entry.id ? null : entry.id)
           return (
-            <circle
+            <g
               key={entry.id}
-              className={offset ? `${colorClass} ${styles.movingPoint}` : colorClass}
-              style={offset}
-              cx={x}
-              cy={y}
-              r={SELECTED_POINT_RADIUS}
-            />
+              role="button"
+              data-radar-point
+              tabIndex={0}
+              aria-label={pointLabel}
+              aria-pressed={activePoint === entry.id}
+              className={styles.pointButton}
+              onClick={togglePoint}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  togglePoint()
+                }
+              }}
+            >
+              <circle className={styles.pointHitArea} cx={x} cy={y} r={15} />
+              <g
+                className={revealFromCenter ? styles.revealPoint : offset ? styles.movingPoint : undefined}
+                style={centerOffset ?? offset}
+              >
+                {rank === 0 && (
+                  <>
+                    <circle className={styles.primaryPulse} cx={x} cy={y} r={7} />
+                    <circle className={`${styles.primaryPulse} ${styles.primaryPulseDelayed}`} cx={x} cy={y} r={7} />
+                  </>
+                )}
+                <circle className={colorClass} cx={x} cy={y} r={SELECTED_POINT_RADIUS} />
+              </g>
+            </g>
           )
         })}
 
@@ -146,6 +211,14 @@ export default function EmotionRadarChart({
             </text>
           )
         })}
+        {activePosition && (
+          <g ref={tooltipRef} className={styles.pointTooltip} aria-hidden="true">
+            <rect x={tooltipX} y={tooltipY} width={POINT_TOOLTIP_WIDTH} height={POINT_TOOLTIP_HEIGHT} rx={5} />
+            <text x={tooltipX + POINT_TOOLTIP_WIDTH / 2} y={tooltipY + POINT_TOOLTIP_HEIGHT / 2} textAnchor="middle" dominantBaseline="central">
+              {tooltipText}
+            </text>
+          </g>
+        )}
       </svg>
     </div>
   )
