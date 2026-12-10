@@ -19,7 +19,6 @@ import { readDailySleepScore, toDateKey } from '../../../store/sleepScore'
 import { conversationChange } from '../emotionRecovery'
 import type { ConversationDetails, ReportDay } from '../reportDay'
 import { readDayRoutines, type ReportRoutineItem } from '../reportRoutines'
-import EmotionRadarChart from './EmotionRadarChart'
 import EmotionTurnRadar from './EmotionTurnRadar'
 import EmotionReliefChart from './EmotionReliefChart'
 import styles from './DailyReportPanel.module.css'
@@ -89,10 +88,9 @@ function RoutineRow({ kind, items }: { kind: RoutineKind; items: ReportRoutineIt
   )
 }
 
-/** 고른 대화의 내용: 감정 완화 → 채팅 요약(밤토리) → AI 감정 분석 */
-function ConversationDetail({ conversation }: { conversation: ConversationDetails }) {
+/** 고른 대화의 내용: 감정 완화 → 채팅 요약(밤토리) → 채팅별 감정 분석 */
+function ConversationDetail({ conversation, open }: { conversation: ConversationDetails; open: boolean }) {
   const bamtori = conversation.bamtori ? BAMTORI_BY_ID[conversation.bamtori] : null
-  const hasScores = conversation.startScores !== undefined || conversation.endScores !== undefined
   return (
     <div className={styles.conversationDetail}>
       <div className={styles.block}>
@@ -114,17 +112,10 @@ function ConversationDetail({ conversation }: { conversation: ConversationDetail
         <p className={styles.summary}>{conversation.summary ?? '대화 요약 기록이 없어요.'}</p>
       </div>
 
-      {/* AI 감정 분석 방사형 차트: 예전 그대로 (첫 감정 점선 → 마지막 감정 실선) */}
-      <div className={styles.block}>
-        <span className={styles.label}>AI 감정 분석</span>
-        {hasScores
-          ? <EmotionRadarChart startScores={conversation.startScores} endScores={conversation.endScores} />
-          : <p className={styles.none}>감정 분석 기록이 없어요.</p>}
-      </div>
       {conversation.emotionTurns && conversation.emotionTurns.length > 0 && (
         <div className={styles.block}>
-          <span className={styles.label}>발화별 감정 분석</span>
-          <EmotionTurnRadar key={`${conversation.startedDate} ${conversation.startedAt}`} turns={conversation.emotionTurns} />
+          <span className={styles.label}>채팅별 감정 분석</span>
+          <EmotionTurnRadar key={`${conversation.startedDate} ${conversation.startedAt}`} turns={conversation.emotionTurns} open={open} />
         </div>
       )}
     </div>
@@ -219,7 +210,15 @@ export default function DailyReportPanel({ day, isToday }: Props) {
                           </span>
                           <ChevronIcon up={open} />
                         </button>
-                        {open && <ConversationDetail conversation={conversation} />}
+                        <div
+                          className={`${styles.conversationReveal} ${open ? styles.conversationRevealOpen : ''}`}
+                          aria-hidden={!open}
+                          inert={!open}
+                        >
+                          <div className={styles.conversationRevealInner}>
+                            <ConversationDetail conversation={conversation} open={open} />
+                          </div>
+                        </div>
                       </Fragment>
                     )
                   })}
