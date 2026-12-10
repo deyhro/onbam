@@ -62,6 +62,7 @@ const STARS: Star[] = (() => {
 type Props = {
   score: number
   twinkle?: boolean
+  animateBackground?: boolean
   height?: number
   glow?: 'normal' | 'soft'
   className?: string
@@ -70,6 +71,7 @@ type Props = {
 export default function StarSky({
   score,
   twinkle = false,
+  animateBackground = false,
   height = SCREEN_HEIGHT,
   glow = 'normal',
   className = '',
@@ -77,12 +79,19 @@ export default function StarSky({
   const gradientId = useId()
   const level = Math.min(100, Math.max(0, score)) / 100
   const count = Math.round(level * MAX_STARS)
-  const neon = (0.1 + level * 0.3) * (glow === 'soft' ? 0.5 : 1)
+  const neon = (0.1 + level * 0.3) * (glow === 'soft' ? 0.5 : 1) * (animateBackground ? 0.72 : 1)
 
   return (
-    <div className={`${styles.sky} ${className}`} aria-hidden="true">
+    <div className={`${styles.sky} ${animateBackground ? styles.animatedSky : ''} ${className}`} aria-hidden="true">
+      {animateBackground && (
+        <>
+          <div className={`${styles.flowingLight} ${styles.blueLight}`} />
+          <div className={`${styles.flowingLight} ${styles.greenLight}`} />
+          <div className={`${styles.flowingLight} ${styles.yellowLight}`} />
+        </>
+      )}
       <div className={`${styles.neon} ${styles.neonLeft}`} style={{ opacity: neon }} />
-      <div className={`${styles.neon} ${styles.neonRight}`} style={{ opacity: neon * 0.85 }} />
+      <div className={`${styles.neon} ${styles.neonRight}`} style={{ opacity: neon * (animateBackground ? 0.77 : 0.85) }} />
       {glow === 'normal' && <div className={`${styles.neon} ${styles.neonTop}`} style={{ opacity: neon * 0.55 }} />}
 
       <svg className={styles.stars} viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="xMidYMid slice">
@@ -100,7 +109,7 @@ export default function StarSky({
           } as CSSProperties
           return (
             <g key={i} className={`${styles.star} ${i < count ? styles.on : ''} ${moving ? styles.twinkle : ''}`} style={vars}>
-              {s.big && <circle className={styles.halo} cx={s.x} cy={s.y * height} r={s.r * 3} fill={`url(#${gradientId})`} />}
+              {s.big && <circle className={styles.halo} cx={s.x} cy={s.y * height} r={s.r * (animateBackground ? 3.25 : 3)} fill={`url(#${gradientId})`} />}
               <circle className={styles.core} cx={s.x} cy={s.y * height} r={s.r} />
             </g>
           )

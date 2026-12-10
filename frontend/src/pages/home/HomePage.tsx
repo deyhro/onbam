@@ -32,6 +32,7 @@ import ChatFab from '../../features/chat/components/ChatFab'
 import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLayer'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import { formatDuration, fromClock } from '../../features/onboarding/sleepTime'
+import { transitionPage } from '../../app/pageTransition'
 import { useSkyMode } from '../../features/sleep/skyMode'
 import HomeTutorial, { type TutorialTargets } from '../../features/tutorial/components/HomeTutorial'
 import { loadHomeFromServer } from '../../features/sleep/api'
@@ -45,6 +46,8 @@ import { setTutorialSeen, useTutorialSeen } from '../../store/tutorial'
 import styles from './Home.module.css'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+// Set to false to restore the original night sky with stationary glows.
+const ANIMATE_HOME_NIGHT_SKY = true
 
 /** 'HH:MM' 에서 minutes 분 앞선 시각 (예: '23:30', 30 → '23:00'). 취침 준비 알림 시각 */
 function clockBefore(clock: string, minutes: number) {
@@ -112,6 +115,12 @@ type Props = {
 
 export default function HomePage({ ratingScore }: Props) {
   const navigate = useNavigate()
+  function openFromHome(route: string) {
+    const direction = route === ROUTES.EMOTION_REPORT ? 'enter-from-left' : 'enter'
+    transitionPage(direction, (coverHome) =>
+      navigate(route, { state: { slideIn: true, coverHome } }),
+    )
+  }
   const location = useLocation()
   const [popup, setPopup] = useState<Popup>(null)
   // 취침 루틴의 '밤토리와 대화하기'로 들어오면 채팅창을 바로 엶
@@ -190,7 +199,7 @@ export default function HomePage({ ratingScore }: Props) {
 
   return (
     <main ref={pageRef} className={`screen ${styles.page} ${morning ? styles.morning : ''} ${rating ? styles.rating : ''}`}>
-      {morning ? <MorningSky score={score} intro={intro} /> : <StarSky score={score} twinkle />}
+      {morning ? <MorningSky score={score} intro={intro} /> : <StarSky score={score} twinkle animateBackground={ANIMATE_HOME_NIGHT_SKY} />}
       {/* v4 그레인: 하늘 그림은 그대로, 위에 한 겹 */}
       <div className="grain" aria-hidden="true" />
 
@@ -199,7 +208,7 @@ export default function HomePage({ ratingScore }: Props) {
         <header className={styles.top}>
           <div className={styles.dateRow}>
             <span className={styles.date}>{today}</span>
-            <button ref={settingsRef} type="button" aria-label="설정" className={styles.iconButton} onClick={() => navigate(ROUTES.SETTINGS)}>
+            <button ref={settingsRef} type="button" aria-label="설정" className={styles.iconButton} onClick={() => openFromHome(ROUTES.SETTINGS)}>
               <SettingsIcon size={24} strokeWidth={1.7} />
             </button>
           </div>
@@ -217,7 +226,7 @@ export default function HomePage({ ratingScore }: Props) {
             <strong>{shownScore}</strong>
             <span>점</span>
           </div>
-          <button ref={reportRef} type="button" className={styles.reportLink} onClick={() => navigate(ROUTES.EMOTION_REPORT)}>
+          <button ref={reportRef} type="button" className={styles.reportLink} onClick={() => openFromHome(ROUTES.EMOTION_REPORT)}>
             리포트 보기
             <ChevronRightIcon size={16} />
           </button>
@@ -233,7 +242,7 @@ export default function HomePage({ ratingScore }: Props) {
           </div>
           {rows.map((row) => (
             // 2줄 격자: 1줄 = 이름표 · 루틴 이름, 2줄 = 시각 · 진행 글자 (각 줄을 글자 기준선에 맞춤) + 도넛 + 꺾쇠
-            <button key={row.key} type="button" className={styles.planRow} onClick={() => navigate(row.route)}>
+            <button key={row.key} type="button" className={styles.planRow} onClick={() => openFromHome(row.route)}>
               <small className={styles.planLabel}>{row.label}</small>
               <b className={`${styles.planName} ${row.now ? styles.planNow : ''}`}>{row.name}</b>
               <strong className={styles.planClock}>{row.time}</strong>

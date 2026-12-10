@@ -30,6 +30,7 @@ type Props = {
   height?: number | string
   dim?: 'normal' | 'strong'
   showHandle?: boolean
+  skipEntrance?: boolean
   onClose?: () => void
   onCloseStart?: () => void
   className?: string
@@ -43,6 +44,7 @@ export default function BottomSheet({
   height,
   dim = 'normal',
   showHandle = true,
+  skipEntrance = false,
   onClose,
   onCloseStart,
   className = '',
@@ -54,18 +56,31 @@ export default function BottomSheet({
   const [closing, setClosing] = useState(false)
   const [touched, setTouched] = useState(false) // 한 번이라도 끌었거나 닫히는 중이면 true
   const [sheetHeight, setSheetHeight] = useState(400)
+  const [exitStyle, setExitStyle] = useState<CSSProperties>()
   const startY = useRef(0)
   const didDrag = useRef(false) // 끌기가 끝난 직후의 click(손잡이 누르기)은 무시
   const sheetRef = useRef<HTMLElement>(null)
+  const dimRef = useRef<HTMLDivElement>(null)
+  const closeTimer = useRef<number | undefined>(undefined)
 
   const close = () => {
-    if (!onClose || closing) return
+    if (!onClose || closeTimer.current !== undefined) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onCloseStart?.()
+      onClose()
+      return
+    }
+    setExitStyle({
+      '--sheet-exit-from': sheetRef.current ? getComputedStyle(sheetRef.current).transform : 'none',
+      '--dim-exit-from': dimRef.current ? getComputedStyle(dimRef.current).opacity : 1,
+      '--sheet-exit-duration': `${CLOSE_MS}ms`,
+    } as CSSProperties)
     onCloseStart?.()
-    setSheetHeight(sheetRef.current?.offsetHeight ?? 400)
-    setTouched(true)
     setClosing(true)
-    window.setTimeout(onClose, CLOSE_MS)
+    closeTimer.current = window.setTimeout(onClose, CLOSE_MS)
   }
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
   // 안드로이드 뒤로가기 → 이 시트 닫기 (닫을 수 있는 시트만)
   const closeRef = useRef(close)
@@ -79,7 +94,7 @@ export default function BottomSheet({
   }, [closable])
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!onClose) return
+    if (!onClose || closing) return
     startY.current = e.clientY
     didDrag.current = false
     setSheetHeight(sheetRef.current?.offsetHeight ?? 400)
@@ -100,16 +115,17 @@ export default function BottomSheet({
     else setDragY(0)
   }
 
-  const offset = closing ? sheetHeight + 20 : dragY
   const moved = touched
+  const settledClass = moved || skipEntrance ? styles.settled : ''
   const transition = dragging ? 'none' : `transform ${CLOSE_MS}ms ease, opacity ${CLOSE_MS}ms ease`
 
   return (
     <>
       <div
-        className={`${styles.dim} ${dim === 'strong' ? styles.strong : ''}`}
+        ref={dimRef}
+        className={`${styles.dim} ${dim === 'strong' ? styles.strong : ''} ${settledClass} ${closing ? styles.dimClosing : ''}`}
         aria-hidden="true"
-        style={moved ? { opacity: closing ? 0 : Math.max(0, 1 - offset / sheetHeight), transition } : undefined}
+        style={closing ? exitStyle : moved ? { opacity: Math.max(0, 1 - dragY / sheetHeight), transition } : undefined}
         onClick={close}
       />
       <section
@@ -117,8 +133,8 @@ export default function BottomSheet({
         role={onClose ? 'dialog' : undefined}
         aria-modal={onClose ? true : undefined}
         aria-label={label}
-        className={`${styles.sheet} ${title ? styles.v3 : ''} ${moved ? styles.settled : ''} ${className}`}
-        style={{ height: typeof height === 'number' ? `calc(${height}px + var(--safe-bottom))` : height, ...(moved ? { transform: `translateY(${offset}px)`, transition } : null), ...style }}
+        className={`${styles.sheet} ${title ? styles.v3 : ''} ${settledClass} ${closing ? styles.sheetClosing : ''} ${className}`}
+        style={{ height: typeof height === 'number' ? `calc(${height}px + var(--safe-bottom))` : height, ...(closing ? exitStyle : moved ? { transform: `translateY(${dragY}px)`, transition } : null), ...style }}
       >
         {showHandle && (
           <div

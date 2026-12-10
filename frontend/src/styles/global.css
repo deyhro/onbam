@@ -63,6 +63,93 @@ button {
   font-family: var(--font-sans);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .home-cover-transition .screen[data-home-cover] {
+    view-transition-name: home-destination;
+  }
+
+  .home-cover-transition::view-transition-group(root),
+  .home-cover-transition::view-transition-group(home-destination),
+  .home-cover-transition::view-transition-old(root) {
+    animation: none;
+  }
+
+  .home-cover-transition::view-transition-new(root) {
+    display: none;
+  }
+
+  .home-cover-transition::view-transition-group(home-destination),
+  .page-slide-viewport {
+    overflow: clip;
+  }
+
+  .page-slide-viewport {
+    height: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  .home-cover-transition::view-transition-new(home-destination),
+  .page-slide-viewport > .screen {
+    animation: page-slide-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .page-enter-from-left::view-transition-new(home-destination),
+  .page-enter-from-left > .screen {
+    --page-slide-start: -100%;
+  }
+
+  @keyframes page-slide-in {
+    from { transform: translateX(var(--page-slide-start, 100%)); }
+    to { transform: none; }
+  }
+
+  .page-fade-in::view-transition-new(home-destination),
+  .screen.page-fade-in {
+    animation: page-fade-in 350ms ease-out both;
+  }
+
+  @keyframes page-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .page-exit-transition .screen[data-page-exit-active] {
+    view-transition-name: outgoing-page;
+  }
+
+  .page-exit-transition::view-transition-group(root),
+  .page-exit-transition::view-transition-group(outgoing-page),
+  .page-exit-transition::view-transition-new(root) {
+    animation: none;
+  }
+
+  .page-exit-transition::view-transition-old(root) {
+    display: none;
+  }
+
+  .page-exit-transition::view-transition-group(outgoing-page) {
+    overflow: clip;
+  }
+
+  .page-exit-transition::view-transition-old(outgoing-page) {
+    animation: page-slide-out 300ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  .page-exit-to-left::view-transition-old(outgoing-page) {
+    --page-slide-end: -100%;
+  }
+
+  .page-fade-out::view-transition-old(outgoing-page) {
+    animation: page-fade-in 350ms ease-out reverse both;
+  }
+
+  @keyframes page-slide-out {
+    from { transform: none; }
+    to { transform: translateX(var(--page-slide-end, 100%)); }
+  }
+}
+
 /* 화면에는 안 보이고 스크린리더만 읽는 텍스트 */
 .sr-only {
   position: absolute;

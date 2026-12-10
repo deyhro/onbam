@@ -22,7 +22,7 @@
  * - 순서 바꾸기(드래그)는 쓰지 않음: 고르기 화면에서 누른 순서가 곧 루틴 순서
  */
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import StarSky from '../../../components/common/StarSky'
 import BottomSheet from '../../../components/common/BottomSheet'
 import { ChatIcon, ChevronLeftIcon } from '../../../components/common/icons'
@@ -32,6 +32,7 @@ import { getRoutine, setDone, useRoutine } from '../../../store/routine'
 import { getRoutineSelection, routineList, saveRoutineSelection, selectedRoutines, useRoutineSelection, useRoutineSelectionKey, type RoutineSelection } from '../../../store/routineSelection'
 import { DEFAULT_NICKNAME, useStoredNickname } from '../../../store/nickname'
 import { loadRoutinesFromServer, syncRoutineDone, syncRoutineSelection } from '../api'
+import { transitionPage } from '../../../app/pageTransition'
 import AddRoutineSheet from './AddRoutineSheet'
 import RoutineGuideSheet from './RoutineGuideSheet'
 import styles from './RoutineBoard.module.css'
@@ -67,11 +68,15 @@ const COPY: Record<RoutineKind, {
 
 export default function RoutineBoard({ kind }: { kind: RoutineKind }) {
   const location = useLocation()
+  const navigationType = useNavigationType()
   const storageKey = useRoutineSelectionKey(kind)
-  return <RoutineSession key={`${storageKey}:${location.key}`} kind={kind} storageKey={storageKey} />
+  const slideIn = navigationType === 'PUSH' && location.state?.slideIn === true
+  const coverHome = slideIn && location.state?.coverHome === true
+  const session = <RoutineSession key={`${storageKey}:${location.key}`} kind={kind} storageKey={storageKey} coverHome={coverHome} />
+  return slideIn && !coverHome ? <div className="page-slide-viewport">{session}</div> : session
 }
 
-function RoutineSession({ kind, storageKey }: { kind: RoutineKind; storageKey: string }) {
+function RoutineSession({ kind, storageKey, coverHome }: { kind: RoutineKind; storageKey: string; coverHome: boolean }) {
   const navigate = useNavigate()
   const nickname = useStoredNickname()
   const displayName = nickname?.trim().replace(/님+$/, '') || DEFAULT_NICKNAME
@@ -178,12 +183,18 @@ function RoutineSession({ kind, storageKey }: { kind: RoutineKind; storageKey: s
       setSaveError(false)
       return
     }
-    if (window.history.length > 1) navigate(-1)
-    else navigate(ROUTES.HOME)
+    transitionPage('exit', () => {
+      if (window.history.length > 1) navigate(-1)
+      else navigate(ROUTES.HOME)
+    })
+  }
+
+  const goHome = (openChat = false) => {
+    transitionPage('exit', () => navigate(ROUTES.HOME, { state: openChat ? { openChat: true } : null }))
   }
 
   return (
-    <main className={`screen ${styles.page} ${styles[kind]}`}>
+    <main className={`screen ${styles.page} ${styles[kind]}`} data-page-exit data-home-cover={coverHome || undefined}>
       {/* 배경: 하늘 그림은 그대로, 취침은 위에 그레인 한 겹 (v4) */}
       {kind === 'bed' ? (
         <>
@@ -304,12 +315,12 @@ function RoutineSession({ kind, storageKey }: { kind: RoutineKind; storageKey: s
           <div className={styles.footer}>
             {kind === 'bed' ? (
               // 대화하기: 메인 홈으로 돌아가며 채팅창이 올라옴 (HomePage 가 state.openChat 을 보고 엶)
-              <button type="button" className={styles.primary} onClick={() => navigate(ROUTES.HOME, { state: { openChat: true } })}>
+              <button type="button" className={styles.primary} onClick={() => goHome(true)}>
                 <ChatIcon size={20} strokeWidth={2} />
                 밤토리와 대화하기
               </button>
             ) : (
-              <button type="button" className={styles.primary} onClick={() => navigate(ROUTES.HOME)}>
+              <button type="button" className={styles.primary} onClick={() => goHome()}>
                 홈으로
               </button>
             )}

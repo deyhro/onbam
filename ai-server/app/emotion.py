@@ -16,13 +16,23 @@ router = APIRouter(prefix="/emotion", tags=["emotion"])
 EMOTIONS = ("기쁨", "당황", "분노", "불안", "상처", "슬픔")
 V6_EMOTIONS = (*EMOTIONS, "중립/일상")
 MODEL_DIRECTORY = Path(__file__).resolve().parents[1] / ".models"
+V62_MODEL_PATH = MODEL_DIRECTORY / "saved_balanced_model_v6.2"
 V6_MODEL_PATH = MODEL_DIRECTORY / "saved_balanced_model_v6"
-DEFAULT_MODEL_PATH = (
-    V6_MODEL_PATH if (V6_MODEL_PATH / "model.safetensors").is_file()
-    else MODEL_DIRECTORY / "saved_model_v5_final"
+DEFAULT_MODEL_PATH = next(
+    (path for path in (V62_MODEL_PATH, V6_MODEL_PATH) if (path / "model.safetensors").is_file()),
+    MODEL_DIRECTORY / "saved_model_v5_final",
 )
 _inference_lock = Lock()
 _SPLIT_PATTERN = re.compile(r"면서도|지만|는데|건만|다가|고 |그리고|하지만|한편으로는|,")
+_FOOD_ENJOYMENT = re.compile(
+    r"맛있(?:는|었|어|다|게)|맛이 좋|(?:제일|가장|정말|진짜)\s*좋아하는"
+)
+_EATING_EXPERIENCE = re.compile(r"먹었|먹어서|먹으니|먹고 나서|먹어 봤|마셨|마셔서")
+_CONFLICTING_EMOTION = re.compile(
+    r"당황|놀랐|놀라|황당|어이없|민망|불안|걱정|속상|슬프|슬펐|짜증|분노|화가|무서|"
+    r"쓰러|토했|체했|아팠|아프|사고|실망|맛없|싫었|후회|갑자기|"
+    r"아니[야었라지]|아닌|않[아았]|안\s*(?:좋|먹)|못\s*먹"
+)
 
 AROUSAL_WORDS = ("심장이 뛰", "잠이 안", "설레", "신나", "흥분", "미치겠", "죽겠", "화가 치밀", "짜증", "떨리", "긴장", "대박", "!")
 RELAX_WORDS = ("편안", "차분", "포근", "소소하", "은은하", "잔잔하", "다행", "마음이 놓이", "뿌듯", "무사히", "안도")
@@ -58,6 +68,20 @@ def get_model():
     return tokenizer, model, torch
 
 
+def select_v6_emotion(text: str, probabilities: dict[str, float]) -> str:
+    top_emotion = max(probabilities, key=probabilities.__getitem__)
+    # Colloquial meal descriptions can trigger a weak embarrassment prediction.
+    if (
+        top_emotion == "당황"
+        and probabilities[top_emotion] < 0.4
+        and _FOOD_ENJOYMENT.search(text)
+        and _EATING_EXPERIENCE.search(text)
+        and not _CONFLICTING_EMOTION.search(text)
+    ):
+        return "기쁨"
+    return top_emotion
+
+
 def classify(text: str) -> dict:
     tokenizer, model, torch = get_model()
     use_v6 = model.config.num_labels == len(V6_EMOTIONS)
@@ -72,7 +96,7 @@ def classify(text: str) -> dict:
         max_probs = scores.max(dim=0).values.tolist()
 
     probabilities = dict(zip(V6_EMOTIONS if use_v6 else EMOTIONS, max_probs))
-    major = [max(probabilities, key=probabilities.get)] if use_v6 else [
+    major = [select_v6_emotion(text, probabilities)] if use_v6 else [
         emotion for emotion, prob in probabilities.items() if prob >= 0.5
     ]
     if not major:
