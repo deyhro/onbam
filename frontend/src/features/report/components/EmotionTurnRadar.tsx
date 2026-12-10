@@ -26,7 +26,7 @@ export default function EmotionTurnRadar({ turns, open }: { turns: readonly Emot
       <EmotionRadarChart
         key={turnIndex}
         startScores={previous?.scores} endScores={current.scores}
-        topTwoPointsOnly
+        topPointOnly
         revealFromCenter={open && selection.fromIndex === undefined}
       />
     </div>

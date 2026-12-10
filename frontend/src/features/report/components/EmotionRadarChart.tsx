@@ -15,7 +15,7 @@ type Props = {
   endScores?: RadarScores
   startLabel?: string
   endLabel?: string
-  topTwoPointsOnly?: boolean
+  topPointOnly?: boolean
   revealFromCenter?: boolean
 }
 
@@ -24,6 +24,16 @@ type Axis = ReportEmotionId | 'neutral'
 // 12시 방향부터 시계 방향으로 놓을 감정 순서
 const AXES: readonly Axis[] = ['happy', 'surprise', 'fear', 'disgust', 'sad', 'anger']
 const labelOf = (axis: Axis) => axis === 'neutral' ? '중립' : EMOTION_BY_ID[axis].label
+// 색상표의 행복·혐오·공포·놀람을 화면의 기쁨·상처·불안·당황에 각각 대응시킴. 중립은 점이 보이도록 회색으로 표시
+const POINT_COLORS: Record<Axis, string> = {
+  happy: '#EBC75E',
+  anger: '#CF5A4C',
+  sad: '#7298C9',
+  disgust: '#8F6B4A',
+  fear: '#4F4268',
+  surprise: '#EC955A',
+  neutral: '#9A968D',
+}
 
 // SVG 안에서의 크기 (화면에서는 가로폭에 맞춰 함께 늘어나고 줄어듦)
 const WIDTH = 280
@@ -59,7 +69,7 @@ function describe(scores: RadarScores, axes: readonly Axis[]) {
 }
 
 export default function EmotionRadarChart({
-  startScores, endScores, startLabel = '첫 감정', endLabel = '마지막 감정', topTwoPointsOnly = false, revealFromCenter = false,
+  startScores, endScores, startLabel = '첫 감정', endLabel = '마지막 감정', topPointOnly = false, revealFromCenter = false,
 }: Props) {
   const [activePoint, setActivePoint] = useState<Axis | null>(null)
   const chartRef = useRef<SVGSVGElement>(null)
@@ -84,7 +94,7 @@ export default function EmotionRadarChart({
     }
   }, [activePoint])
 
-  const showNeutral = topTwoPointsOnly
+  const showNeutral = topPointOnly
     ? startScores?.neutral !== undefined || endScores?.neutral !== undefined
     : endScores?.neutral !== undefined && (!startScores || startScores.neutral !== undefined)
   const axes = showNeutral
@@ -93,16 +103,16 @@ export default function EmotionRadarChart({
     .map(([id, score]) => ({ id: id as Axis, index: axes.indexOf(id as Axis), score }))
     .filter(({ index, score }) => index >= 0 && typeof score === 'number')
     .sort((a, b) => b.score - a.score)
-    .slice(0, 2)
-  const describeVisible = (scores: RadarScores) => topTwoPointsOnly
+    .slice(0, 1)
+  const describeVisible = (scores: RadarScores) => topPointOnly
     ? topPoints(scores).map(({ id, score }) => `${labelOf(id)} ${score}%`).join(', ')
     : describe(scores, axes)
   const label = [
-    startScores && !topTwoPointsOnly && `${startLabel}: ${describeVisible(startScores)}`,
+    startScores && !topPointOnly && `${startLabel}: ${describeVisible(startScores)}`,
     endScores && `${endLabel}: ${describeVisible(endScores)}`,
   ].filter(Boolean).join('. ')
-  const previousPoints = topTwoPointsOnly && startScores ? topPoints(startScores) : []
-  const selectedPoints = topTwoPointsOnly && endScores ? topPoints(endScores) : []
+  const previousPoints = topPointOnly && startScores ? topPoints(startScores) : []
+  const selectedPoints = topPointOnly && endScores ? topPoints(endScores) : []
   const position = ({ index, score }: { index: number; score: number }) => point(index, radiusOf(score), axes.length)
   const activeRank = selectedPoints.findIndex(({ id }) => id === activePoint)
   const activeEntry = activeRank >= 0 ? selectedPoints[activeRank] : undefined
@@ -117,13 +127,13 @@ export default function EmotionRadarChart({
 
   return (
     <div className={styles.wrap}>
-      {!topTwoPointsOnly && (
+      {!topPointOnly && (
         <div className={styles.legend} aria-hidden="true">
           {startScores && <span className={styles.legendItem}><i className={styles.lineStart} />{startLabel}</span>}
           {endScores && <span className={styles.legendItem}><i className={styles.lineEnd} />{endLabel}</span>}
         </div>
       )}
-      <svg ref={chartRef} className={styles.chart} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role={topTwoPointsOnly ? undefined : 'img'} aria-label={topTwoPointsOnly ? undefined : label}>
+      <svg ref={chartRef} className={styles.chart} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role={topPointOnly ? undefined : 'img'} aria-label={topPointOnly ? undefined : label}>
         {/* 배경 육각형 4겹 (25, 50, 75, 100점 위치) */}
         {[0.25, 0.5, 0.75, 1].map((step) => (
           <polygon
@@ -141,7 +151,7 @@ export default function EmotionRadarChart({
           return <line key={id} className={styles.grid} x1={CENTER_X} y1={CENTER_Y} x2={x} y2={y} />
         })}
 
-        {!topTwoPointsOnly && (
+        {!topPointOnly && (
           <g className={styles.revealSummary}>
             {startScores && <polygon className={styles.start} points={toPoints(startScores, axes)} />}
             {endScores && (
@@ -165,7 +175,11 @@ export default function EmotionRadarChart({
           const centerOffset = revealFromCenter
             ? { '--point-offset-x': `${CENTER_X - x}px`, '--point-offset-y': `${CENTER_Y - y}px` } as CSSProperties
             : undefined
-          const colorClass = rank === 0 ? styles.endDot : styles.endPointSecondary
+          const colorChanged = previous !== undefined && previous.id !== entry.id
+          const pointStyle = {
+            '--point-color': POINT_COLORS[entry.id],
+            '--point-start-color': previous ? POINT_COLORS[previous.id] : POINT_COLORS[entry.id],
+          } as CSSProperties
           const pointLabel = `${rank + 1}순위, ${labelOf(entry.id)}, ${entry.score}%`
           const togglePoint = () => setActivePoint((current) => current === entry.id ? null : entry.id)
           return (
@@ -177,6 +191,7 @@ export default function EmotionRadarChart({
               aria-label={pointLabel}
               aria-pressed={activePoint === entry.id}
               className={styles.pointButton}
+              style={pointStyle}
               onClick={togglePoint}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -190,13 +205,9 @@ export default function EmotionRadarChart({
                 className={revealFromCenter ? styles.revealPoint : offset ? styles.movingPoint : undefined}
                 style={centerOffset ?? offset}
               >
-                {rank === 0 && (
-                  <>
-                    <circle className={styles.primaryPulse} cx={x} cy={y} r={7} />
-                    <circle className={`${styles.primaryPulse} ${styles.primaryPulseDelayed}`} cx={x} cy={y} r={7} />
-                  </>
-                )}
-                <circle className={colorClass} cx={x} cy={y} r={SELECTED_POINT_RADIUS} />
+                <circle className={`${styles.primaryPulse} ${colorChanged ? styles.pulseColorChange : ''}`} cx={x} cy={y} r={7} />
+                <circle className={`${styles.primaryPulse} ${styles.primaryPulseDelayed} ${colorChanged ? styles.pulseColorChange : ''}`} cx={x} cy={y} r={7} />
+                <circle className={`${styles.selectedPoint} ${colorChanged ? styles.pointColorChange : ''}`} cx={x} cy={y} r={SELECTED_POINT_RADIUS} />
               </g>
             </g>
           )
