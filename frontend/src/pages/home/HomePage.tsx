@@ -201,7 +201,9 @@ export default function HomePage({ ratingScore }: Props) {
             </button>
           </div>
           <h1 className={styles.title}>
-            {morning ? `${nickname}님, 좋은 아침이에요.` : `${nickname}님, 오늘 하루 수고 많았어요.`}
+            {/* 닉네임 길이(2~10자)와 상관없이 항상 '닉네임님,' 뒤에서 줄을 바꿔 두 줄로 보여준다 */}
+            {nickname}님,<br />
+            {morning ? '좋은 아침이에요.' : '오늘 하루 수고 많았어요.'}
           </h1>
         </header>
 
