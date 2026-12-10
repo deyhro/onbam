@@ -16,6 +16,44 @@
   pointer-events: none;
 }
 
+.animatedSky {
+  background: #1f0036;
+  isolation: isolate;
+}
+
+.flowingLight {
+  position: absolute;
+  inset: -22%;
+  animation: flowing-light 14s ease-in-out infinite alternate;
+}
+
+.blueLight {
+  background: radial-gradient(ellipse at 74% 31%, #191970b8, transparent 54%);
+}
+
+.greenLight {
+  background: radial-gradient(ellipse at 28% 79%, #3eb48942, transparent 46%);
+}
+
+.yellowLight {
+  background: radial-gradient(ellipse at 77% 67%, #ffdb582b, transparent 37%);
+}
+
+@keyframes flowing-light {
+  0% {
+    transform: translate(-7%, 3%) rotate(-8deg);
+    opacity: 0.72;
+  }
+  55% {
+    transform: translate(5%, -4%) rotate(4deg) scale(1.04);
+    opacity: 0.94;
+  }
+  100% {
+    transform: translate(8%, 4%) rotate(9deg);
+    opacity: 0.8;
+  }
+}
+
 .neon {
   position: absolute;
   border-radius: 50%;
@@ -47,6 +85,51 @@
   background: var(--sky-neon-top);
 }
 
+.greenLight,
+.yellowLight,
+.animatedSky .neon {
+  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
+}
+
+.animatedSky .neon {
+  scale: 1.08;
+  animation: mix-glow 13s ease-in-out infinite alternate;
+}
+
+.animatedSky .neonLeft {
+  scale: 1.16;
+}
+
+.animatedSky .neonRight {
+  right: -8%;
+  top: 24%;
+  height: 51%;
+  scale: 1.404;
+  animation-duration: 16s;
+  animation-delay: -7s;
+  animation-direction: alternate-reverse;
+}
+
+.animatedSky .neonTop {
+  width: 49.5%;
+  left: 27.75%;
+  animation-duration: 18s;
+  animation-delay: -4s;
+}
+
+@keyframes mix-glow {
+  0% {
+    transform: translate(-9%, 5%) rotate(-12deg) scale(0.95, 1.08);
+  }
+  50% {
+    transform: translate(15%, -13%) rotate(8deg) scale(1.2, 0.94);
+  }
+  100% {
+    transform: translate(2%, 12%) rotate(18deg) scale(1.05, 1.18);
+  }
+}
+
 .stars {
   position: absolute;
   inset: 0;
@@ -74,6 +157,10 @@
   opacity: 0.18;
 }
 
+.animatedSky .halo {
+  opacity: 0.14;
+}
+
 .twinkle .core {
   transform-box: fill-box;
   transform-origin: center;
@@ -96,6 +183,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .flowingLight,
+  .animatedSky .neon {
+    animation: none;
+  }
   .star {
     transition: none;
   }

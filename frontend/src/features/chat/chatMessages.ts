@@ -3,6 +3,7 @@ import type { ChatReply } from './chatApi'
 
 export type ChatMessage = {
   id: number
+  clientId?: number
   from: 'bot' | 'me'
   text: string
   emotion?: string

@@ -17,7 +17,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-from app.emotion import DEFAULT_MODEL_PATH, EMOTIONS, V6_EMOTIONS, _inference_lock, get_model
+from app.emotion import DEFAULT_MODEL_PATH, EMOTIONS, V6_EMOTIONS, _inference_lock, get_model, select_v6_emotion
 
 MODEL_PATH = str(DEFAULT_MODEL_PATH)
 
@@ -350,7 +350,7 @@ class EmotionAnalyzer:
         elif is_clear_relief:
             major_emotions = ["기쁨"] if joy_prob >= 0.48 else ["평온/안정"]
         elif use_v6:
-            major_emotions = [max(max_probs, key=max_probs.get)]
+            major_emotions = [select_v6_emotion(cleaned_text, max_probs)]
         elif no_lexical_signal:
             major_emotions = [
                 emo for emo, prob in max_probs.items()

@@ -1,0 +1,51 @@
+[data-chat-transition-active] .chat-transition-sheet {
+  view-transition-name: chat-sheet;
+}
+
+[data-chat-transition-active] [data-chat-transition='avatar'] {
+  view-transition-name: chat-avatar;
+}
+
+[data-chat-transition-active] [data-chat-transition='microphone'] {
+  view-transition-name: chat-microphone;
+}
+
+[data-chat-transition-active] [data-chat-transition='composer'] {
+  view-transition-name: chat-composer;
+}
+
+.chat-transition-active::view-transition-group(root),
+.chat-transition-active::view-transition-group(chat-sheet),
+.chat-transition-active::view-transition-group(chat-avatar),
+.chat-transition-active::view-transition-group(chat-microphone),
+.chat-transition-active::view-transition-group(chat-composer) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chat-transition-active::view-transition-group(chat-sheet) {
+  overflow: clip;
+  border-radius: 28px 28px 0 0;
+  background: var(--color-sheet);
+  box-shadow: 0 -8px 30px rgba(20, 26, 50, 0.18);
+}
+
+.chat-transition-active::view-transition-old(chat-sheet) {
+  animation: chat-content-out 420ms linear both;
+  mix-blend-mode: normal;
+}
+
+.chat-transition-active::view-transition-new(chat-sheet) {
+  animation: chat-content-in 420ms ease-out both;
+  mix-blend-mode: normal;
+}
+
+@keyframes chat-content-out {
+  0% { opacity: 1; }
+  40%, 100% { opacity: 0; }
+}
+
+@keyframes chat-content-in {
+  0%, 35% { opacity: 0; }
+  100% { opacity: 1; }
+}

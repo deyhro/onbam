@@ -69,6 +69,25 @@
   animation: none;
 }
 
+.sheetClosing {
+  animation: sheetDown var(--sheet-exit-duration) cubic-bezier(0.32, 0, 0.67, 1) both;
+  pointer-events: none;
+}
+
+.dimClosing {
+  animation: dimOut var(--sheet-exit-duration) ease both;
+}
+
+@keyframes sheetDown {
+  from { transform: var(--sheet-exit-from); }
+  to { transform: translateY(calc(100% + 32px)); }
+}
+
+@keyframes dimOut {
+  from { opacity: var(--dim-exit-from); }
+  to { opacity: 0; }
+}
+
 /* 상단 손잡이 줄 (시트 너비 전체 · 높이 28px, 잡고 아래로 끌어내리면 시트가 닫힘)
    모든 시트에서 손잡이가 같은 위치에 오도록 높이를 고정 → 시트 내용은 이 줄 바로 아래부터 */
 .dragArea {

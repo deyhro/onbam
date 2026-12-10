@@ -6,7 +6,9 @@
  * - 부모 요소가 position: relative 여야 함 (.screen 클래스가 이미 relative)
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { transitionPage } from '../../../app/pageTransition'
 import { ROUTES } from '../../../constants/routes'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../../constants/bamtori'
 import { setBamtori, useBamtori } from '../../../store/bamtori'
@@ -18,6 +20,7 @@ import type { ChatMessage } from '../chatMessages'
 import { endChat, loadChatHistory, recordChatActivity, saveChatTurn, type ChatActivity, type StoredChatMessage } from '../chatPersistenceApi'
 import TextChatSheet from './TextChatSheet'
 import VoiceChatSheet from './VoiceChatSheet'
+import './ChatTransition.css'
 
 export type ChatMode = 'voice' | 'text' | null
 
@@ -30,6 +33,8 @@ export default function ChatLayer({ mode, onChange }: Props) {
   const navigate = useNavigate()
   const bamtoriId = useBamtori() // 사용자가 고른 밤토리 (store/bamtori)
   const [picking, setPicking] = useState(false)
+  const [skipEntrance, setSkipEntrance] = useState(false)
+  const layerRef = useRef<HTMLDivElement>(null)
   const nickname = useNickname()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [offerRestMode, setOfferRestMode] = useState(false)
@@ -95,8 +100,8 @@ export default function ChatLayer({ mode, onChange }: Props) {
     setOfferRestMode(false)
     setMessages((previous) => [
       ...previous,
-      { id: userId, from: 'me', text, emotion: '감정 분석 중…', createdAt: new Date().toISOString() },
-      { id: botId, from: 'bot', text: '…', personaId, createdAt: new Date().toISOString() },
+      { id: userId, clientId: userId, from: 'me', text, emotion: '감정 분석 중…', createdAt: new Date().toISOString() },
+      { id: botId, clientId: botId, from: 'bot', text: '…', personaId, createdAt: new Date().toISOString() },
     ])
 
     const run = async () => {
@@ -200,14 +205,44 @@ export default function ChatLayer({ mode, onChange }: Props) {
   /** [12/2 추가] 대화창 닫기 (끌어내리기 · 바깥 누르기, 텍스트·음성 공통) = 사용자 종료 */
   const closeChat = useCallback(() => {
     setOfferRestMode(false)
+    setSkipEntrance(false)
     endChatOnServer()
     onChange(null)
   }, [endChatOnServer, onChange])
 
+  const switchChatMode = (nextMode: Exclude<ChatMode, null>) => {
+    const layer = layerRef.current
+    const root = document.documentElement
+    if (root.classList.contains('chat-transition-active')) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!layer || !document.startViewTransition || reducedMotion) {
+      setSkipEntrance(reducedMotion)
+      onChange(nextMode)
+      return
+    }
+
+    root.classList.add('chat-transition-active')
+    layer.dataset.chatTransitionActive = ''
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        setSkipEntrance(true)
+        onChange(nextMode)
+      })
+    })
+    const cleanup = () => {
+      delete layer.dataset.chatTransitionActive
+      root.classList.remove('chat-transition-active')
+    }
+    void transition.finished.then(cleanup, cleanup)
+  }
+
   const openRestMode = useCallback(() => {
-    closeChat()
-    navigate(ROUTES.SLEEP_MODE)
-  }, [closeChat, navigate])
+    transitionPage('fade-in', (coverPreviousPage) => {
+      endChatOnServer()
+      navigate(ROUTES.SLEEP_MODE, { state: { fromChat: true, coverPreviousPage } })
+    })
+  }, [endChatOnServer, navigate])
 
   const resetChat = useCallback(() => {
     endChatOnServer() // [12/2 추가] "새 채팅" = 사용자 종료 (지금 대화를 서버에서도 끝냄)
@@ -223,14 +258,15 @@ export default function ChatLayer({ mode, onChange }: Props) {
   if (!mode) return null
 
   return (
-    <>
+    <div ref={layerRef}>
       {mode === 'voice' ? (
         <VoiceChatSheet
           key="voice"
           bamtoriId={bamtoriId}
           nickname={nickname}
           onClose={closeChat}
-          onSwitchToText={() => onChange('text')}
+          skipEntrance={skipEntrance}
+          onSwitchToText={() => switchChatMode('text')}
           onSleepMode={openRestMode}
           offerRestMode={offerRestMode}
           onPickBamtori={() => setPicking(true)}
@@ -242,7 +278,8 @@ export default function ChatLayer({ mode, onChange }: Props) {
           bamtoriId={bamtoriId}
           nickname={nickname}
           onClose={closeChat}
-          onSwitchToVoice={() => onChange('voice')}
+          skipEntrance={skipEntrance}
+          onSwitchToVoice={() => switchChatMode('voice')}
           onSleepMode={offerRestMode ? openRestMode : undefined}
           onPickBamtori={() => setPicking(true)}
           messages={messages}
@@ -267,6 +304,6 @@ export default function ChatLayer({ mode, onChange }: Props) {
           }}
         />
       )}
-    </>
+    </div>
   )
 }

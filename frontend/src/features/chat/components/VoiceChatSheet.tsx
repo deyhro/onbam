@@ -8,7 +8,7 @@
  * - 뒤 배경 누르기 / 상단 터치 바를 끌어내리기 → onClose
  * - 음성 시트가 열려 있는 동안 VAD가 발화를 감지하고 AI 서버에서 STT를 수행
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import BottomSheet from '../../../components/common/BottomSheet'
 import { KeyboardIcon, MicIcon, MicOffIcon, MoonIcon } from '../../../components/common/icons'
 import { BAMTORI_BY_ID, type BamtoriId } from '../../../constants/bamtori'
@@ -33,6 +33,7 @@ type Props = {
   bamtoriId: BamtoriId
   nickname: string
   onClose?: () => void
+  skipEntrance?: boolean
   onSwitchToText?: () => void
   onSleepMode?: () => void
   offerRestMode?: boolean
@@ -40,7 +41,7 @@ type Props = {
   onSendMessage: SendChatMessage
 }
 
-export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchToText, onSleepMode, offerRestMode, onPickBamtori, onSendMessage }: Props) {
+export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntrance, onSwitchToText, onSleepMode, offerRestMode, onPickBamtori, onSendMessage }: Props) {
   const bamtori = BAMTORI_BY_ID[bamtoriId]
   const [muted, setMuted] = useState(false)
   const [currentLine, setCurrentLine] = useState<{ speaker: 'bot' | 'user'; text: string } | null>(null)
@@ -51,13 +52,20 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
   const speechAbort = useRef<AbortController | null>(null)
   const speechAudio = useRef<HTMLAudioElement | null>(null)
   const awaitingRestConfirmation = useRef(false)
-  useEffect(() => () => {
-    if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
-    speechAbort.current?.abort()
-    speechAudio.current?.pause()
+  const voiceActive = useRef(false)
+  useLayoutEffect(() => {
+    voiceActive.current = true
+    return () => {
+      voiceActive.current = false
+      if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
+      replyFrame.current = null
+      speechAbort.current?.abort()
+      speechAudio.current?.pause()
+    }
   }, [])
   const displayLine = currentLine ?? { speaker: 'bot', text: `${nickname}, 오늘 하루는 어땠어?\n천천히 이야기해 줘.` }
   const onTranscript = useCallback(async (text: string) => {
+    if (!voiceActive.current) return
     const wasAwaitingConfirmation = awaitingRestConfirmation.current
     awaitingRestConfirmation.current = false
     const confirmation = text.replace(/[,.!?…，。！？]+/gu, ' ').replace(/\s+/gu, ' ').trim()
@@ -87,9 +95,11 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
         }
       }
       const result = await onSendMessage(text, bamtoriId, (piece) => {
+        if (!voiceActive.current) return
         streamedReply += piece
         if (replyFrame.current === null) replyFrame.current = requestAnimationFrame(revealReply)
       }, 'VOICE')
+      if (!voiceActive.current) return
       finalReply = result.reply
       awaitingRestConfirmation.current = Boolean(
         onSleepMode && result.rest_confirmation_requested,
@@ -137,22 +147,23 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
         if (speechAbort.current === controller) speechAbort.current = null
       }
     } catch (error) {
+      if (!voiceActive.current) return
       console.error('[온밤] 음성 챗봇 요청 실패', { text, error })
       setEmotionResult('챗봇 응답에 실패했습니다.')
     } finally {
-      setSuspended(false)
+      if (voiceActive.current) setSuspended(false)
     }
   }, [bamtoriId, onSendMessage, onSleepMode])
   const { status, error, retry } = useVoiceRecognition(muted, onTranscript, suspended)
 
   return (
-    <BottomSheet label={`${bamtori.name}와 음성 대화`} height={325} onClose={onClose} className={styles.sheet}>
+    <BottomSheet label={`${bamtori.name}와 음성 대화`} height={325} onClose={onClose} skipEntrance={skipEntrance} className={`${styles.sheet} chat-transition-sheet`}>
       <span className={styles.listening} aria-live="polite">
         {playing ? '밤토리가 말하고 있어요.' : statusText[status]}
       </span>
 
       <button type="button" aria-label={`${bamtori.name}, 밤토리 바꾸기`} className={styles.tory} onClick={onPickBamtori}>
-        <img src={bamtori.image} alt="" />
+        <img src={bamtori.image} alt="" data-chat-transition="avatar" />
       </button>
 
       <p aria-live="polite" className={styles.line}>
@@ -179,6 +190,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
           type="button"
           aria-label={muted ? '음소거 해제' : '음소거'}
           aria-pressed={muted}
+          data-chat-transition="microphone"
           className={`${styles.mic} ${status !== 'listening' && status !== 'speaking' ? styles.muted : ''}`}
           onClick={() => {
             if (muted) retry()
@@ -187,7 +199,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, onSwitchT
         >
           {muted ? <MicOffIcon size={30} /> : <MicIcon size={30} />}
         </button>
-        <button type="button" aria-label="텍스트로 대화하기" className={`${styles.side} ${styles.keyboard}`} onClick={onSwitchToText}>
+        <button type="button" aria-label="텍스트로 대화하기" className={`${styles.side} ${styles.keyboard}`} data-chat-transition="composer" onClick={onSwitchToText}>
           <KeyboardIcon />
         </button>
       </div>

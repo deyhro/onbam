@@ -12,11 +12,13 @@ import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '../constants/routes'
+import { transitionPage } from '../app/pageTransition'
 
 export const isNativeApp = () => Capacitor.isNativePlatform()
 
 /** 뒤로가기를 누르면 앱이 종료되는 화면 (더 돌아갈 곳이 없는 화면) */
 const ROOT_PATHS: string[] = [ROUTES.PAGE_LIST, ROUTES.SPLASH, ROUTES.LOGIN, ROUTES.HOME]
+const SLIDE_OUT_PATHS: string[] = [ROUTES.ROUTINE_BED, ROUTES.ROUTINE_WAKE, ROUTES.SETTINGS]
 
 /** 열려 있는 팝업들의 '닫기' 함수 (나중에 열린 것이 뒤에) */
 const handlers: (() => void)[] = []
@@ -52,6 +54,10 @@ export function useAndroidBackButton() {
       }
       if (ROOT_PATHS.includes(pathRef.current) || window.history.length <= 1) {
         App.exitApp()
+        return
+      }
+      if (SLIDE_OUT_PATHS.includes(pathRef.current)) {
+        transitionPage('exit', () => navigate(-1))
         return
       }
       navigate(-1)

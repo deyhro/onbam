@@ -7,7 +7,7 @@
 | 구성 요소 | 역할 | 모델을 준비하는 시점 |
 |---|---|---|
 | FastAPI (`app/main.py`) | 감정 분석, 챗봇, 음성 인식 API 제공 | 서버 시작 시 감정 모델 로드 |
-| 감정 분석 (`app/emotion.py`, `app/chatbot_engine.py`) | 한국어 발화를 6개 감정으로 분석하고 각성도 등을 계산 | 서버 시작 시 로드한 모델을 프로세스 안에서 재사용 |
+| 감정 분석 (`app/emotion.py`, `app/chatbot_engine.py`) | 한국어 발화를 중립을 포함한 7개 범주로 분류(v6.2 기준)하고 각성도 등을 계산 | 서버 시작 시 로드한 모델을 프로세스 안에서 재사용 |
 | 챗봇 (`app/chat.py`, `app/chatbot_engine.py`) | 감정 분석 결과를 반영해 Gemini로 답변 생성 | 첫 챗봇 요청 시 챗봇 객체 생성. 감정 모델은 이미 로드됨 |
 | 음성 인식 (`app/stt.py`) | WAV 음성을 한국어 텍스트로 변환 | 첫 STT 요청 시 Whisper 모델 로드. 필요한 가중치를 내려받을 수 있음 |
 
@@ -16,7 +16,7 @@
 ## 실행 전 준비
 
 - Python 3.11과 `ai-server/requirements.txt`의 패키지가 필요합니다.
-- 감정 모델 폴더의 기본 위치는 `ai-server/.models/saved_model_v5_final/`입니다. 이 폴더에 `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`이 있어야 합니다. 압축 파일만 두면 로드되지 않습니다. 대용량 모델 파일은 Git에 포함하지 않습니다.
+- 기본 감정 모델은 `ai-server/.models/saved_balanced_model_v6.2/`에 둡니다. `model.safetensors` 유무에 따라 v6.2, `saved_balanced_model_v6`, `saved_model_v5_final` 순으로 선택합니다. 선택된 폴더에는 `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`이 있어야 합니다. 대용량 모델 파일은 Git에 포함하지 않습니다.
 - 다른 위치를 쓰려면 AI 서버 **시작 전** `EMOTION_MODEL_PATH`에 모델 폴더 경로를 지정합니다. 감정 모델은 로컬 파일만 읽으며 실행 중 자동으로 내려받지 않습니다.
 - 챗봇 답변에는 `GEMINI_API_KEY`가 필요합니다. `ai-server/.env`에 설정하거나 AI 서버 프로세스의 환경 변수로 전달합니다. `GEMINI_MODEL`은 선택 사항이며, 지정하지 않으면 `OnbamChatbot.DEFAULT_MODEL`을 사용합니다. 키와 `.env` 내용은 Git에 올리지 않습니다.
 
@@ -59,7 +59,7 @@ AI 서버는 FastAPI 시작 단계에서 감정 모델의 토크나이저와 가
 Invoke-RestMethod -Uri 'http://127.0.0.1:8000/emotion/analyze' -Method Post -ContentType 'application/json' -Body '{"text":"오늘은 마음이 편안해요"}'
 ```
 
-챗봇 응답의 `emotion_analysis`에는 주요 감정(`major_emotions`), 감정별 확률(`probabilities`), 각성도(`arousal_score`), 수면 준비 안정도(`sleep_stability_score`) 등이 포함됩니다. 감정 모델의 학습 라벨 순서는 **기쁨, 당황, 분노, 불안, 상처, 슬픔**입니다. 모델 가중치를 교체할 때도 이 순서와 출력 라벨 6개가 맞아야 합니다.
+챗봇 응답의 `emotion_analysis`에는 주요 감정(`major_emotions`), 감정별 확률(`probabilities`), 각성도(`arousal_score`), 수면 준비 안정도(`sleep_stability_score`) 등이 포함됩니다. v6.2와 v6의 학습 라벨 순서는 **기쁨, 당황, 분노, 불안, 상처, 슬픔, 중립**입니다. v5는 같은 순서에서 중립을 제외한 6개 라벨을 사용합니다.
 
 ## 연결 설정과 문제 확인
 

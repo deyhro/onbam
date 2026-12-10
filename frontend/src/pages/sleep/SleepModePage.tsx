@@ -11,7 +11,8 @@
  * - TODO: 호흡 측정은 native/ 에 연결
  */
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { transitionPage } from '../../app/pageTransition'
 import { ROUTES } from '../../constants/routes'
 import { endRestSession, startSleepMode } from '../../features/sleep/api'
 import SleepSoundPlayer from '../../features/settings/components/SleepSoundPlayer'
@@ -41,6 +42,10 @@ function useNow() {
 
 export default function SleepModePage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const fromChat = navigationType === 'PUSH' && location.state?.fromChat === true
+  const coverPreviousPage = fromChat && location.state?.coverPreviousPage === true
   const now = useNow()
   const plan = useSleepPlan() // 기상 알람 시각
   const [sound, setSound] = useState(getWhiteNoise)
@@ -74,12 +79,18 @@ export default function SleepModePage() {
 
   // '수면모드 끄기': 휴식모드 끝난 시각을 저장하고 홈으로
   const turnOff = () => {
-    void endRestSession()
-    navigate(ROUTES.HOME)
+    transitionPage('fade-out', () => {
+      void endRestSession()
+      navigate(ROUTES.HOME)
+    })
   }
 
   return (
-    <main className={`screen ${styles.night} ${styles.sleepMode}`}>
+    <main
+      className={`screen ${styles.night} ${styles.sleepMode} ${fromChat && !coverPreviousPage ? 'page-fade-in' : ''}`}
+      data-page-exit
+      data-home-cover={coverPreviousPage || undefined}
+    >
       {/* v4 그레인: 밤 바탕 위에 한 겹 */}
       <div className="grain" aria-hidden="true" />
       <div className={styles.badge}>

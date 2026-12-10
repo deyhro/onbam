@@ -36,6 +36,7 @@ type Props = {
   bamtoriId: BamtoriId
   nickname: string
   onClose: () => void
+  skipEntrance?: boolean
   onSwitchToVoice?: () => void
   onSleepMode?: () => void
   onPickBamtori?: () => void
@@ -49,9 +50,10 @@ type Props = {
   onLoadOlder: () => Promise<void>
 }
 
-export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchToVoice, onSleepMode, onPickBamtori, messages, startedAt, onSendMessage, onResetChat, hasMoreHistory, loadingHistory, historyError, onLoadOlder }: Props) {
+export default function TextChatSheet({ bamtoriId, nickname, onClose, skipEntrance, onSwitchToVoice, onSleepMode, onPickBamtori, messages, startedAt, onSendMessage, onResetChat, hasMoreHistory, loadingHistory, historyError, onLoadOlder }: Props) {
   const bamtori = BAMTORI_BY_ID[bamtoriId]
   const [input, setInput] = useState('')
+  const [lastExistingClientId] = useState(() => messages.reduce((last, message) => Math.max(last, message.clientId ?? 0), 0))
   const messagesRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight
@@ -85,10 +87,10 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchTo
   }
 
   return (
-    <BottomSheet label={`${bamtori.name}와 텍스트 대화`} height="85%" dim="strong" onClose={onClose} className={styles.sheet}>
+    <BottomSheet label={`${bamtori.name}와 텍스트 대화`} height="85%" dim="strong" onClose={onClose} skipEntrance={skipEntrance} className={`${styles.sheet} chat-transition-sheet`}>
       <div className={styles.textHeader}>
         <button type="button" aria-label={`${bamtori.name}, 밤토리 바꾸기`} className={styles.textTitle} onClick={onPickBamtori}>
-          <img src={bamtori.image} alt="" className={styles.headerTory} />
+          <img src={bamtori.image} alt="" className={styles.headerTory} data-chat-transition="avatar" />
           <span>{bamtori.name}</span>
         </button>
         <button type="button" className={styles.newChat} onClick={resetChat}>
@@ -114,17 +116,19 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchTo
           </>
         )}
         {messages.map((m, index) => (
-          <Fragment key={m.id}>
+          <Fragment key={m.clientId ?? m.id}>
             {m.createdAt && (index === 0 || dateLabel(messages[index - 1].createdAt ?? '') !== dateLabel(m.createdAt)) && (
               <span className={styles.timestamp}>{dateLabel(m.createdAt)}</span>
             )}
             {m.from === 'bot' ? (
               <div className={styles.botRow}>
                 <img src={BAMTORI_BY_ID[m.personaId ?? bamtoriId].image} alt="" className={styles.botAvatar} />
-                <div className={styles.botBubble}>{m.text}</div>
+                <div className={`${styles.botBubble} ${(m.clientId ?? 0) > lastExistingClientId ? styles.bubbleEnter : ''}`}>
+                  {m.text}
+                </div>
               </div>
             ) : (
-              <div className={styles.myRow}>
+              <div className={`${styles.myRow} ${(m.clientId ?? 0) > lastExistingClientId ? styles.bubbleEnter : ''}`}>
                 <div className={styles.myBubble}>{m.text}</div>
                 {m.emotion && <span className={styles.emotionResult}>{m.emotion}</span>}
               </div>
@@ -137,7 +141,7 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchTo
         <button type="button" className={styles.restOffer} onClick={onSleepMode}>휴식 모드 켜기</button>
       )}
       <form className={styles.inputBar} onSubmit={send}>
-        <button type="button" aria-label="음성으로 대화하기" className={styles.roundButton} onClick={onSwitchToVoice}>
+        <button type="button" aria-label="음성으로 대화하기" className={styles.roundButton} data-chat-transition="microphone" onClick={onSwitchToVoice}>
           <MicIcon size={20} />
         </button>
         <label htmlFor="chatInput" className="sr-only">
@@ -151,7 +155,7 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, onSwitchTo
           className={styles.chatInput}
           onChange={(e) => setInput(e.target.value)}
         />
-        <button type="submit" aria-label="보내기" className={styles.sendButton}>
+        <button type="submit" aria-label="보내기" className={styles.sendButton} data-chat-transition="composer">
           <ArrowUpIcon size={18} />
         </button>
       </form>

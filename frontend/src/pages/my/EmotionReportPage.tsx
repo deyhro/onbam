@@ -18,7 +18,8 @@
  *   보고 있는 달이 바뀌면 월별 리포트, 날짜를 누르면 날짜별 리포트를 요청. 실패하면 기존 방식 그대로
  */
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { transitionPage } from '../../app/pageTransition'
 import { ROUTES } from '../../constants/routes'
 import ChatFab from '../../features/chat/components/ChatFab'
 import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLayer'
@@ -50,6 +51,10 @@ type Props = {
 }
 
 export default function EmotionReportPage({ showChatButton = true, completedConversations }: Props) {
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const fromHome = navigationType === 'PUSH' && location.state?.slideIn === true
+  const coverHome = fromHome && location.state?.coverHome === true
   const navigate = useNavigate()
   const [chat, setChat] = useState<ChatMode>(null)
   const [helpOpen, setHelpOpen] = useState(false) // '리포트 보는 방법' 창
@@ -131,8 +136,10 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   function goBack() {
     // BrowserRouter starts a directly opened document at index 0, even with external browser history.
     const index = window.history.state?.idx
-    if (typeof index === 'number' && index > 0) navigate(-1)
-    else navigate(ROUTES.HOME, { replace: true })
+    transitionPage('exit-to-left', () => {
+      if (typeof index === 'number' && index > 0) navigate(-1)
+      else navigate(ROUTES.HOME, { replace: true })
+    })
   }
 
   // ===== 주간 캘린더 =====
@@ -251,12 +258,14 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
     )
   }
 
-  return (
-    <main className={`screen ${styles.page}`}>
+  const page = (
+    <main className={`screen ${styles.page}`} data-page-exit data-home-cover={coverHome || undefined}>
       <ReportTitleBar
         nickname={nickname}
         onBack={goBack}
-        onSettings={() => navigate(ROUTES.SETTINGS)}
+        onSettings={() => transitionPage('enter', (coverHome) =>
+          navigate(ROUTES.SETTINGS, { state: { slideIn: true, coverHome } }),
+        )}
         helpOpen={helpOpen}
         onHelp={() => setHelpOpen((open) => !open)}
       />
@@ -326,4 +335,5 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
       <ChatLayer mode={chat} onChange={setChat} />
     </main>
   )
+  return fromHome && !coverHome ? <div className="page-slide-viewport page-enter-from-left">{page}</div> : page
 }

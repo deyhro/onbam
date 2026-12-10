@@ -15,7 +15,8 @@
  * - 왼쪽 위 '뒤로' → 이전 화면
  */
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { transitionPage } from '../../app/pageTransition'
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/common/icons'
 import Toggle from '../../components/common/Toggle'
 import { BAMTORI_BY_ID } from '../../constants/bamtori'
@@ -59,6 +60,15 @@ type Row =
 
 export default function SettingsPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const slideIn = navigationType === 'PUSH' && location.state?.slideIn === true
+  const coverHome = slideIn && location.state?.coverHome === true
+  function openRoutine(route: string) {
+    transitionPage('enter', (coverHome) =>
+      navigate(route, { state: { manageRoutines: true, slideIn: true, coverHome } }),
+    )
+  }
   const bamtori = useBamtori() // 고른 밤토리 (store/bamtori, 챗봇·수면 만족도 시트와 같은 값)
   // TODO: store/ 와 연결
   const nickname = useNickname()
@@ -138,8 +148,8 @@ export default function SettingsPage() {
     {
       title: '루틴',
       rows: [
-        { kind: 'link', label: '취침 전 루틴', onClick: () => navigate(ROUTES.ROUTINE_BED, { state: { manageRoutines: true } }) },
-        { kind: 'link', label: '기상 루틴', onClick: () => navigate(ROUTES.ROUTINE_WAKE, { state: { manageRoutines: true } }) },
+        { kind: 'link', label: '취침 전 루틴', onClick: () => openRoutine(ROUTES.ROUTINE_BED) },
+        { kind: 'link', label: '기상 루틴', onClick: () => openRoutine(ROUTES.ROUTINE_WAKE) },
       ],
     },
     ...(SHOW_TEST_MENU
@@ -203,10 +213,17 @@ export default function SettingsPage() {
     },
   ]
 
-  return (
-    <main className={`screen ${styles.settingsPage}`}>
+  function goBack() {
+    transitionPage('exit', () => {
+      if (window.history.state?.idx > 0) navigate(-1)
+      else navigate(ROUTES.HOME, { replace: true })
+    })
+  }
+
+  const page = (
+    <main className={`screen ${styles.settingsPage}`} data-page-exit data-home-cover={coverHome || undefined}>
       <div className={styles.settingsHeader}>
-        <button type="button" aria-label="뒤로" className={styles.back} onClick={() => navigate(-1)}>
+        <button type="button" aria-label="뒤로" className={styles.back} onClick={goBack}>
           <ChevronLeftIcon size={20} />
         </button>
         <h1 className={styles.settingsTitle}>설정</h1>
@@ -307,4 +324,5 @@ export default function SettingsPage() {
       )}
     </main>
   )
+  return slideIn && !coverHome ? <div className="page-slide-viewport">{page}</div> : page
 }
