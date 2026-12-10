@@ -73,28 +73,30 @@ function useCountUp(score: number, enabled: boolean) {
 }
 
 /**
- * 루틴 진척 도넛 (꺾쇠 왼쪽, 22px)
- * - 고른 루틴 중 실천한 비율만큼 고리가 채워짐. 전부 실천하면 체크 아이콘으로 바뀜
- * - 지금 할 루틴(now)은 강조색, 아니면 글자색. 루틴을 안 고른 줄은 아이콘 없음 (자리는 비워 둠)
+ * 루틴 진척 도넛 (꺾쇠 왼쪽, 24px · 링 두께 4)
+ * - 고른 루틴 중 실천한 비율만큼 연두 고리가 채워짐. 전부 실천하면 연두 동그라미 + 체크 아이콘으로 바뀜
+ * - 색은 밤 · 아침 모두 연두 (Home.module.css 의 --donut). 루틴을 안 고른 줄은 아이콘 없음 (자리는 비워 둠)
+ * - 링 바깥 끝(반지름 9 + 두께 절반 2 = 11)과 그림 테두리(12) 사이는 1px 남김
  */
-function RoutineDonut({ total, done, now }: { total: number; done: number; now: boolean }) {
+function RoutineDonut({ total, done }: { total: number; done: number }) {
   if (!total) return <span className={styles.planDonut} aria-hidden="true" />
-  const R = 8.5
+  const R = 9
   const length = 2 * Math.PI * R
   const ratio = Math.min(1, done / total)
   return (
-    <span className={`${styles.planDonut} ${now ? styles.donutNow : ''}`} aria-hidden="true">
+    <span className={styles.planDonut} aria-hidden="true">
       {ratio >= 1 ? (
-        <svg width="22" height="22" viewBox="0 0 22 22">
-          <circle cx="11" cy="11" r="10" className={styles.donutFill} />
-          <path d="m6.6 11.2 3 3 5.8-6" fill="none" className={styles.donutCheck} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="11" className={styles.donutFill} />
+          {/* 체크 모양은 예전(22px)과 같고, 커진 만큼 1px씩 옮겨 가운데에 둠 */}
+          <path d="m7.6 12.2 3 3 5.8-6" fill="none" className={styles.donutCheck} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       ) : (
-        <svg width="22" height="22" viewBox="0 0 22 22">
-          <circle cx="11" cy="11" r={R} fill="none" className={styles.donutTrack} strokeWidth="3" />
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r={R} fill="none" className={styles.donutTrack} strokeWidth="4" />
           {done > 0 && (
-            <circle cx="11" cy="11" r={R} fill="none" className={styles.donutBar} strokeWidth="3" strokeLinecap="round"
-              strokeDasharray={`${length * ratio} ${length}`} transform="rotate(-90 11 11)" />
+            <circle cx="12" cy="12" r={R} fill="none" className={styles.donutBar} strokeWidth="4" strokeLinecap="round"
+              strokeDasharray={`${length * ratio} ${length}`} transform="rotate(-90 12 12)" />
           )}
         </svg>
       )}
@@ -179,9 +181,10 @@ export default function HomePage({ ratingScore }: Props) {
   }
   const wakeRow = {
     key: 'wake', label: '기상', time: plan.wake, name: '기상 루틴', route: ROUTES.ROUTINE_WAKE, now: morning,
-    // 밤에는 '내일 아침' 루틴이라 아직 0개 (오늘 아침에 한 기록을 보여주지 않음)
-    progress: morning ? wakeProgress : { total: wakeProgress.total, done: 0 },
-    sub: morning ? progressText(wakeProgress) : wakeProgress.total ? `내일 아침 ${wakeProgress.total}개` : '루틴을 골라주세요.',
+    // 밤에도 오늘(루틴 하루) 실천한 기상 루틴 수를 그대로 보여줌 → 체크하면 밤 홈의 도넛도 바로 바뀜
+    // (루틴 하루는 다음 날 기상 1시간 전에 바뀌므로, 아침이 되면 0개부터 다시 시작)
+    progress: wakeProgress,
+    sub: progressText(wakeProgress),
   }
   const rows = morning ? [wakeRow, bedRow] : [bedRow, wakeRow]
 
@@ -235,7 +238,7 @@ export default function HomePage({ ratingScore }: Props) {
               <b className={`${styles.planName} ${row.now ? styles.planNow : ''}`}>{row.name}</b>
               <strong className={styles.planClock}>{row.time}</strong>
               <span className={styles.planSub}>{row.sub}</span>
-              <RoutineDonut total={row.progress.total} done={row.progress.done} now={row.now} />
+              <RoutineDonut total={row.progress.total} done={row.progress.done} />
               <ChevronRightIcon size={20} className={styles.planArrow} />
             </button>
           ))}
