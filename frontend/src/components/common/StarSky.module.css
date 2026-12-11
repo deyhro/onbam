@@ -68,12 +68,7 @@
   background: var(--sky-neon-top);
 }
 
-.greenLight,
-.yellowLight,
-.animatedSky .neon {
-  mix-blend-mode: screen;
-  mix-blend-mode: plus-lighter;
-}
+/* 실기기 성능 비교를 위해 밤 홈 배경의 선형 닷지 혼합을 잠시 끔. */
 
 .animatedSky .neon {
   scale: 1.08;

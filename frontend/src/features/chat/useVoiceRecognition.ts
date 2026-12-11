@@ -1,5 +1,6 @@
 import type { MicVAD } from '@ricky0123/vad-web'
 import { useEffect, useRef, useState } from 'react'
+import { takeVoiceRecognition } from './preloadVoiceRecognition'
 import { transcribeSpeech } from './sttApi'
 
 export type VoiceStatus = 'starting' | 'listening' | 'speaking' | 'transcribing' | 'responding' | 'muted' | 'error'
@@ -76,43 +77,32 @@ export function useVoiceRecognition(muted: boolean, onTranscript: (text: string)
 
     const start = async () => {
       try {
-        const { MicVAD } = await import('@ricky0123/vad-web')
-        if (!active) return
-        const vad = await MicVAD.new({
-          model: 'v5',
-          startOnLoad: true,
-          baseAssetPath: `${import.meta.env.BASE_URL}vad/`,
-          onnxWASMBasePath: `${import.meta.env.BASE_URL}vad/`,
-          getStream: requestMicrophone,
-          resumeStream: requestMicrophone,
-          positiveSpeechThreshold: 0.5,
-          negativeSpeechThreshold: 0.35,
-          redemptionMs: 1000,
-          preSpeechPadMs: 800,
-          minSpeechMs: 350,
-          submitUserSpeechOnPause: false,
-          onSpeechStart: () => {
-            if (!active) return
-            speaking = true
-            setError('')
-            setStatus('speaking')
-          },
-          onVADMisfire: () => {
-            if (!active) return
-            speaking = false
+        const vad = await takeVoiceRecognition(() => active)
+        if (!vad) return
+        vad.options.getStream = requestMicrophone
+        vad.options.resumeStream = requestMicrophone
+        vad.options.onSpeechStart = () => {
+          if (!active) return
+          speaking = true
+          setError('')
+          setStatus('speaking')
+        }
+        vad.options.onVADMisfire = () => {
+          if (!active) return
+          speaking = false
+          setStatus(processing ? 'transcribing' : 'listening')
+        }
+        vad.options.onSpeechEnd = (audio) => {
+          if (!active) return
+          speaking = false
+          if (!hasSufficientLevel(audio)) {
             setStatus(processing ? 'transcribing' : 'listening')
-          },
-          onSpeechEnd: (audio) => {
-            if (!active) return
-            speaking = false
-            if (!hasSufficientLevel(audio)) {
-              setStatus(processing ? 'transcribing' : 'listening')
-              return
-            }
-            queue.push(audio)
-            void processQueue()
-          },
-        })
+            return
+          }
+          queue.push(audio)
+          void processQueue()
+        }
+        await vad.start()
         if (!active) {
           await vad.destroy()
           return
