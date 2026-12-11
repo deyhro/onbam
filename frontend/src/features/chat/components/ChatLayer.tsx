@@ -6,7 +6,6 @@
  * - 부모 요소가 position: relative 여야 함 (.screen 클래스가 이미 relative)
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { transitionPage } from '../../../app/pageTransition'
 import { ROUTES } from '../../../constants/routes'
@@ -20,7 +19,6 @@ import type { ChatMessage } from '../chatMessages'
 import { endChat, loadChatHistory, recordChatActivity, saveChatTurn, type ChatActivity, type StoredChatMessage } from '../chatPersistenceApi'
 import TextChatSheet from './TextChatSheet'
 import VoiceChatSheet from './VoiceChatSheet'
-import './ChatTransition.css'
 
 export type ChatMode = 'voice' | 'text' | null
 
@@ -34,7 +32,6 @@ export default function ChatLayer({ mode, onChange }: Props) {
   const bamtoriId = useBamtori() // 사용자가 고른 밤토리 (store/bamtori)
   const [picking, setPicking] = useState(false)
   const [skipEntrance, setSkipEntrance] = useState(false)
-  const layerRef = useRef<HTMLDivElement>(null)
   const nickname = useNickname()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [offerRestMode, setOfferRestMode] = useState(false)
@@ -211,30 +208,8 @@ export default function ChatLayer({ mode, onChange }: Props) {
   }, [endChatOnServer, onChange])
 
   const switchChatMode = (nextMode: Exclude<ChatMode, null>) => {
-    const layer = layerRef.current
-    const root = document.documentElement
-    if (root.classList.contains('chat-transition-active')) return
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!layer || !document.startViewTransition || reducedMotion) {
-      setSkipEntrance(reducedMotion)
-      onChange(nextMode)
-      return
-    }
-
-    root.classList.add('chat-transition-active')
-    layer.dataset.chatTransitionActive = ''
-    const transition = document.startViewTransition(() => {
-      flushSync(() => {
-        setSkipEntrance(true)
-        onChange(nextMode)
-      })
-    })
-    const cleanup = () => {
-      delete layer.dataset.chatTransitionActive
-      root.classList.remove('chat-transition-active')
-    }
-    void transition.finished.then(cleanup, cleanup)
+    setSkipEntrance(true)
+    onChange(nextMode)
   }
 
   const openRestMode = useCallback(() => {
@@ -258,7 +233,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
   if (!mode) return null
 
   return (
-    <div ref={layerRef}>
+    <div>
       {mode === 'voice' ? (
         <VoiceChatSheet
           key="voice"
