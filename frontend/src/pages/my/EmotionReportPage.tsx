@@ -30,8 +30,11 @@ import { octoberReportExamples } from '../../features/report/octoberReportExampl
 import { CHANGE_LABEL } from '../../features/report/emotionRecovery'
 import type { EmotionChange, ReportDay, ReportRecord } from '../../features/report/reportDay'
 import { addReportMonth, millisecondsUntilLocalMidnight, monthInfo, reportDay, type YearMonth } from '../../features/report/reportMonth'
+import { readDayRoutines } from '../../features/report/reportRoutines'
 import { pushBackHandler } from '../../native'
 import { useNickname } from '../../store/nickname'
+import { useRoutine } from '../../store/routine'
+import { useRoutineSelection, useRoutineSelectionKey } from '../../store/routineSelection'
 import { readDailySleepHistory, toDateKey, useSleepScore } from '../../store/sleepScore'
 import styles from './My.module.css'
 
@@ -42,6 +45,13 @@ const monthIndex = ({ year, month }: YearMonth) => year * 12 + month - 1
 const localMonth = (date: Date): YearMonth => ({ year: date.getFullYear(), month: date.getMonth() + 1 })
 /** date 에서 days 일만큼 앞/뒤 날짜 (시각은 0시 0분) */
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+
+function isRoutineDayComplete(date: Date) {
+  return (['bed', 'wake'] as const).every((kind) => {
+    const items = readDayRoutines(kind, date)
+    return items.length > 0 && items.every((item) => item.done)
+  })
+}
 
 type Props = {
   /** 다른 화면의 뒤 배경으로 쓸 때는 false (채팅 버튼 숨김) */
@@ -71,6 +81,10 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   const [monthlyRecords, setMonthlyRecords] = useState<ReadonlyMap<string, ReportRecord>>(() => new Map())
   const [dailyRecords, setDailyRecords] = useState<ReadonlyMap<string, ReportRecord>>(() => new Map())
   useSleepScore()
+  useRoutine('bed')
+  useRoutine('wake')
+  useRoutineSelection(useRoutineSelectionKey('bed'), 'bed')
+  useRoutineSelection(useRoutineSelectionKey('wake'), 'wake')
   // 10월 예시 기록(시연용) 위에 실제 기록을 덮어씀 → 같은 날짜면 실제 기록이 우선
   const actualRecords = new Map<string, ReportRecord>([...OCTOBER_EXAMPLES, ...(completedConversations ?? [])])
   for (const { date, score } of readDailySleepHistory()) {
@@ -226,6 +240,21 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   const changeCount = (kind: EmotionChange) =>
     records.filter((record) => record.date <= today && record.change === kind).length
 
+  // 월간 집계에는 이 기기에 저장된 실제 완료 기록만 사용한다 (10월 시연용 기록 제외).
+  const completedRoutineDays = records.filter(({ date }) => {
+    return date <= today && isRoutineDayComplete(date)
+  }).length
+  const elapsedDays = records.filter(({ date }) => date <= today).length
+  const routineCompletionRate = elapsedDays > 0 ? Math.round(completedRoutineDays / elapsedDays * 100) : 0
+  // 오늘이 아직 끝나지 않았으면 어제부터 세어 진행 중인 연속 기록을 유지한다.
+  let streakDate = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  if (!isRoutineDayComplete(streakDate)) streakDate = addDays(streakDate, -1)
+  let routineStreak = 0
+  while (isRoutineDayComplete(streakDate)) {
+    routineStreak += 1
+    streakDate = addDays(streakDate, -1)
+  }
+
   /** 날짜 칸 하나 (월간·주간 공통): 숫자 + 바로 아래 악화/유지/완화 점. 주간에서는 숫자 위에 요일을 작게 */
   function renderDay(record: ReportDay, withWeekday = false) {
     const { date } = record
@@ -315,6 +344,16 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
                 <span key={`blank-${i}`} aria-hidden="true" />
               ))}
               {records.map((day) => renderDay(day))}
+            </div>
+            <div className={styles.routineCompletionBox} role="group" aria-label="루틴 완료 현황">
+              <div className={styles.routineCompletionStat}>
+                <span>월간 루틴 완료율</span>
+                <strong>{completedRoutineDays}일ㆍ{routineCompletionRate}%</strong>
+              </div>
+              <div className={styles.routineCompletionStat}>
+                <span>루틴 연속 완료</span>
+                <strong>{routineStreak}일</strong>
+              </div>
             </div>
             {/* 점 색 안내 + 이번 달 악화 · 유지 · 완화 날 수 */}
             <div className={styles.calendarLegend}>
