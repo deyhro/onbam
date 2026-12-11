@@ -5,7 +5,7 @@
  * - 반짝임: 별 자체가 조금 어둡게(55%) 있다가 잠깐 밝아지며(100%) 살짝 커진 뒤 돌아옴 — 별 모양 그대로
  *   (주위 빛 번짐은 움직이지 않음: 번짐이 커졌다 작아지면 별이 아니라 얼룩처럼 보여서)
  *   주기 6~12초, 별마다 시작 시점이 달라 하나씩 따로 반짝임 (아침 하늘 빛 입자 주기와 같음)
- * - 별이 생기고 사라질 때 모두 0.8초 페이드 (.star / .on)
+ * - 배경빛은 정적으로 표시하고, 별 개수 변경 시 페이드와 별 반짝임은 유지
  */
 .sky {
   position: absolute;
@@ -24,7 +24,6 @@
 .flowingLight {
   position: absolute;
   inset: -22%;
-  animation: flowing-light 14s ease-in-out infinite alternate;
 }
 
 .blueLight {
@@ -39,26 +38,10 @@
   background: radial-gradient(ellipse at 77% 67%, #ffdb582b, transparent 37%);
 }
 
-@keyframes flowing-light {
-  0% {
-    transform: translate(-7%, 3%) rotate(-8deg);
-    opacity: 0.72;
-  }
-  55% {
-    transform: translate(5%, -4%) rotate(4deg) scale(1.04);
-    opacity: 0.94;
-  }
-  100% {
-    transform: translate(8%, 4%) rotate(9deg);
-    opacity: 0.8;
-  }
-}
-
 .neon {
   position: absolute;
   border-radius: 50%;
   filter: blur(40px);
-  transition: opacity 0.4s ease;
 }
 
 .neonLeft {
@@ -94,7 +77,6 @@
 
 .animatedSky .neon {
   scale: 1.08;
-  animation: mix-glow 13s ease-in-out infinite alternate;
 }
 
 .animatedSky .neonLeft {
@@ -106,28 +88,11 @@
   top: 24%;
   height: 51%;
   scale: 1.404;
-  animation-duration: 16s;
-  animation-delay: -7s;
-  animation-direction: alternate-reverse;
 }
 
 .animatedSky .neonTop {
   width: 49.5%;
   left: 27.75%;
-  animation-duration: 18s;
-  animation-delay: -4s;
-}
-
-@keyframes mix-glow {
-  0% {
-    transform: translate(-9%, 5%) rotate(-12deg) scale(0.95, 1.08);
-  }
-  50% {
-    transform: translate(15%, -13%) rotate(8deg) scale(1.2, 0.94);
-  }
-  100% {
-    transform: translate(2%, 12%) rotate(18deg) scale(1.05, 1.18);
-  }
 }
 
 .stars {
@@ -138,7 +103,7 @@
   opacity: 0.7; /* 별 투명도 30% */
 }
 
-/* 점수가 바뀌어 별이 생기거나 사라질 때 모두 서서히 */
+/* 점수가 바뀌면 별이 서서히 나타나거나 사라짐 */
 .star {
   opacity: 0;
   transition: opacity 0.8s ease;
@@ -183,10 +148,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flowingLight,
-  .animatedSky .neon {
-    animation: none;
-  }
   .star {
     transition: none;
   }

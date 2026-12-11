@@ -56,7 +56,7 @@ function clockBefore(clock: string, minutes: number) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
-/** 아침 화면이 열릴 때 점수 숫자를 0부터 score 까지 올림 (해 떠오르기와 같은 시간). 움직임 줄이기면 바로 score */
+/** 홈 화면이 열릴 때 점수 숫자를 0부터 score 까지 올림. 움직임 줄이기면 바로 score */
 function useCountUp(score: number, enabled: boolean) {
   const animate = enabled && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const [shown, setShown] = useState(0)
@@ -135,7 +135,7 @@ export default function HomePage({ ratingScore }: Props) {
   const rating = ratingScore !== undefined
   const score = rating ? ratingScore : lastScore.score
   const intro = mode === 'morning' && !rating
-  const shownScore = useCountUp(score, intro)
+  const shownScore = useCountUp(score, !rating)
   const tutorialSeen = useTutorialSeen()
   // 설정의 '튜토리얼'로 들어왔는지 (state.tutorial). 이때는 이미 봤어도 다시 띄우고, 끝나면 설정으로 돌아감
   const [tutorialFromSettings] = useState(() => location.state?.tutorial === true && ratingScore === undefined)
