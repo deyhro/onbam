@@ -31,6 +31,7 @@ type Props = {
   dim?: 'normal' | 'strong'
   showHandle?: boolean
   skipEntrance?: boolean
+  instantClose?: boolean
   onClose?: () => void
   onCloseStart?: () => void
   className?: string
@@ -45,6 +46,7 @@ export default function BottomSheet({
   dim = 'normal',
   showHandle = true,
   skipEntrance = false,
+  instantClose = false,
   onClose,
   onCloseStart,
   className = '',
@@ -65,7 +67,7 @@ export default function BottomSheet({
 
   const close = () => {
     if (!onClose || closeTimer.current !== undefined) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (instantClose || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       onCloseStart?.()
       onClose()
       return

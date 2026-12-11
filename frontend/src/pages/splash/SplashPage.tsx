@@ -17,6 +17,7 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { ROUTES } from '../../constants/routes'
 import { clearAccessToken, getAccessToken } from '../../features/auth/tokenStorage'
+import { preloadVoiceRecognition } from '../../features/chat/preloadVoiceRecognition'
 import { applySettingsToDevice, getSettings } from '../../features/settings/api'
 import styles from './Splash.module.css'
 
@@ -52,6 +53,9 @@ export default function SplashPage() {
 
   useEffect(() => {
     let cancelled = false
+    void preloadVoiceRecognition().catch(() => {
+      // 음성 채팅을 열 때 다시 시도한다.
+    })
     // 애니메이션 시간과 서버 확인을 동시에 진행하고, 둘 다 끝나면 이동
     const wait = new Promise((resolve) => window.setTimeout(resolve, SPLASH_DURATION_MS))
     Promise.all([decideNextRoute(), wait]).then(([next]) => {
