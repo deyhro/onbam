@@ -11,11 +11,14 @@
  */
 import './App.css'
 
+import { useEffect } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 
+import { trySync } from '../api/client'
 import { ROUTES } from '../constants/routes'
 import BedtimeNotification from '../features/routine/BedtimeNotification'
 import BedtimeRoutineWatcher from '../features/routine/BedtimeRoutineWatcher'
+import { getSettings } from '../features/settings/api'
 import WakeAlarmSync from '../features/sleep/WakeAlarmSync'
 import { useAndroidBackButton } from '../native'
 import LoginPage from '../pages/auth/LoginPage'
@@ -82,6 +85,13 @@ function AndroidBackButton() {
 }
 
 function App() {
+  useEffect(() => {
+    // 직접 주소를 열거나 새로고침하면 스플래시의 서버 조회를 거치지 않는다.
+    const { pathname } = window.location
+    if (pathname === '/' || pathname === ROUTES.SPLASH || pathname === ROUTES.LOGIN || pathname === ROUTES.SETTINGS) return
+    void trySync(getSettings)
+  }, [])
+
   return (
     <BrowserRouter>
       <AndroidBackButton />

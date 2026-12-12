@@ -65,17 +65,39 @@
 }
 
 /* 끌기·닫힘이 시작되면 올라오는 애니메이션을 끄고 transform 으로 직접 움직임 */
-.settled {
+.settled,
+.sheet:where([data-sheet-interaction]),
+.dim:where([data-sheet-interaction]) {
   animation: none;
+}
+
+.sheet:where([data-sheet-interaction='dragging']) {
+  transform: translate3d(0, var(--sheet-drag-offset, 0px), 0);
+  will-change: transform;
+}
+
+.dim:where([data-sheet-interaction='dragging']) {
+  opacity: var(--dim-drag-opacity, 1);
+  will-change: opacity;
+}
+
+.sheet:where([data-sheet-interaction='settled']) {
+  transition: transform 260ms ease;
+}
+
+.dim:where([data-sheet-interaction='settled']) {
+  transition: opacity 260ms ease;
 }
 
 .sheetClosing {
   animation: sheetDown var(--sheet-exit-duration) cubic-bezier(0.32, 0, 0.67, 1) both;
+  transition: none;
   pointer-events: none;
 }
 
 .dimClosing {
   animation: dimOut var(--sheet-exit-duration) ease both;
+  transition: none;
 }
 
 @keyframes sheetDown {
@@ -156,4 +178,17 @@
   color: var(--color-text-muted);
   display: grid;
   place-items: center;
+}
+
+.cornerCloseSpace {
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.cornerCloseButton {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  margin-right: 0;
+  cursor: pointer;
 }

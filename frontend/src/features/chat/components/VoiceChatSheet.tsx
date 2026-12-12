@@ -157,7 +157,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntra
   const { status, error, retry } = useVoiceRecognition(muted, onTranscript, suspended)
 
   return (
-    <BottomSheet label={`${bamtori.name}와 음성 대화`} height={325} onClose={onClose} skipEntrance={skipEntrance} className={`${styles.sheet} chat-transition-sheet`}>
+    <BottomSheet label={`${bamtori.name}와 음성 대화`} height={325} showCloseButton onClose={onClose} skipEntrance={skipEntrance} className={`${styles.sheet} chat-transition-sheet`}>
       <span className={styles.listening} aria-live="polite">
         {playing ? '밤토리가 말하고 있어요.' : statusText[status]}
       </span>
