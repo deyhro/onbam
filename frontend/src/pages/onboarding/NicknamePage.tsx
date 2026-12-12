@@ -70,7 +70,7 @@ export default function NicknamePage() {
               return
             }
             setNickname(nick)
-            void syncNickname(nick) // PATCH /api/users/{userId} (서버에 아직 없으면 기기에만 저장)
+            void syncNickname(nick)
             navigate(ROUTES.GUIDE)
           }}>
           다음

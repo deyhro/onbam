@@ -5,7 +5,7 @@
  */
 import { apiRequest, trySync } from '../../api/client'
 import { KakaoLogin } from '../../native/kakaoLogin'
-import { initializeNickname } from '../../store/nickname'
+import { applyServerNickname } from '../../store/nickname'
 import { getGoogleIdToken } from './googleLogin'
 import { clearAccessToken, getUserId, saveAccessToken } from './tokenStorage'
 
@@ -25,7 +25,7 @@ export async function loginWithGoogle(): Promise<AuthResponse> {
     body: JSON.stringify({ idToken }),
   })
   saveAccessToken(auth.accessToken)
-  initializeNickname(auth.nick)
+  applyServerNickname(auth.userId, auth.nick)
   return auth
 }
 
@@ -41,7 +41,7 @@ export async function loginWithKakao(): Promise<AuthResponse> {
   // 3) 우리 JWT 저장 (구글 로그인과 같은 저장소)
   saveAccessToken(auth.accessToken)
   // 4) 서버 닉네임을 이 계정의 닉네임으로 기억 (구글 로그인과 똑같이 처리)
-  initializeNickname(auth.nick)
+  applyServerNickname(auth.userId, auth.nick)
   return auth
 }
 

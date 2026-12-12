@@ -26,6 +26,7 @@ import { TEST_STATE } from '../../features/onboarding/testMode'
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import NicknameSheet from '../../features/settings/components/NicknameSheet'
 import { logout as logoutAccount } from '../../features/auth/api'
+import { getUserId } from '../../features/auth/tokenStorage'
 import { loadSettingsFromServer, syncNickname, syncSettings } from '../../features/settings/api'
 import WhiteNoiseSheet from '../../features/settings/components/WhiteNoiseSheet'
 import WakeAlarmSheet from '../../features/settings/components/WakeAlarmSheet'
@@ -70,7 +71,6 @@ export default function SettingsPage() {
     )
   }
   const bamtori = useBamtori() // 고른 밤토리 (store/bamtori, 챗봇·수면 만족도 시트와 같은 값)
-  // TODO: store/ 와 연결
   const nickname = useNickname()
   const plan = useSleepPlan() // 취침/기상 시간 (store/sleepPlan, 메인 홈·설문과 같은 값)
   const bed = plan.bedDays?.[0] ?? plan.bed
@@ -112,7 +112,7 @@ export default function SettingsPage() {
   useEffect(() => {
     let cancelled = false
     void loadSettingsFromServer().then((settings) => {
-      if (cancelled || !settings) return
+      if (cancelled || !settings || settings.userId !== getUserId()) return
       setOn({ bedAlert: getBedAlert(), wakeAlarm: getWakeAlarmOn() })
       setNoise(getWhiteNoise()) // 서버에서 받은 수면 사운드가 반영됐을 수 있으니 화면도 갱신
       setSettingsLoaded(true) // 기상 알람음 이름도 다시 읽음
@@ -279,7 +279,7 @@ export default function SettingsPage() {
           onClose={() => setPopup(null)}
           onSave={(n) => {
             saveNickname(n)
-            void syncNickname(n) // PATCH /api/users/{userId} (서버에 아직 없으면 기기에만 저장)
+            void syncNickname(n)
             setPopup(null)
           }}
         />

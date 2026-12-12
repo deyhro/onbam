@@ -1,12 +1,11 @@
 /**
- * [store/nickname.ts] 사용자 닉네임 (임시 전역 상태)
- * - 설문 닉네임 화면·설정의 닉네임 변경에서 저장하고, 홈·리포트·챗봇 등에서 읽음
- * - 이 기기의 localStorage 에 기억 (저장이 막혀 있으면 기본값 사용)
+ * [store/nickname.ts] 사용자 닉네임
+ * - 서버에서 확인한 이름을 계정별로 저장하고, 홈·리포트·챗봇 등에서 공유
+ * - 연결이 끊기면 이 기기에 저장된 값을 사용
  * - useNickname(): 닉네임이 바뀌면 그 값을 쓰는 화면이 바로 다시 그려짐
- * - TODO: 상태관리 라이브러리·서버 사용자 정보 연결 후 교체
  */
 import { useSyncExternalStore } from 'react'
-import { getAccessToken } from '../features/auth/tokenStorage'
+import { getAccessToken, getUserId } from '../features/auth/tokenStorage'
 
 const STORAGE_KEY = 'onbam.nickname'
 export const DEFAULT_NICKNAME = '몽글이'
@@ -53,16 +52,9 @@ export function setNickname(nickname: string) {
   listeners.forEach((l) => l())
 }
 
-export function initializeNickname(nickname: string) {
-  try {
-    const key = nicknameKey()
-    if (key && key !== STORAGE_KEY && !localStorage.getItem(key) && nickname?.trim()) {
-      localStorage.setItem(key, nickname.trim())
-    }
-  } catch {
-    // The default name remains available when storage is blocked.
-  }
-  listeners.forEach(listener => listener())
+export function applyServerNickname(userId: number, nickname: string) {
+  const name = nickname?.trim()
+  if (name && userId === getUserId()) setNickname(name)
 }
 
 function subscribe(listener: () => void) {

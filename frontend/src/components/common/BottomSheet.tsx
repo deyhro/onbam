@@ -30,6 +30,7 @@ type Props = {
   height?: number | string
   dim?: 'normal' | 'strong'
   showHandle?: boolean
+  showCloseButton?: boolean
   skipEntrance?: boolean
   instantClose?: boolean
   onClose?: () => void
@@ -45,6 +46,7 @@ export default function BottomSheet({
   height,
   dim = 'normal',
   showHandle = true,
+  showCloseButton = false,
   skipEntrance = false,
   instantClose = false,
   onClose,
@@ -53,20 +55,24 @@ export default function BottomSheet({
   style,
   children,
 }: Props) {
-  const [dragY, setDragY] = useState(0)
-  const [dragging, setDragging] = useState(false)
   const [closing, setClosing] = useState(false)
-  const [touched, setTouched] = useState(false) // 한 번이라도 끌었거나 닫히는 중이면 true
-  const [sheetHeight, setSheetHeight] = useState(400)
   const [exitStyle, setExitStyle] = useState<CSSProperties>()
-  const startY = useRef(0)
+  const drag = useRef<{ pointerId: number; startY: number; height: number; offset: number } | null>(null)
+  const dragFrame = useRef<number | undefined>(undefined)
   const didDrag = useRef(false) // 끌기가 끝난 직후의 click(손잡이 누르기)은 무시
   const sheetRef = useRef<HTMLElement>(null)
   const dimRef = useRef<HTMLDivElement>(null)
   const closeTimer = useRef<number | undefined>(undefined)
 
+  const stopDrag = () => {
+    drag.current = null
+    window.cancelAnimationFrame(dragFrame.current ?? 0)
+    dragFrame.current = undefined
+  }
+
   const close = () => {
     if (!onClose || closeTimer.current !== undefined) return
+    stopDrag()
     if (instantClose || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       onCloseStart?.()
       onClose()
@@ -82,7 +88,10 @@ export default function BottomSheet({
     closeTimer.current = window.setTimeout(onClose, CLOSE_MS)
   }
 
-  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
+  useEffect(() => () => {
+    window.clearTimeout(closeTimer.current)
+    window.cancelAnimationFrame(dragFrame.current ?? 0)
+  }, [])
 
   // 안드로이드 뒤로가기 → 이 시트 닫기 (닫을 수 있는 시트만)
   const closeRef = useRef(close)
@@ -96,30 +105,60 @@ export default function BottomSheet({
   }, [closable])
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!onClose || closing) return
-    startY.current = e.clientY
+    if (!onClose || closing || drag.current || e.button !== 0) return
+    drag.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      height: sheetRef.current?.offsetHeight || 400,
+      offset: 0,
+    }
     didDrag.current = false
-    setSheetHeight(sheetRef.current?.offsetHeight ?? 400)
-    setTouched(true)
+    sheetRef.current?.setAttribute('data-sheet-interaction', 'dragging')
+    dimRef.current?.setAttribute('data-sheet-interaction', 'dragging')
     e.currentTarget.setPointerCapture(e.pointerId)
-    setDragging(true)
   }
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!dragging) return
-    const dy = Math.max(0, e.clientY - startY.current)
-    if (dy > 4) didDrag.current = true
-    setDragY(dy)
+    const active = drag.current
+    if (!active || active.pointerId !== e.pointerId) return
+    active.offset = Math.max(0, e.clientY - active.startY)
+    if (active.offset > 4) didDrag.current = true
+    if (dragFrame.current !== undefined) return
+    dragFrame.current = window.requestAnimationFrame(() => {
+      dragFrame.current = undefined
+      sheetRef.current?.style.setProperty('--sheet-drag-offset', `${active.offset}px`)
+      dimRef.current?.style.setProperty('--dim-drag-opacity', String(Math.max(0, 1 - active.offset / active.height)))
+    })
   }
-  const onUp = () => {
-    if (!dragging) return
-    setDragging(false)
-    if (dragY > CLOSE_DISTANCE) close()
-    else setDragY(0)
+  const finishDrag = (e: PointerEvent<HTMLDivElement>) => {
+    const active = drag.current
+    if (!active || active.pointerId !== e.pointerId) return
+    const offset = e.clientY - active.startY
+    if (e.type === 'pointerup' && offset > 4) didDrag.current = true
+    if (e.type === 'pointerup' && offset > CLOSE_DISTANCE) {
+      close()
+      return
+    }
+    stopDrag()
+    sheetRef.current?.setAttribute('data-sheet-interaction', 'settled')
+    dimRef.current?.setAttribute('data-sheet-interaction', 'settled')
+    sheetRef.current?.style.removeProperty('--sheet-drag-offset')
+    dimRef.current?.style.removeProperty('--dim-drag-opacity')
   }
 
-  const moved = touched
-  const settledClass = moved || skipEntrance ? styles.settled : ''
-  const transition = dragging ? 'none' : `transform ${CLOSE_MS}ms ease, opacity ${CLOSE_MS}ms ease`
+  const settledClass = skipEntrance ? styles.settled : ''
+  const cornerClose = showCloseButton && !title && closable
+  const closeButton = closable && (title || cornerClose) && (
+    <button
+      type="button"
+      aria-label="닫기"
+      className={`${styles.closeButton} ${cornerClose ? styles.cornerCloseButton : ''}`}
+      onClick={close}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  )
 
   return (
     <>
@@ -127,7 +166,7 @@ export default function BottomSheet({
         ref={dimRef}
         className={`${styles.dim} ${dim === 'strong' ? styles.strong : ''} ${settledClass} ${closing ? styles.dimClosing : ''}`}
         aria-hidden="true"
-        style={closing ? exitStyle : moved ? { opacity: Math.max(0, 1 - dragY / sheetHeight), transition } : undefined}
+        style={closing ? exitStyle : undefined}
         onClick={close}
       />
       <section
@@ -136,15 +175,18 @@ export default function BottomSheet({
         aria-modal={onClose ? true : undefined}
         aria-label={label}
         className={`${styles.sheet} ${title ? styles.v3 : ''} ${settledClass} ${closing ? styles.sheetClosing : ''} ${className}`}
-        style={{ height: typeof height === 'number' ? `calc(${height}px + var(--safe-bottom))` : height, ...(closing ? exitStyle : moved ? { transform: `translateY(${dragY}px)`, transition } : null), ...style }}
+        style={{ height: typeof height === 'number' ? `calc(${height}px + var(--safe-bottom))` : height, ...(closing ? exitStyle : null), ...style }}
       >
+        {cornerClose && closeButton}
+        {cornerClose && !showHandle && <div className={styles.cornerCloseSpace} aria-hidden="true" />}
         {showHandle && (
           <div
-            className={`${styles.dragArea} ${onClose ? styles.draggable : ''}`}
+            className={`${styles.dragArea} ${onClose ? styles.draggable : ''} ${cornerClose ? styles.cornerCloseSpace : ''}`}
             onPointerDown={onDown}
             onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onUp}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
+            onLostPointerCapture={finishDrag}
           >
             {onClose ? (
               <button
@@ -163,13 +205,7 @@ export default function BottomSheet({
         {title && (
           <div className={styles.titleRow}>
             <h2 className={styles.title}>{title}</h2>
-            {onClose && (
-              <button type="button" aria-label="닫기" className={styles.closeButton} onClick={close}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
-              </button>
-            )}
+            {closeButton}
           </div>
         )}
         {children}

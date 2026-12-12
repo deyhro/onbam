@@ -87,7 +87,7 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, skipEntran
   }
 
   return (
-    <BottomSheet label={`${bamtori.name}와 텍스트 대화`} height="85%" dim="strong" onClose={onClose} skipEntrance={skipEntrance} instantClose className={`${styles.sheet} chat-transition-sheet`}>
+    <BottomSheet label={`${bamtori.name}와 텍스트 대화`} height="85%" dim="strong" showCloseButton onClose={onClose} skipEntrance={skipEntrance} instantClose className={`${styles.sheet} chat-transition-sheet`}>
       <div className={styles.textHeader}>
         <button type="button" aria-label={`${bamtori.name}, 밤토리 바꾸기`} className={styles.textTitle} onClick={onPickBamtori}>
           <img src={bamtori.image} alt="" className={styles.headerTory} data-chat-transition="avatar" />

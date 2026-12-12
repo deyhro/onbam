@@ -1,7 +1,7 @@
 /**
  * [features/settings/api.ts] 개인 설정·닉네임 서버 요청 함수 모음
  * - 백엔드에 이미 있는 API: POST·GET·PATCH /api/users/{userId}/settings (UserSettingController)
- * - 명세(PDF)에만 있는 API: PATCH /api/users/{userId} (닉네임 변경) → 백엔드 구현 필요
+ * - PATCH /api/users/{userId}로 닉네임 변경
  * - 서버에 보내는 값: 밤토리, 취침·기상 시간, 요일별 취침·기상 시간(월~일 7칸), 취침·기상 알림 켜짐 여부, 음량,
  *   수면 사운드 종류 (코드 S001~S006. 서버 설정에는 '끄기'를 저장할 수 없어 끄기일 때는 보내지 않음),
  *   기상 알람음 이름 (주소는 휴대폰마다 달라서 이름만. 빈 값 = 기본 알람음)
@@ -18,6 +18,7 @@ import { BAMTORI_BY_ID, type BamtoriId } from '../../constants/bamtori'
 import { applyAlarmSoundName, getAlarmSoundName } from '../../native/wakeAlarm'
 import { getBamtori, setBamtori } from '../../store/bamtori'
 import { getBedAlert, setBedAlert } from '../../store/bedAlert'
+import { applyServerNickname } from '../../store/nickname'
 import { ALL_DAYS, alarmDays, getSleepPlan, setSleepPlan } from '../../store/sleepPlan'
 import { getWakeAlarmOn, setWakeAlarmOn } from '../../store/wakeAlarm'
 import { getAccessToken, getUserId } from '../auth/tokenStorage'
@@ -124,8 +125,17 @@ export function buildSettingsRequest(): SettingsRequest {
 }
 
 /** 설정 조회: GET /api/users/{userId}/settings (설정이 없으면 404 ApiError) */
-export function getSettings() {
-  return apiRequest<SettingsResponse>(settingsPath())
+let nicknameWriteVersion = 0
+let pendingNicknameWrites = 0
+
+export async function getSettings() {
+  const writeVersion = nicknameWriteVersion
+  const canRefreshNickname = pendingNicknameWrites === 0
+  const settings = await apiRequest<SettingsResponse>(settingsPath())
+  if (canRefreshNickname && writeVersion === nicknameWriteVersion) {
+    applyServerNickname(settings.userId, settings.nick)
+  }
+  return settings
 }
 
 /**
@@ -288,9 +298,21 @@ function migrateExistingSettingsOnce() {
 }
 migrateExistingSettingsOnce()
 
-/** 닉네임 변경: PATCH /api/users/{userId} (명세에만 있는 API → 서버에 없으면 기기에만 저장됨) */
-export function syncNickname(nick: string) {
+/** 닉네임 변경: PATCH /api/users/{userId} */
+export async function syncNickname(nick: string) {
   const userId = getUserId()
-  if (userId == null) return Promise.resolve(null)
-  return trySync(() => apiRequest<unknown>(`/api/users/${userId}`, { method: 'PATCH', body: JSON.stringify({ nick }) }))
+  if (userId == null) return null
+  const writeVersion = ++nicknameWriteVersion
+  pendingNicknameWrites++
+  try {
+    const profile = await trySync(() => apiRequest<Pick<SettingsResponse, 'userId' | 'nick'>>(
+      `/api/users/${userId}`, { method: 'PATCH', body: JSON.stringify({ nick }) },
+    ))
+    if (profile && profile.userId === userId && writeVersion === nicknameWriteVersion) {
+      applyServerNickname(profile.userId, profile.nick)
+    }
+    return profile
+  } finally {
+    pendingNicknameWrites--
+  }
 }
