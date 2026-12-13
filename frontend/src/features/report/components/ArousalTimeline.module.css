@@ -1,0 +1,109 @@
+.figure {
+  --turn-color: #8a909b;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.figure figcaption {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.legend,
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend {
+  gap: 14px;
+  color: var(--color-text-sub);
+  font-size: 11px;
+}
+
+.legendPoint {
+  width: 13px;
+  border-top: 2px dotted var(--turn-color);
+}
+
+.legendLine {
+  width: 13px;
+  height: 2px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+}
+
+.plot {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.blurred {
+  filter: blur(3px);
+  opacity: 0.65;
+}
+
+.chart text {
+  fill: var(--color-text-sub);
+  font-size: 11px;
+}
+
+.grid {
+  stroke: var(--color-line);
+  stroke-dasharray: 1 2;
+  stroke-linecap: round;
+}
+
+.line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.scoreLine {
+  fill: none;
+  stroke: var(--turn-color);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+  opacity: 0.325;
+}
+
+.point {
+  fill: var(--turn-color);
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+  opacity: 0.325;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: reveal-timeline 700ms ease-out both;
+  }
+}
+
+@keyframes reveal-timeline {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.empty {
+  position: absolute;
+  margin: 0;
+  padding: 12px 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}

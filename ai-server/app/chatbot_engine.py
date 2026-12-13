@@ -17,7 +17,16 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-from app.emotion import DEFAULT_MODEL_PATH, EMOTIONS, V6_EMOTIONS, _inference_lock, get_model, select_v6_emotion
+from app.emotion import (
+    DEFAULT_MODEL_PATH,
+    EMOTIONS,
+    V6_EMOTIONS,
+    MultilabelEmotionModel,
+    _inference_lock,
+    get_model,
+    rule_probabilities,
+    select_v6_emotion,
+)
 
 MODEL_PATH = str(DEFAULT_MODEL_PATH)
 
@@ -191,6 +200,7 @@ class EmotionAnalyzer:
             "major_emotions": major,
             "emotion_intensity_summary": summary,
             "arousal_score": arousal_score,
+            "negative_arousal_score": 0,
             "negative_valence": neg_valence,
             "sleep_stability_score": stability_score,
             "arousal_level": "LOW",
@@ -221,6 +231,7 @@ class EmotionAnalyzer:
             "major_emotions": ["슬픔"],
             "emotion_intensity_summary": ["슬픔(비언어적 울음 표현)"],
             "arousal_score": arousal_score,
+            "negative_arousal_score": arousal_score,
             "negative_valence": neg_valence,
             "sleep_stability_score": stability_score,
             "arousal_level": "MEDIUM",
@@ -250,6 +261,7 @@ class EmotionAnalyzer:
             "major_emotions": ["각성/잠 깸"],
             "emotion_intensity_summary": ["각성/잠 깸(수면 각성)"],
             "arousal_score": arousal_score,
+            "negative_arousal_score": 0,
             "negative_valence": neg_valence,
             "sleep_stability_score": stability_score,
             "arousal_level": "MEDIUM",
@@ -272,12 +284,16 @@ class EmotionAnalyzer:
         if not cleaned_text:
             raise ValueError("분석할 텍스트가 비어 있습니다.")
 
+        matched = rule_probabilities(cleaned_text)
+        if matched is not None and not isinstance(self.model, MultilabelEmotionModel):
+            matched = None
+
         if not self.HAS_MEANINGFUL_TEXT.search(cleaned_text):
             if self.CRYING_NON_VERBAL_PATTERN.search(cleaned_text):
                 return self._build_crying_result(cleaned_text)
             return self._build_neutral_result(cleaned_text, is_non_verbal=True)
 
-        if any(re.search(p, cleaned_text) for p in self.META_RECALL_PATTERNS):
+        if matched is None and any(re.search(p, cleaned_text) for p in self.META_RECALL_PATTERNS):
             return self._build_neutral_result(cleaned_text, is_meta=True)
 
         has_emotion_negation = bool(self.EMOTION_NEGATION_PATTERN.search(cleaned_text))
@@ -298,32 +314,37 @@ class EmotionAnalyzer:
         is_wake_up = any(re.search(p, eval_text) for p in self.WAKE_UP_PATTERNS)
 
         # [v5.3.3] 순수 잠 깸 발화("아니 잠이 다 깻어") -> 각성/잠 깸(53점, SLEEP_DISRUPTIVE)
-        if is_wake_up and arousal_word_count == 0 and distress_word_count == 0:
+        if matched is None and is_wake_up and arousal_word_count == 0 and distress_word_count == 0:
             return self._build_wake_up_result(cleaned_text)
         if is_wake_up:
             arousal_word_count += 1
 
-        if is_sleep_refusal and arousal_word_count == 0 and distress_word_count == 0:
+        if matched is None and is_sleep_refusal and arousal_word_count == 0 and distress_word_count == 0:
             return self._build_neutral_result(cleaned_text, is_sleep_refusal=True)
 
-        use_v6 = self.model.config.num_labels == len(V6_EMOTIONS)
-        target_for_model = eval_text if len(eval_text) >= 2 else cleaned_text
-        valid_clauses = [cleaned_text] if use_v6 else self._split_clauses(target_for_model)
-        max_probs = dict.fromkeys(V6_EMOTIONS if use_v6 else self.EMOTIONS, 0.0)
-
-        with _inference_lock, torch.inference_mode():
-            for clause in valid_clauses:
-                encoding = self.tokenizer(
-                    clause, return_tensors="pt", padding=True, truncation=True, max_length=128
-                )
-                outputs = self.model(
-                    encoding["input_ids"].to(self.device),
-                    attention_mask=encoding["attention_mask"].to(self.device),
-                )
-                scores = outputs.logits.softmax(dim=-1) if use_v6 else outputs.logits.sigmoid()
-                for emo, prob in zip(max_probs, scores[0].tolist()):
-                    if float(prob) > max_probs[emo]:
-                        max_probs[emo] = float(prob)
+        use_multilabel_thresholds = isinstance(self.model, MultilabelEmotionModel)
+        use_v6 = not use_multilabel_thresholds and self.model.config.num_labels == len(V6_EMOTIONS)
+        if matched is not None:
+            max_probs = matched
+        elif use_multilabel_thresholds:
+            max_probs = self.model.probabilities(cleaned_text)
+        else:
+            target_for_model = eval_text if len(eval_text) >= 2 else cleaned_text
+            valid_clauses = [cleaned_text] if use_v6 else self._split_clauses(target_for_model)
+            max_probs = dict.fromkeys(V6_EMOTIONS if use_v6 else self.EMOTIONS, 0.0)
+            with _inference_lock, torch.inference_mode():
+                for clause in valid_clauses:
+                    encoding = self.tokenizer(
+                        clause, return_tensors="pt", padding=True, truncation=True, max_length=128
+                    )
+                    outputs = self.model(
+                        encoding["input_ids"].to(self.device),
+                        attention_mask=encoding["attention_mask"].to(self.device),
+                    )
+                    scores = outputs.logits.softmax(dim=-1) if use_v6 else outputs.logits.sigmoid()
+                    for emo, prob in zip(max_probs, scores[0].tolist()):
+                        if float(prob) > max_probs[emo]:
+                            max_probs[emo] = float(prob)
 
         has_booster = any(w in eval_text for w in self.VADER_BOOSTERS)
         has_dampener = any(w in eval_text for w in self.VADER_DAMPENERS)
@@ -343,12 +364,16 @@ class EmotionAnalyzer:
             no_active_distress and (is_fatigue_idiom or (is_fatigue and max_neg_prob < 0.75))
         )
 
-        if is_calm_closing or (is_clear_fatigue_sleep and relax_word_count > 0):
+        if matched is not None:
+            major_emotions = self.model.select(matched)
+        elif is_calm_closing or (is_clear_fatigue_sleep and relax_word_count > 0):
             major_emotions = ["평온/안정"]
         elif is_clear_fatigue_sleep:
             major_emotions = ["피로/졸음"]
         elif is_clear_relief:
             major_emotions = ["기쁨"] if joy_prob >= 0.48 else ["평온/안정"]
+        elif use_multilabel_thresholds:
+            major_emotions = self.model.select(max_probs)
         elif use_v6:
             major_emotions = [select_v6_emotion(cleaned_text, max_probs)]
         elif no_lexical_signal:
@@ -379,7 +404,7 @@ class EmotionAnalyzer:
         if suppress_pain_joy:
             major_emotions = ["중립/일상"]
 
-        emotion_details, arousal_scores = [], []
+        emotion_details, arousal_scores = [], {}
         for emo in major_emotions:
             prob = max_probs.get(emo, 0.35 if emo in ("평온/안정", "피로/졸음") else 0.45)
             base_b = self.BASE_AROUSAL_MAP.get(emo, 35)
@@ -425,9 +450,13 @@ class EmotionAnalyzer:
                     if distress_word_count > 0 or arousal_word_count > 0 or intensity_label.startswith(("큰", "보통")):
                         emo_arousal = max(emo_arousal, 48 if arousal_word_count == 0 else 60)
 
-            arousal_scores.append(max(5, min(100, int(round(emo_arousal)))))
+            arousal_scores[emo] = max(5, min(100, int(round(emo_arousal))))
 
-        final_arousal_score = int(max(arousal_scores)) if arousal_scores else 35
+        final_arousal_score = max(arousal_scores.values(), default=35)
+        negative_arousal_score = max(
+            (score for emo, score in arousal_scores.items() if emo in self.NEGATIVE_EMOTIONS),
+            default=0,
+        )
 
         high_neg_set = {"분노", "불안", "당황"}
         low_neg_set = {"슬픔", "상처"}
@@ -508,6 +537,7 @@ class EmotionAnalyzer:
             "major_emotions": major_emotions,
             "emotion_intensity_summary": emotion_details,
             "arousal_score": final_arousal_score,
+            "negative_arousal_score": negative_arousal_score,
             "negative_valence": negative_valence,
             "sleep_stability_score": sleep_stability_score,
             "arousal_level": arousal_level,
@@ -1053,15 +1083,6 @@ class OnbamChatbot:
             )
 
         if persona_key == "DANBAM":
-            special_turn = (
-                pure_style_switch
-                or non_verbal_streak >= 2
-                or crying_non_verbal_streak >= 2
-                or any(emo_result.get(flag) for flag in (
-                    "is_non_verbal", "is_crying_non_verbal", "is_meta", "is_wake_up", "is_sleep_refusal",
-                ))
-            )
-            turn_guide = f"\n[이번 턴 지침]\n{phase_guide}" if special_turn else ""
             emotion_labels = ", ".join(emo_result.get("major_emotions", [])) or "정보 없음"
             return f"""너는 밤에 편하게 대화를 나누는 공감·경청형 친구 ‘단밤’이야. 사용자가 방금 말한 상황을 이해하고, 그 상황에 맞는 짧고 자연스러운 답변을 해.
 
@@ -1090,7 +1111,9 @@ class OnbamChatbot:
 - 라벨이 일치하는 경우: ‘불안’으로 분류된 사용자가 내일 발표 때문에 잠이 안 온다고 하면, 발표가 계속 마음에 걸리는 상황에 공감해.
 - 라벨이 어긋나는 경우: ‘기쁨’으로 분류됐어도, 사용자가 처음에는 다친 데가 없다고 했다가 무릎이 까졌다고 하면 최신 발화를 기준으로 쓰라렸겠다고 공감해.
 - 대화를 잇는 예: 앞에서 길에서 넘어졌다고 했고 방금 무릎이 까졌다고 하면 “아까는 놀란 게 더 컸는데 이제 무릎이 쓰라린 거구나. 걸을 때도 좀 신경 쓰여?”처럼 새로 나온 얘기를 받아줘.
-{turn_guide}{long_term_block}""".strip()
+
+[이번 턴 지침]
+{phase_guide}{long_term_block}""".strip()
 
         return f"""[캐릭터] {p['name']} ({p['style']})
 - 전략: {p['strategy']}
@@ -1162,6 +1185,7 @@ class OnbamChatbot:
         if self._detect_crisis(cleaned_msg):
             crisis_emo = dict(emo_res)
             crisis_emo["arousal_score"] = max(int(crisis_emo.get("arousal_score", 0)), 95)
+            crisis_emo["negative_arousal_score"] = crisis_emo["arousal_score"]
             crisis_emo["negative_valence"] = 100.0
             crisis_emo["sleep_stability_score"] = min(
                 self.analyzer.compute_sleep_stability_score(crisis_emo["arousal_score"], 100.0), 4

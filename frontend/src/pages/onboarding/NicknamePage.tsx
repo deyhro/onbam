@@ -13,7 +13,8 @@ import { BAMTORI_BY_ID } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import { NICKNAME_MAX as MAX, validateNickname } from '../../features/onboarding/nickname'
-import { TEST_STATE, useScreenTest } from '../../features/onboarding/testMode'
+import { onboardingNextOptions, useOnboardingForward } from '../../features/onboarding/stepTransition'
+import { useScreenTest } from '../../features/onboarding/testMode'
 import { getBamtori } from '../../store/bamtori'
 import { getNickname, setNickname } from '../../store/nickname'
 import { syncNickname } from '../../features/settings/api'
@@ -21,13 +22,14 @@ import styles from './Onboarding.module.css'
 
 export default function NicknamePage() {
   const navigate = useNavigate()
+  const forward = useOnboardingForward()
   const [nick, setNick] = useState(getNickname)
   const { ok, hint, tone } = validateNickname(nick)
   const bamtori = BAMTORI_BY_ID[getBamtori()] // 1/4 에서 고른 밤토리
   const test = useScreenTest() // 설정 '화면 테스트'로 열었는지
 
   return (
-    <main className={`screen ${styles.page}`}>
+    <main className={`screen ${styles.page} ${forward ? styles.stepForward : ''}`}>
       <SurveyHeader
         step={3}
         title={'온밤에서 불릴\n닉네임을 정해주세요.'}
@@ -66,12 +68,12 @@ export default function NicknamePage() {
         <PrimaryButton disabled={!ok} onClick={() => {
             // 설정 '화면 테스트'면 닉네임을 바꾸지 않고 다음 테스트 화면으로
             if (test) {
-              navigate(ROUTES.GUIDE, { replace: true, state: TEST_STATE })
+              navigate(ROUTES.GUIDE, onboardingNextOptions(true))
               return
             }
             setNickname(nick)
             void syncNickname(nick)
-            navigate(ROUTES.GUIDE)
+            navigate(ROUTES.GUIDE, onboardingNextOptions(false))
           }}>
           다음
         </PrimaryButton>

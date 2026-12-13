@@ -16,7 +16,12 @@ export type Sentiment = 'positive' | 'negative'
 
 /** 방사형 차트에 쓰는 감정 6개의 점수 (0~100) */
 export type EmotionScores = Record<ReportEmotionId, number>
-export type EmotionTurn = { preview: string; scores: EmotionScores & { neutral?: number } }
+export type EmotionTurn = {
+  preview: string
+  scores: EmotionScores & { neutral?: number }
+  arousalScore?: number | null
+  negativeArousalScore?: number | null
+}
 
 /** 하루 동안 감정 상태가 어떻게 달라졌는지 (월간 달력 점): 악화 · 유지 · 완화 */
 export type EmotionChange = 'worse' | 'same' | 'better'

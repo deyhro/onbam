@@ -24,9 +24,9 @@ export default function EmotionTurnRadar({ turns, open }: { turns: readonly Emot
         <button type="button" aria-label="다음 채팅 보기" disabled={turnIndex === turns.length - 1} onClick={() => selectTurn(turnIndex + 1)}>›</button>
       </div>
       <EmotionRadarChart
-        key={turnIndex}
+        key={`${turnIndex}:${open}`}
         startScores={previous?.scores} endScores={current.scores}
-        topPointOnly
+        interactiveTurns
         revealFromCenter={open && selection.fromIndex === undefined}
       />
     </div>

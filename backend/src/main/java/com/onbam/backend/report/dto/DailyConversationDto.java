@@ -14,7 +14,8 @@ import java.util.Map;
 //     "startStabilityScore": 45, "endStabilityScore": 52 }   ← [12/3 추가] 감정 완화 점수
 @Getter
 public class DailyConversationDto {
-    public record EmotionTurn(String preview, Map<String, Integer> scores) {}
+    public record EmotionTurn(String preview, Map<String, Integer> scores, Integer arousalScore,
+                              Integer negativeArousalScore) {}
 
     private final String bamtori;                   // 대화한 밤토리 (chat_sessions.character_type) : DANBAM / TANBAM / KKULBAM / BYEOLBAM
     //                       리포트 날짜(11/23)와 실제 대화 날짜(11/24)가 다를 수 있음

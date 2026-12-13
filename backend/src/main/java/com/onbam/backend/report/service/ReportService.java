@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
@@ -31,6 +32,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 // 리포트(월별 달력 · 일별 상세) 계산을 맡는 클래스
@@ -157,7 +159,8 @@ public class ReportService {
                 String content = entry.message().getContent().strip();
                 int limit = content.offsetByCodePoints(0, Math.min(90, content.codePointCount(0, content.length())));
                 String preview = limit < content.length() ? content.substring(0, limit) + "…" : content;
-                turns.add(new DailyConversationDto.EmotionTurn(preview, scores));
+                TurnArousal arousal = readTurnArousal(entry.message());
+                turns.add(new DailyConversationDto.EmotionTurn(preview, scores, arousal.overall(), arousal.negative()));
             }
 
             conversations.add(new DailyConversationDto(
@@ -260,6 +263,44 @@ public class ReportService {
             return null;
         }
         return EMOTION_KO_TO_EN.get(emotion.getEmotionLabel());
+    }
+
+    private static final Set<String> NEGATIVE_EMOTIONS = Set.of("분노", "불안", "당황", "슬픔", "상처");
+
+    private record TurnArousal(Integer overall, Integer negative) {}
+
+    private TurnArousal readTurnArousal(ChatMessageEntity message) {
+        String stored = message.getAnalysisJson();
+        if (stored == null || stored.isBlank()) return new TurnArousal(null, null);
+        try {
+            JsonNode analysis = jsonMapper.readTree(stored);
+            Integer overall = readArousalScore(analysis.path("arousal_score"));
+            Integer negative = readArousalScore(analysis.path("negative_arousal_score"));
+            return new TurnArousal(overall, negative != null ? negative : legacyNegativeArousal(analysis, overall));
+        } catch (JacksonException e) {
+            return new TurnArousal(null, null);
+        }
+    }
+
+    private static Integer readArousalScore(JsonNode score) {
+        if (!score.isNumber()) return null;
+        double value = score.asDouble();
+        return value >= 0 && value <= 100 ? (int) Math.round(value) : null;
+    }
+
+    private static Integer legacyNegativeArousal(JsonNode analysis, Integer overall) {
+        if (analysis.path("is_crisis").asBoolean(false)) return overall;
+        JsonNode labels = analysis.path("major_emotions");
+        if (!labels.isArray() || labels.isEmpty()) return null;
+
+        int negativeCount = 0;
+        for (JsonNode label : labels) {
+            if (!label.isString()) return null;
+            if (NEGATIVE_EMOTIONS.contains(label.asText())) negativeCount++;
+        }
+        if (negativeCount == 0) return 0;
+        // For mixed legacy turns the stored maximum cannot identify the negative contribution.
+        return negativeCount == labels.size() ? overall : null;
     }
 
     // ===== 공통 : 감정 점수 6개 (all_scores JSON) → 영어 이름 + 0~100 정수 =====
