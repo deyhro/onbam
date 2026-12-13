@@ -95,6 +95,50 @@ export function getRoutineSelection(kind: RoutineKind) {
   return read(selectionKey(kind), kind)
 }
 
+type RoutineDayCompletion = { doneIds: string[]; complete: boolean }
+
+function completionKey(kind: RoutineKind) {
+  return selectionKey(kind).replace('.selection.', '.completion.')
+}
+
+function readCompletionHistory(key: string): Record<string, RoutineDayCompletion> {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '{}') ?? {}
+  } catch {
+    return {}
+  }
+}
+
+/** Record the selected set's completion when the user checks or unchecks a routine. */
+export function recordRoutineCompletion(kind: RoutineKind, id: string, done: boolean) {
+  const selection = getRoutineSelection(kind)
+  const selected = selectedRoutines(routineList(kind, selection.custom), selection)
+  if (!selected.some(item => item.id === id)) return
+
+  const date = getRoutine(kind).done.date
+  const key = completionKey(kind)
+  const history = readCompletionHistory(key)
+  const doneIds = new Set(history[date]?.doneIds ?? [])
+  if (done) doneIds.add(id)
+  else doneIds.delete(id)
+
+  history[date] = {
+    doneIds: [...doneIds],
+    complete: selected.every(item => doneIds.has(item.id)),
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(history))
+  } catch {
+    // Routine checkboxes still work when local history cannot be saved.
+  }
+}
+
+export function getCompletedRoutineDates(kind: RoutineKind) {
+  return new Set(Object.entries(readCompletionHistory(completionKey(kind)))
+    .filter(([, day]) => day?.complete === true)
+    .map(([date]) => date))
+}
+
 export function useRoutineSelection(key: string, kind: RoutineKind) {
   return useSyncExternalStore(subscribe, () => read(key, kind))
 }

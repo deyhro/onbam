@@ -5,6 +5,7 @@
  * - WeekdayLabels: 달력 요일 줄 (일~토)
  * - ReportHelp: 물음표로 여닫는 '리포트 보는 방법' 창 (제목 바로 아래, 뒤 화면이 흐리게 비침)
  */
+import { useEffect, useRef, type RefObject } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, SettingsIcon } from '../../../components/common/icons'
 import type { YearMonth } from '../reportMonth'
 import styles from './ReportHeader.module.css'
@@ -16,10 +17,11 @@ type TitleProps = {
   onSettings?: () => void
   helpOpen: boolean
   onHelp: () => void
+  helpButtonRef: RefObject<HTMLButtonElement | null>
 }
 
 /** 상단 'OO님의 리포트' 제목 + 물음표(리포트 보는 방법) + 설정 버튼 */
-export function ReportTitleBar({ nickname, onBack, onSettings, helpOpen, onHelp }: TitleProps) {
+export function ReportTitleBar({ nickname, onBack, onSettings, helpOpen, onHelp, helpButtonRef }: TitleProps) {
   return (
     <div className={styles.top}>
       <button type="button" aria-label="뒤로가기" className={styles.iconButton} onClick={onBack}>
@@ -27,7 +29,7 @@ export function ReportTitleBar({ nickname, onBack, onSettings, helpOpen, onHelp 
       </button>
       <h1 className={styles.title}>{nickname}님의 리포트</h1>
       {/* 리포트 설명 버튼: 선 아이콘 물음표 (보이는 크기 18px, 누르는 영역 32px) */}
-      <button type="button" className={`${styles.help} ${helpOpen ? styles.helpOn : ''}`} aria-label="리포트 보는 방법" aria-expanded={helpOpen} onClick={onHelp}>
+      <button ref={helpButtonRef} type="button" className={`${styles.help} ${helpOpen ? styles.helpOn : ''}`} aria-label="리포트 보는 방법" aria-expanded={helpOpen} onClick={onHelp}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M9.6 9.6a2.4 2.4 0 1 1 3.3 2.2c-.55.25-.9.75-.9 1.35v.45" />
@@ -41,10 +43,25 @@ export function ReportTitleBar({ nickname, onBack, onSettings, helpOpen, onHelp 
   )
 }
 
-/** '리포트 보는 방법' 창: 물음표 바로 아래에 뜨는 글래스 창 (X 또는 물음표로 닫힘) */
-export function ReportHelp({ onClose }: { onClose: () => void }) {
+/** '리포트 보는 방법' 창: X, 물음표 또는 창 밖을 누르면 닫힙니다. */
+export function ReportHelp({ onClose, helpButtonRef }: {
+  onClose: () => void
+  helpButtonRef: RefObject<HTMLButtonElement | null>
+}) {
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function handleOutsidePress(event: PointerEvent) {
+      if (!(event.target instanceof Node)) return
+      if (panelRef.current?.contains(event.target) || helpButtonRef.current?.contains(event.target)) return
+      onClose()
+    }
+    document.addEventListener('pointerdown', handleOutsidePress, true)
+    return () => document.removeEventListener('pointerdown', handleOutsidePress, true)
+  }, [helpButtonRef, onClose])
+
   return (
-    <div className={styles.helpPanel} role="dialog" aria-label="리포트 보는 방법">
+    <div ref={panelRef} className={styles.helpPanel} role="dialog" aria-label="리포트 보는 방법">
       <div className={styles.helpHead}>
         <strong>리포트 보는 방법</strong>
         <button type="button" aria-label="설명 닫기" className={styles.helpClose} onClick={onClose}>

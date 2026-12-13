@@ -17,7 +17,7 @@
  * - 서버 리포트(features/report/api.ts)를 받으면 그 값을 '실제 기록'으로 우선 표시
  *   보고 있는 달이 바뀌면 월별 리포트, 날짜를 누르면 날짜별 리포트를 요청. 실패하면 기존 방식 그대로
  */
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { transitionPage } from '../../app/pageTransition'
 import { ROUTES } from '../../constants/routes'
@@ -30,11 +30,10 @@ import { octoberReportExamples } from '../../features/report/octoberReportExampl
 import { CHANGE_LABEL } from '../../features/report/emotionRecovery'
 import type { EmotionChange, ReportDay, ReportRecord } from '../../features/report/reportDay'
 import { addReportMonth, millisecondsUntilLocalMidnight, monthInfo, reportDay, type YearMonth } from '../../features/report/reportMonth'
-import { readDayRoutines } from '../../features/report/reportRoutines'
 import { pushBackHandler } from '../../native'
 import { useNickname } from '../../store/nickname'
 import { useRoutine } from '../../store/routine'
-import { useRoutineSelection, useRoutineSelectionKey } from '../../store/routineSelection'
+import { getCompletedRoutineDates, useRoutineSelection, useRoutineSelectionKey } from '../../store/routineSelection'
 import { readDailySleepHistory, toDateKey, useSleepScore } from '../../store/sleepScore'
 import styles from './My.module.css'
 
@@ -45,13 +44,6 @@ const monthIndex = ({ year, month }: YearMonth) => year * 12 + month - 1
 const localMonth = (date: Date): YearMonth => ({ year: date.getFullYear(), month: date.getMonth() + 1 })
 /** date 에서 days 일만큼 앞/뒤 날짜 (시각은 0시 0분) */
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
-
-function isRoutineDayComplete(date: Date) {
-  return (['bed', 'wake'] as const).every((kind) => {
-    const items = readDayRoutines(kind, date)
-    return items.length > 0 && items.every((item) => item.done)
-  })
-}
 
 type Props = {
   /** 다른 화면의 뒤 배경으로 쓸 때는 false (채팅 버튼 숨김) */
@@ -68,6 +60,8 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   const navigate = useNavigate()
   const [chat, setChat] = useState<ChatMode>(null)
   const [helpOpen, setHelpOpen] = useState(false) // '리포트 보는 방법' 창
+  const helpButtonRef = useRef<HTMLButtonElement>(null)
+  const closeHelp = useCallback(() => setHelpOpen(false), [])
   const nickname = useNickname()
   const [today, setToday] = useState(() => new Date())
   const [browsedMonth, setBrowsedMonth] = useState<YearMonth | null>(null)
@@ -240,7 +234,14 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
   const changeCount = (kind: EmotionChange) =>
     records.filter((record) => record.date <= today && record.change === kind).length
 
-  // 월간 집계에는 이 기기에 저장된 실제 완료 기록만 사용한다 (10월 시연용 기록 제외).
+  const completedBedDates = getCompletedRoutineDates('bed')
+  const completedWakeDates = getCompletedRoutineDates('wake')
+  function isRoutineDayComplete(date: Date) {
+    const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
+    return completedBedDates.has(key) && completedWakeDates.has(key)
+  }
+
+  // 월간 집계에는 완료 표시 시점에 저장한 기록만 사용한다.
   const completedRoutineDays = records.filter(({ date }) => {
     return date <= today && isRoutineDayComplete(date)
   }).length
@@ -296,9 +297,10 @@ export default function EmotionReportPage({ showChatButton = true, completedConv
           navigate(ROUTES.SETTINGS, { state: { slideIn: true, coverHome } }),
         )}
         helpOpen={helpOpen}
+        helpButtonRef={helpButtonRef}
         onHelp={() => setHelpOpen((open) => !open)}
       />
-      {helpOpen && <ReportHelp onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <ReportHelp onClose={closeHelp} helpButtonRef={helpButtonRef} />}
 
       {selectedDate ? (
         <>

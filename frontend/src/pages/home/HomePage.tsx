@@ -33,7 +33,7 @@ import ChatLayer, { type ChatMode } from '../../features/chat/components/ChatLay
 import SleepTimeSheet from '../../features/onboarding/components/SleepTimeSheet'
 import { formatDuration, fromClock } from '../../features/onboarding/sleepTime'
 import { transitionPage } from '../../app/pageTransition'
-import { useSkyMode } from '../../features/sleep/skyMode'
+import { useSkyMode, type SkyMode } from '../../features/sleep/skyMode'
 import HomeTutorial, { type TutorialTargets } from '../../features/tutorial/components/HomeTutorial'
 import { loadHomeFromServer } from '../../features/sleep/api'
 import { syncSettings } from '../../features/settings/api'
@@ -48,6 +48,7 @@ import styles from './Home.module.css'
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 // Set to false to restore the original night sky with stationary glows.
 const ANIMATE_HOME_NIGHT_SKY = true
+const playedScoreIntros = new Set<SkyMode>()
 
 /** 'HH:MM' 에서 minutes 분 앞선 시각 (예: '23:30', 30 → '23:00'). 취침 준비 알림 시각 */
 function clockBefore(clock: string, minutes: number) {
@@ -56,23 +57,32 @@ function clockBefore(clock: string, minutes: number) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
-/** 홈 화면이 열릴 때 점수 숫자를 0부터 score 까지 올림. 움직임 줄이기면 바로 score */
-function useCountUp(score: number, enabled: boolean) {
-  const animate = enabled && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const [shown, setShown] = useState(0)
+/** 앱을 연 동안 아침과 밤의 첫 점수 표시에서 각각 한 번 실행합니다. */
+function CountUpScore({ score, mode }: { score: number; mode: SkyMode }) {
+  const [animate] = useState(() =>
+    !playedScoreIntros.has(mode) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  const [shown, setShown] = useState(animate ? 0 : score)
   useEffect(() => {
     if (!animate) return
-    const start = performance.now()
-    let frame = 0
+    let start: number | undefined
     const tick = (now: number) => {
+      if (start === undefined) {
+        if (playedScoreIntros.has(mode)) {
+          setShown(score)
+          return
+        }
+        playedScoreIntros.add(mode)
+        start = now
+      }
       const t = Math.min(1, (now - start) / MORNING_INTRO_MS)
       setShown(Math.round(score * (1 - Math.pow(1 - t, 3))))
       if (t < 1) frame = requestAnimationFrame(tick)
     }
-    frame = requestAnimationFrame(tick)
+    let frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [score, animate])
-  return animate ? shown : score
+  }, [score, mode, animate])
+  return shown
 }
 
 /**
@@ -135,7 +145,6 @@ export default function HomePage({ ratingScore }: Props) {
   const rating = ratingScore !== undefined
   const score = rating ? ratingScore : lastScore.score
   const intro = mode === 'morning' && !rating
-  const shownScore = useCountUp(score, !rating)
   const tutorialSeen = useTutorialSeen()
   // 설정의 '튜토리얼'로 들어왔는지 (state.tutorial). 이때는 이미 봤어도 다시 띄우고, 끝나면 설정으로 돌아감
   const [tutorialFromSettings] = useState(() => location.state?.tutorial === true && ratingScore === undefined)
@@ -223,12 +232,15 @@ export default function HomePage({ ratingScore }: Props) {
         <section className={styles.scoreArea} aria-label={`${scoreLabel} 수면 만족도`}>
           <p className={styles.scoreLabel}>{scoreLabel} 수면 만족도</p>
           <div className={styles.score}>
-            <strong>{shownScore}</strong>
+            <strong>{rating ? score : <CountUpScore key={`${mode}:${score}`} mode={mode} score={score} />}</strong>
             <span>점</span>
           </div>
           <button ref={reportRef} type="button" className={styles.reportLink} onClick={() => openFromHome(ROUTES.EMOTION_REPORT)}>
-            리포트 보기
-            <ChevronRightIcon size={16} />
+            <span className={styles.reportLabel}>리포트 보기</span>
+            <span className={styles.reportArrow} aria-hidden="true">
+              <ChevronRightIcon size={13} />
+              <ChevronRightIcon size={13} />
+            </span>
           </button>
         </section>
 

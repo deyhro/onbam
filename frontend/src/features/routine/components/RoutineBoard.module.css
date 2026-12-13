@@ -21,6 +21,7 @@
   --r-tag-text: var(--routine-bed-tag-text);
   --r-primary: var(--routine-bed-primary);
   --r-on-primary: var(--routine-bed-on-primary);
+  --r-change-start: #ffe4a8;
   --r-done: var(--routine-bed-done);
   --r-done-border: var(--routine-bed-done-border);
   --r-done-text: var(--routine-bed-done-text);
@@ -48,6 +49,7 @@
   --r-tag-text: var(--routine-wake-tag-text);
   --r-primary: var(--routine-wake-primary);
   --r-on-primary: var(--routine-wake-on-primary);
+  --r-change-start: #4a649f;
   --r-done: var(--routine-wake-done);
   --r-done-border: var(--routine-wake-done-border);
   --r-done-text: var(--routine-wake-done-text);
@@ -161,16 +163,25 @@
   place-items: center;
 }
 
-/* 오른쪽 위 '루틴 바꾸기': 밑줄 글자 버튼 */
-.textLink {
-  height: 44px;
-  padding: 0;
+/* 실천 목록 머리글의 '루틴 바꾸기' */
+.changeButton {
+  min-height: 38px;
+  padding: 5px 16px;
   border: none;
-  background: transparent;
+  border-radius: 999px;
+  background: linear-gradient(105deg, var(--r-change-start), var(--r-primary));
+  box-shadow: 0 4px 10px rgb(23 27 51 / 24%);
+  color: var(--r-on-primary);
   font-size: 13px;
-  color: var(--r-dim);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-grid;
+  place-items: center;
+}
+
+.changeButton:focus-visible {
+  outline: 2px solid var(--r-text);
+  outline-offset: 3px;
 }
 
 /* 높이 96 유지, 글자는 아래 정렬. 오른쪽은 밤토리 자리라 비워 둠 */
@@ -244,6 +255,8 @@
   padding: 0 20px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
   color: var(--r-dim);
   flex-shrink: 0;

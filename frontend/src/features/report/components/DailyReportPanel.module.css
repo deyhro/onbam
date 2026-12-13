@@ -163,7 +163,8 @@
 /* ---------- 대화 기록 ---------- */
 /* 고른 줄은 진한 글자, 나머지는 흐린 글자 */
 .conversationList {
-  border-bottom: 1px solid var(--color-border);
+  --conversation-divider: color-mix(in srgb, var(--color-border), var(--color-text-sub) 18%);
+  border-bottom: 1px solid var(--conversation-divider);
 }
 
 .conversationRow {
@@ -171,7 +172,7 @@
   min-height: 52px;
   padding: 6px 0;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--conversation-divider);
   background: transparent;
   color: var(--color-text-sub);
   display: flex;
@@ -226,7 +227,12 @@
   padding: 14px 0;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+}
+
+.conversationDetail > * + * {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -250,6 +256,12 @@
   color: var(--color-text-sub);
 }
 
+.conversationDetail .label {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .labelTory {
   width: 20px;
   height: 20px;
@@ -258,6 +270,9 @@
 
 .labelToryName {
   margin-left: -4px;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .summary {

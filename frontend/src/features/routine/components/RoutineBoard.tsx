@@ -12,7 +12,7 @@
  *      · 줄을 누르면 완료 표시 (v4: 동그라미가 눌렸다 튀어오르며 채워지고 글자에 줄이 그어짐)
  *      · 위에 'N / M 완료'. 같은 값이 메인 홈 수면 계획 줄에도 보임 (store/routine · routineSelection)
  *      · '방법' → 토리가 방법을 알려주는 팝업 (RoutineGuideSheet)
- *      · 오른쪽 위 '루틴 바꾸기' → 고르기 화면
+ *      · '고른 루틴' 줄의 '루틴 바꾸기' → 고르기 화면
  *      · 취침: 아래 '밤토리와 대화하기' → 메인 홈으로 돌아가며 채팅창이 올라옴 / 기상: '홈으로'
  * - 고른 루틴 · 직접 추가한 루틴은 기기에 저장 (store/routineSelection)하고 서버에도 저장 (features/routine/api.ts)
  *   · 화면에 들어올 때: 서버 루틴 · 고른 순서 · 오늘 완료 표시를 불러와 합침 (GET)
@@ -29,7 +29,7 @@ import { ChatIcon, ChevronLeftIcon } from '../../../components/common/icons'
 import { RECOMMENDED_ROUTINES, ROUTINE_TORI, type Routine, type RoutineKind } from '../../../constants/routines'
 import { ROUTES } from '../../../constants/routes'
 import { getRoutine, setDone, useRoutine } from '../../../store/routine'
-import { getRoutineSelection, routineList, saveRoutineSelection, selectedRoutines, useRoutineSelection, useRoutineSelectionKey, type RoutineSelection } from '../../../store/routineSelection'
+import { getRoutineSelection, recordRoutineCompletion, routineList, saveRoutineSelection, selectedRoutines, useRoutineSelection, useRoutineSelectionKey, type RoutineSelection } from '../../../store/routineSelection'
 import { DEFAULT_NICKNAME, useStoredNickname } from '../../../store/nickname'
 import { loadRoutinesFromServer, syncRoutineDone, syncRoutineSelection } from '../api'
 import { transitionPage } from '../../../app/pageTransition'
@@ -170,6 +170,7 @@ function RoutineSession({ kind, storageKey, coverHome }: { kind: RoutineKind; st
   /** 실천하기: 완료 표시 / 취소 */
   function toggleCompletion(item: Routine) {
     const done = !getRoutine(kind).done.ids.includes(item.id)
+    recordRoutineCompletion(kind, item.id, done)
     setDone(kind, item.id, done)
     // 서버에도 완료 표시 저장 (PUT /completions/{date}, 추천 루틴 · 직접 추가 루틴 모두)
     // 최신 저장값에서 찾음 → 화면에 들어온 뒤 서버 번호를 받은 직접 추가 루틴도 저장됨
@@ -214,11 +215,6 @@ function RoutineSession({ kind, storageKey, coverHome }: { kind: RoutineKind; st
           <button type="button" aria-label="뒤로 가기" className={styles.iconButton} onClick={goBack}>
             <ChevronLeftIcon size={22} />
           </button>
-          {!draft && (
-            <button type="button" className={styles.textLink} onClick={() => setDraft({ ...selection, selectedIds: selected.map((item) => item.id) })}>
-              루틴 바꾸기
-            </button>
-          )}
         </div>
         {/* 높이 96 을 유지하고 글자는 아래 정렬 (두 화면의 글자 위치가 같게) */}
         <div className={styles.heading}>
@@ -288,7 +284,12 @@ function RoutineSession({ kind, storageKey, coverHome }: { kind: RoutineKind; st
           </section>
 
           <section className={styles.runArea} aria-label={copy.runLabel}>
-            <div className={styles.runHead}>고른 루틴 {selected.length}개</div>
+            <div className={styles.runHead}>
+              <span>고른 루틴 {selected.length}개</span>
+              <button type="button" className={styles.changeButton} onClick={() => setDraft({ ...selection, selectedIds: selected.map((item) => item.id) })}>
+                루틴 바꾸기
+              </button>
+            </div>
             <ul className={styles.list}>
               {selected.map((item) => {
                 const done = routine.done.ids.includes(item.id)

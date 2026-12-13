@@ -14,7 +14,8 @@ import PrimaryButton from '../../components/common/PrimaryButton'
 import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
 import TimeWheel from '../../features/onboarding/components/TimeWheel'
-import { TEST_STATE, useScreenTest } from '../../features/onboarding/testMode'
+import { onboardingNextOptions, useOnboardingForward } from '../../features/onboarding/stepTransition'
+import { useScreenTest } from '../../features/onboarding/testMode'
 import { formatDuration, fromClock, toClock, type Time } from '../../features/onboarding/sleepTime'
 import { requestAlarmPermissions } from '../../native/wakeAlarm'
 import { getSleepPlan, setSleepPlan } from '../../store/sleepPlan'
@@ -22,13 +23,14 @@ import styles from './Onboarding.module.css'
 
 export default function SleepTimePage() {
   const navigate = useNavigate()
+  const forward = useOnboardingForward()
   // 처음엔 저장된 값 (없으면 취침 오후 11:30, 기상 오전 7:00 — 디자인 시트와 동일)
   const [bed, setBed] = useState<Time>(() => fromClock(getSleepPlan().bed))
   const [wake, setWake] = useState<Time>(() => fromClock(getSleepPlan().wake))
   const test = useScreenTest() // 설정 '화면 테스트'로 열었는지
 
   return (
-    <main className={`screen ${styles.page}`}>
+    <main className={`screen ${styles.page} ${forward ? styles.stepForward : ''}`}>
       <SurveyHeader step={2} title={'언제 잠들고\n언제 일어나나요?'} desc={'위아래로 굴려 시간을 맞춰주세요.\n시 · 분은 눌러서 직접 입력할 수도 있어요.'} />
 
       <div className={styles.wheels}>
@@ -46,12 +48,12 @@ export default function SleepTimePage() {
         <PrimaryButton onClick={async () => {
             // 설정 '화면 테스트'면 저장 · 권한 요청 없이 다음 테스트 화면으로
             if (test) {
-              navigate(ROUTES.NICKNAME, { replace: true, state: TEST_STATE })
+              navigate(ROUTES.NICKNAME, onboardingNextOptions(true))
               return
             }
             setSleepPlan({ bed: toClock(bed), wake: toClock(wake) })
             await requestAlarmPermissions() // 기상 알람·취침 알림용, 가입 때 한 번만
-            navigate(ROUTES.NICKNAME)
+            navigate(ROUTES.NICKNAME, onboardingNextOptions(false))
           }}
         >
           다음

@@ -7,7 +7,7 @@
  *   · 실천한 루틴: 취침 · 기상 두 줄에 '실천 수 / 고른 수'. 꺾쇠를 누르면 세부 루틴이 펼쳐짐
  *     (이모지는 루틴 화면 그대로, 실천한 루틴은 체크 · 안 한 루틴은 흐린 글자만)
  *   · 대화 기록: 하루에 대화한 만큼 제목 줄('11월 23일 오후 9:12')이 쌓임. 제목 줄은 항상 한데 모아 두고,
- *     고른 대화의 내용(감정 회복 → 채팅 요약 · 밤토리 → AI 감정 분석)은 목록 바로 아래에 보여줌
+ *     고른 대화의 내용(대화 요약 → 감정 완화 → 마음 흐름 → 채팅별 감정 분석)은 목록 바로 아래에 보여줌
  *     처음에는 마지막 대화가 골라져 있음
  * - 기록이 하나도 없는 날: 밤토리 + '이날은 남은 기록이 없어요' 안내
  */
@@ -20,6 +20,7 @@ import { conversationChange } from '../emotionRecovery'
 import type { ConversationDetails, ReportDay } from '../reportDay'
 import { readDayRoutines, type ReportRoutineItem } from '../reportRoutines'
 import EmotionTurnRadar from './EmotionTurnRadar'
+import ArousalTimeline from './ArousalTimeline'
 import EmotionReliefChart from './EmotionReliefChart'
 import styles from './DailyReportPanel.module.css'
 
@@ -88,20 +89,15 @@ function RoutineRow({ kind, items }: { kind: RoutineKind; items: ReportRoutineIt
   )
 }
 
-/** 고른 대화의 내용: 감정 완화 → 채팅 요약(밤토리) → 채팅별 감정 분석 */
+/** 고른 대화의 내용: 대화 요약 → 감정 완화 → 마음 흐름 → 채팅별 감정 분석 */
 function ConversationDetail({ conversation, open }: { conversation: ConversationDetails; open: boolean }) {
   const bamtori = conversation.bamtori ? BAMTORI_BY_ID[conversation.bamtori] : null
   return (
     <div className={styles.conversationDetail}>
-      <div className={styles.block}>
-        <span className={styles.label}>감정 완화</span>
-        <EmotionReliefChart conversation={conversation} />
-      </div>
-
-      {/* 채팅 요약: 이름표 옆에 대화한 밤토리 */}
+      {/* 대화 요약: 이름표 옆에 대화한 밤토리 */}
       <div className={styles.block}>
         <span className={styles.label}>
-          채팅 요약
+          대화 요약
           {bamtori && (
             <>
               <img src={bamtori.image} alt="" className={styles.labelTory} />
@@ -111,6 +107,13 @@ function ConversationDetail({ conversation, open }: { conversation: Conversation
         </span>
         <p className={styles.summary}>{conversation.summary ?? '대화 요약 기록이 없어요.'}</p>
       </div>
+
+      <div className={styles.block}>
+        <span className={styles.label}>감정 완화</span>
+        <EmotionReliefChart conversation={conversation} />
+      </div>
+
+      <ArousalTimeline turns={conversation.emotionTurns ?? []} open={open} />
 
       {conversation.emotionTurns && conversation.emotionTurns.length > 0 && (
         <div className={styles.block}>

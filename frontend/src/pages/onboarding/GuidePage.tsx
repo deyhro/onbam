@@ -12,6 +12,7 @@ import { AlarmIcon, BellIcon } from '../../components/common/icons'
 import PrimaryButton from '../../components/common/PrimaryButton'
 import { ROUTES } from '../../constants/routes'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
+import { useOnboardingForward } from '../../features/onboarding/stepTransition'
 import { useScreenTest } from '../../features/onboarding/testMode'
 import styles from './Onboarding.module.css'
 import { useNickname } from '../../store/nickname'
@@ -44,6 +45,7 @@ function clockBefore(clock: string, minutes: number) {
 
 export default function GuidePage() {
   const navigate = useNavigate()
+  const forward = useOnboardingForward()
   const nickname = useNickname()
   const test = useScreenTest() // 설정 '화면 테스트'로 열었는지
   // 앞 화면(설문 2/4)에서 고른 취침 · 기상 시간 (store/sleepPlan). 알림 시각은 취침 30분 전
@@ -76,7 +78,7 @@ export default function GuidePage() {
   ]
 
   return (
-    <main className={`screen ${styles.page}`}>
+    <main className={`screen ${styles.page} ${forward ? styles.stepForward : ''}`}>
       <SurveyHeader step={4} title={`온밤은 이렇게
 ${nickname}님의 수면을 챙겨요.`} />
 

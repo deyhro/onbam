@@ -13,7 +13,8 @@ import type { BamtoriId } from '../../constants/bamtori'
 import { ROUTES } from '../../constants/routes'
 import BamtoriPicker from '../../features/onboarding/components/BamtoriPicker'
 import SurveyHeader from '../../features/onboarding/components/SurveyHeader'
-import { TEST_STATE, useScreenTest } from '../../features/onboarding/testMode'
+import { onboardingNextOptions } from '../../features/onboarding/stepTransition'
+import { useScreenTest } from '../../features/onboarding/testMode'
 import { getBamtori, setBamtori } from '../../store/bamtori'
 import styles from './Onboarding.module.css'
 
@@ -37,11 +38,11 @@ export default function BamtoriSelectPage() {
           onClick={() => {
             // 설정 '화면 테스트'면 저장하지 않고 다음 테스트 화면으로
             if (test) {
-              navigate(ROUTES.SLEEP_TIME, { replace: true, state: TEST_STATE })
+              navigate(ROUTES.SLEEP_TIME, onboardingNextOptions(true))
               return
             }
             setBamtori(picked)
-            navigate(ROUTES.SLEEP_TIME)
+            navigate(ROUTES.SLEEP_TIME, onboardingNextOptions(false))
           }}
         >
           다음
