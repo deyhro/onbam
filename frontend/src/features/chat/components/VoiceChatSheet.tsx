@@ -36,16 +36,15 @@ type Props = {
   skipEntrance?: boolean
   onSwitchToText?: () => void
   onSleepMode?: () => void
-  offerRestMode?: boolean
   onPickBamtori?: () => void
   onSendMessage: SendChatMessage
 }
 
-export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntrance, onSwitchToText, onSleepMode, offerRestMode, onPickBamtori, onSendMessage }: Props) {
+export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntrance, onSwitchToText, onSleepMode, onPickBamtori, onSendMessage }: Props) {
   const bamtori = BAMTORI_BY_ID[bamtoriId]
   const [muted, setMuted] = useState(false)
   const [currentLine, setCurrentLine] = useState<{ speaker: 'bot' | 'user'; text: string } | null>(null)
-  const [emotionResult, setEmotionResult] = useState('')
+  const [notice, setNotice] = useState('')
   const [suspended, setSuspended] = useState(false)
   const [playing, setPlaying] = useState(false)
   const replyFrame = useRef<number | null>(null)
@@ -78,7 +77,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntra
     if (replyFrame.current !== null) cancelAnimationFrame(replyFrame.current)
     replyFrame.current = null
     setCurrentLine({ speaker: 'user', text })
-    setEmotionResult('감정 분석 중…')
+    setNotice('')
     try {
       let streamedReply = ''
       let visibleCharacters = 0
@@ -110,12 +109,6 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntra
       } else if (replyFrame.current === null) {
         setCurrentLine({ speaker: 'bot', text: result.reply })
       }
-      const emotion = result.emotion_analysis
-      console.log('[온밤] 음성 감정분석 결과', { text, ...emotion })
-      console.log('[온밤] 챗봇 응답', result)
-      const stability = typeof emotion.sleep_stability_score === 'number'
-        ? ` · 수면 준비 안정도 ${emotion.sleep_stability_score}/100` : ''
-      setEmotionResult(`감정: ${emotion.major_emotions.join(', ')} · 각성도 ${emotion.arousal_score}/100${stability}`)
       const controller = new AbortController()
       speechAbort.current = controller
       try {
@@ -141,7 +134,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntra
       } catch (speechError) {
         if (!controller.signal.aborted) {
           console.error('[온밤] 음성 재생 실패', speechError)
-          setEmotionResult((previous) => `${previous} · 음성 재생에 실패했어요.`)
+          setNotice('음성 재생에 실패했어요.')
         }
       } finally {
         if (speechAbort.current === controller) speechAbort.current = null
@@ -149,7 +142,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntra
     } catch (error) {
       if (!voiceActive.current) return
       console.error('[온밤] 음성 챗봇 요청 실패', { text, error })
-      setEmotionResult('챗봇 응답에 실패했습니다.')
+      setNotice('챗봇 응답에 실패했습니다.')
     } finally {
       if (voiceActive.current) setSuspended(false)
     }
@@ -171,7 +164,7 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntra
         {displayLine.text}
       </p>
 
-      {emotionResult && <p aria-live="polite" className={styles.emotionResult}>{emotionResult}</p>}
+      {notice && <p aria-live="polite" className={styles.notice}>{notice}</p>}
 
       {error && !muted && (
         <button type="button" className={styles.retry} onClick={retry}>
@@ -179,9 +172,6 @@ export default function VoiceChatSheet({ bamtoriId, nickname, onClose, skipEntra
         </button>
       )}
 
-      {offerRestMode && onSleepMode && (
-        <button type="button" className={styles.retry} onClick={onSleepMode}>휴식 모드 켜기</button>
-      )}
       <div className={styles.controls}>
         <button type="button" aria-label="수면모드로 전환" className={`${styles.side} ${styles.sleep}`} onClick={onSleepMode}>
           <MoonIcon size={22} />

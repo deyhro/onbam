@@ -62,8 +62,6 @@ export default function ChatLayer({ mode, onChange }: Props) {
           from: item.sender === 'USER' ? 'me' : 'bot',
           text: item.content,
           createdAt: item.createdAt,
-          emotion: typeof item.sleepStabilityScore === 'number'
-            ? `수면 준비 안정도 ${item.sleepStabilityScore}/100` : undefined,
           personaId: item.characterType && item.characterType in BAMTORI_BY_ID
             ? item.characterType as BamtoriId : undefined,
         }))
@@ -97,7 +95,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
     setOfferRestMode(false)
     setMessages((previous) => [
       ...previous,
-      { id: userId, clientId: userId, from: 'me', text, emotion: '감정 분석 중…', createdAt: new Date().toISOString() },
+      { id: userId, clientId: userId, from: 'me', text, createdAt: new Date().toISOString() },
       { id: botId, clientId: botId, from: 'bot', text: '…', personaId, createdAt: new Date().toISOString() },
     ])
 
@@ -120,11 +118,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
           onDelta?.(piece)
         }, inputType === 'VOICE')
         if (version === sessionVersion.current) {
-          const emotion = result.emotion_analysis
-          const stability = typeof emotion.sleep_stability_score === 'number'
-            ? ` · 수면 준비 안정도 ${emotion.sleep_stability_score}/100` : ''
           setMessages((previous) => previous.map((message) => {
-            if (message.id === userId) return { ...message, emotion: `감정: ${emotion.major_emotions.join(', ')} · 각성도 ${emotion.arousal_score}/100${stability}` }
             if (message.id === botId) return { ...message, text: result.reply }
             return message
           }))
@@ -165,7 +159,7 @@ export default function ChatLayer({ mode, onChange }: Props) {
           console.error('[온밤] 대화 기록 저장 실패', saveError)
           if (version === sessionVersion.current) {
             setMessages((previous) => previous.map((message) =>
-              message.id === userId ? { ...message, emotion: `${message.emotion ?? ''} · 기록 저장 실패` } : message,
+              message.id === userId ? { ...message, notice: '기록 저장 실패' } : message,
             ))
           }
         }
@@ -173,7 +167,6 @@ export default function ChatLayer({ mode, onChange }: Props) {
       } catch (error) {
         if (version === sessionVersion.current) {
           setMessages((previous) => previous.map((message) => {
-            if (message.id === userId) return { ...message, emotion: '챗봇 요청에 실패했습니다.' }
             if (message.id === botId) return { ...message, text: '답변을 불러오지 못했어요.' }
             return message
           }))
@@ -243,7 +236,6 @@ export default function ChatLayer({ mode, onChange }: Props) {
           skipEntrance={skipEntrance}
           onSwitchToText={() => switchChatMode('text')}
           onSleepMode={openRestMode}
-          offerRestMode={offerRestMode}
           onPickBamtori={() => setPicking(true)}
           onSendMessage={sendMessage}
         />
