@@ -130,7 +130,7 @@
 .sleep {
   right: calc(50% + 84px);
 }
-.emotionResult {
+.notice {
   margin: 0;
   text-align: center;
   color: var(--color-text-muted);

@@ -130,7 +130,7 @@ export default function TextChatSheet({ bamtoriId, nickname, onClose, skipEntran
             ) : (
               <div className={`${styles.myRow} ${(m.clientId ?? 0) > lastExistingClientId ? styles.bubbleEnter : ''}`}>
                 <div className={styles.myBubble}>{m.text}</div>
-                {m.emotion && <span className={styles.emotionResult}>{m.emotion}</span>}
+                {m.notice && <span className={styles.notice}>{m.notice}</span>}
               </div>
             )}
           </Fragment>

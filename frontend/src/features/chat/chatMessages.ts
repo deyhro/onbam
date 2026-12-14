@@ -6,7 +6,7 @@ export type ChatMessage = {
   clientId?: number
   from: 'bot' | 'me'
   text: string
-  emotion?: string
+  notice?: string
   personaId?: BamtoriId
   createdAt?: string
 }
